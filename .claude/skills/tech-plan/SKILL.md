@@ -68,6 +68,7 @@ Reply in the user's language (default: Russian), briefly.
    - [blocker|major|minor] <issue> → <what changed, where in tech-overview.md>
    - <issue> → not fixed: <reason>   (only if the user agreed)
    ```
+   An issue you cannot or should not fix → ask the user (AskUserQuestion) before recording it as not fixed.
 5. Update `AGENTS.md` Stack & commands if commands changed.
 
 ## Finish

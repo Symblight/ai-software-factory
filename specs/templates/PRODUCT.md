@@ -8,7 +8,9 @@ _v1 · YYYY-MM-DD_
 
 ## Features
 
-<!-- 3–5 features. Every criterion is testable: concrete values, no "fast" / "user-friendly". -->
+<!-- 3–5 features. Every criterion is testable: concrete values, no "fast" / "user-friendly".
+     EARS forms: THE SYSTEM SHALL … · WHEN <trigger> THE SYSTEM SHALL … ·
+     WHILE <state> THE SYSTEM SHALL … · IF <unwanted condition> THEN THE SYSTEM SHALL … -->
 
 ### F1. TODO: name
 

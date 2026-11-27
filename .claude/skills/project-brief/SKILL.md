@@ -36,13 +36,15 @@ Reply in the user's language (default: Russian), briefly.
    - hard constraints: budget, deadline, platform, data/ToS limits.
    Unanswered → `TODO:`. Never fill gaps with plausible guesses.
 3. **Write `specs/BUSINESS.md`** from the template, header `_v1 · <YYYY-MM-DD>_`.
-   Risks & assumptions: copy the riskiest assumption's pass/kill lines from validation.md by reference
-   (`see validation.md → Riskiest assumption`) plus any new ones.
+   Risks & assumptions: reference `validation.md → Riskiest assumption` (don't copy it); add rows only
+   for new assumptions.
 4. **Write `specs/PRODUCT.md`** from the template, header `_v1 · <YYYY-MM-DD>_`:
    - one-liner;
    - 3–5 features taken from validation.md MVP scope + IDEA.md must-haves — nothing else;
    - each feature: user story (`As a <user>, I want <action>, so that <value>`) + EARS criteria:
+     - `THE SYSTEM SHALL <response>` (always)
      - `WHEN <trigger> THE SYSTEM SHALL <response>`
+     - `WHILE <state> THE SYSTEM SHALL <response>`
      - `IF <unwanted condition> THEN THE SYSTEM SHALL <response>`
      Every criterion must be testable: concrete values, no "fast", "user-friendly", "etc.".
      Unknown thresholds → `NEEDS CLARIFICATION: <what>`;
