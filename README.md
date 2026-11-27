@@ -45,7 +45,11 @@ idea ──factory-start──▶ IDEA.md
    `PROJECTS_DIR` (default `..` — new projects are created next to the factory folder) and `IDEAS_INBOX`.
 
 New projects are copied from the factory's last commit (`git archive HEAD`), so commit your changes
-to the templates before starting a project.
+to the templates before starting a project. The factory may live inside a monorepo: projects created
+inside a repo become part of it (no nested `git init`), and the init commit includes only their files.
+
+A created project does **not** contain `factory-start` — it is the factory's entry skill only.
+Inside a project, use `/validate-idea` and the following stages.
 
 ## Guides
 
@@ -129,6 +133,8 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 | Problem | Fix |
 |---|---|
 | "Start Claude Code in the spec-factory folder" | `factory-start` only works from the factory folder — `cd` there and run `claude` |
+| `Unknown command: /factory-start` | You are in a created project (it has no `factory-start`) — run the factory from its own folder, or use `/validate-idea` here |
+| Project skills (`/validate-idea` …) not found | Start `claude` inside the project folder, not a parent/monorepo root |
 | New project misses your latest template edits | Commit them in the factory first (projects copy the last commit) |
 | "Folder exists and is not empty" | Pick another project name |
 | `validate-idea` stops right away | `IDEA.md` has no Problem / Must-have yet — describe the idea |

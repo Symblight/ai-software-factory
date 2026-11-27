@@ -22,8 +22,10 @@ source does not say becomes `TODO:`.
 
 ## 0. Check where you are
 
-`FACTORY=$(git rev-parse --show-toplevel)` must contain `FACTORY.md` and
-`.claude/skills/factory-start/`. Otherwise → stop: "start Claude Code in the spec-factory folder".
+`FACTORY=$(pwd)` — the current folder, not the git root (the factory may live inside a monorepo).
+It must contain `FACTORY.md` and `.claude/skills/factory-start/`, and be inside a git repo with at
+least one commit (`git -C "$FACTORY" rev-parse HEAD`). Otherwise → stop: "start Claude Code in the
+spec-factory folder" (or "commit the factory first").
 
 ## 1. Get the idea
 
@@ -56,16 +58,19 @@ If `<project>` exists and is not empty → **stop**, report it, ask for another 
 
 ## 4. Scaffold
 
-Copy the committed template (no `.git`, no local junk) and start a fresh repo:
+Copy the committed template (no `.git`, no local junk). Run from `$FACTORY`: in a subfolder of a
+repo, `git archive` copies only that subfolder.
 
 ```bash
-mkdir -p <project> && git -C "$FACTORY" archive HEAD | tar -x -C <project>
-git -C <project> init -q
+mkdir -p <project> && (cd "$FACTORY" && git archive HEAD) | tar -x -C <project>
 rm -rf <project>/.claude/skills/factory-start
+git -C <project> rev-parse --is-inside-work-tree 2>/dev/null || git -C <project> init -q
 ```
 
-Uncommitted changes in the factory are not copied — if `git -C "$FACTORY" status --short` is not
-empty, warn the user first. Never push or create remote repos unless the user explicitly asks.
+The last line runs `git init` only when `<project>` is **not** already inside a repo (monorepo →
+the project stays part of it, no nested repo). Uncommitted changes in the factory are not copied —
+if `git -C "$FACTORY" status --short .` is not empty, warn the user first. Never push or create
+remote repos unless the user explicitly asks.
 
 ## 5. Save the idea
 
@@ -81,9 +86,9 @@ empty, warn the user first. Never push or create remote repos unless the user ex
    "Project context: [specs/README.md](specs/README.md)".
 5. **Inbox file** (only if it came from the inbox): `mkdir -p <IDEAS_INBOX>/done && mv <file> <IDEAS_INBOX>/done/`.
    Never delete it.
-6. Commit:
+6. Commit only the project's files (in a monorepo, other staged changes stay untouched):
    ```bash
-   git -C <project> add -A && git -C <project> commit -qm "chore: init <name> from idea"
+   (cd <project> && git add -A . && git commit -qm "chore: init <name> from idea" -- .)
    ```
    Commit fails (e.g. git `user.name` / `user.email` unset) → report it and continue.
 
