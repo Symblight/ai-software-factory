@@ -10,7 +10,7 @@ No orchestrator scripts, no hooks, no CI: just five skills and markdown artifact
 
 ```
 idea ──factory-start──▶ IDEA.md
-     ──validate-idea──▶ validation.md     4 parallel research subagents → GO / PIVOT / KILL
+     ──validate-idea──▶ validation.md     1 budget-limited research subagent → GO / PIVOT / KILL
      ──project-brief──▶ BUSINESS.md (why) + PRODUCT.md (what, EARS criteria)
      ──tech-plan──────▶ tech-overview.md  (how + build order)
      ──tech-review────▶ tech-review.md    independent reviewer; ↻ tech-plan, max 3 rounds per cycle
@@ -20,7 +20,7 @@ idea ──factory-start──▶ IDEA.md
 | Stage | Skill | What happens | You decide |
 |---|---|---|---|
 | `idea` | `factory-start` | Reads the idea (file, inbox, link, text), creates the project folder, saves the source, fills `IDEA.md` | Project name |
-| `validated` | `validate-idea` | 4 subagents research prior art, data & APIs, ToS & risks, MVP scope; merged into a verdict | Open questions, PIVOT choice |
+| `validated` | `validate-idea` | One research subagent (≤ 6 searches) checks prior art, data & APIs, ToS & risks, MVP scope → verdict | Open questions, PIVOT choice |
 | `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
 | `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | Key decisions |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → build; else fix |
@@ -88,11 +88,12 @@ Source), then run `/validate-idea` inside the project.
 
 ### 3. Validate the idea
 
-`/validate-idea` writes four research notes to `specs/validation/` and a verdict to `specs/validation.md`:
+`/validate-idea` runs one research subagent with a fixed budget (≤ 6 web searches, ≤ 4 page fetches)
+and writes the verdict to `specs/validation.md`:
 
 - **GO** — proceed. **PIVOT** — viable after a scope/data-source change; you pick the pivot.
   **KILL** — a blocker with no workaround, or an existing tool already does it all.
-- You answer ≤ 5 open questions one by one; answers land in `## Decisions`.
+- You answer ≤ 3 open questions in one go; answers land in `## Decisions`.
 - Check the **riskiest assumption** and its 1-day test — it becomes the first build step.
 
 It is a feasibility check, not market research (no TAM, GTM or financials).

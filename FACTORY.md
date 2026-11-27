@@ -7,7 +7,7 @@ Source of truth for factory commands. `factory-start` reads this file; skills an
 | Stage after | Command | Input | Output | Gate (human) |
 |---|---|---|---|---|
 | `idea` | `factory-start` ("start the factory" / `/factory-start <source>`) | idea source: file, `~/ideas/inbox`, link, or chat text | new project folder, `specs/sources/`, `specs/IDEA.md` | runs `validate-idea`, then `project-brief`, each with its own gate |
-| `validated` | `/validate-idea` | `specs/IDEA.md` | `specs/validation/01..04-*.md`, `specs/validation.md` | verdict GO / PIVOT / KILL + open questions → `## Decisions` |
+| `validated` | `/validate-idea` | `specs/IDEA.md` | `specs/validation.md` | verdict GO / PIVOT / KILL + open questions → `## Decisions` |
 | `briefed` | `/project-brief` | `specs/IDEA.md`, `specs/validation.md` | `specs/BUSINESS.md`, `specs/PRODUCT.md` | user confirms `PRODUCT.md` |
 | `tech-planned` | `/tech-plan` | `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/validation.md` (+ `specs/tech-review.md` on revision) | `specs/tech-overview.md`, `## Stack & commands` in `AGENTS.md` | user reviews key decisions → `/tech-review` |
 | `tech-approved` | `/tech-review` | `specs/validation.md`, `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/tech-overview.md` | `specs/tech-review.md` (new `## Round N`) | PASS → build; otherwise `/tech-plan` (max 3 rounds, then user decides) |

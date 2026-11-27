@@ -1,6 +1,6 @@
 # Validation
 
-_YYYY-MM-DD · research notes: [validation/](validation/)_
+_YYYY-MM-DD_
 
 <!-- Feasibility of a ≤ 1-week MVP. Not market research: no TAM, GTM, financials. -->
 
@@ -20,10 +20,10 @@ TODO: rationale, line 2.
 
 | Dimension | Finding | Risk | Sources |
 |---|---|---|---|
-| Prior art | TODO | L/M/H | [01](validation/01-prior-art.md) |
-| Data & API | TODO | L/M/H | [02](validation/02-data-api.md) |
-| ToS & risks | TODO | L/M/H | [03](validation/03-tos-risks.md) |
-| MVP scope | TODO | L/M/H | [04](validation/04-mvp-scope.md) |
+| Prior art | TODO | L/M/H | URL |
+| Data & API | TODO | L/M/H | URL |
+| ToS & risks | TODO | L/M/H | URL |
+| MVP scope | TODO | L/M/H | URL |
 
 ## Riskiest assumption
 
@@ -42,7 +42,7 @@ TODO:
 
 ## Open questions
 
-<!-- ≤ 5. Each with options and a recommendation. -->
+<!-- ≤ 3, only those that change the verdict or scope. Options + recommendation. -->
 
 1. TODO: question? — Options: A / B. Recommendation: A, because …
 

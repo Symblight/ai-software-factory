@@ -32,7 +32,7 @@ TODO: pet project / portfolio / internal tool / paid product …
 
 - Budget: TODO
 - Timeline: TODO (MVP ≤ 1 week)
-- ToS / legal: TODO (see validation/03-tos-risks.md)
+- ToS / legal: TODO (see validation.md → Findings)
 - Data: TODO
 
 ## Risks & assumptions

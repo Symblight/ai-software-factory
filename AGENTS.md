@@ -20,7 +20,6 @@ Commands, inputs, outputs and gates: `FACTORY.md`.
 | `specs/README.md` | where are we | every stage |
 | `specs/IDEA.md` | the raw idea | `factory-start` or a human |
 | `specs/sources/` | original idea sources | `factory-start` |
-| `specs/validation/01..04-*.md` | research notes | `validate-idea` subagents |
 | `specs/validation.md` | is it worth building (GO/PIVOT/KILL) | `validate-idea` |
 | `specs/BUSINESS.md` | **why** | `project-brief` |
 | `specs/PRODUCT.md` | **what** | `project-brief` |
