@@ -5,27 +5,28 @@ description: Starts a new project from an idea using the spec-factory template �
 
 # factory-start
 
-Entry point of spec-factory. It runs from the **factory folder** (the template repo) and creates
-each new project next to it, as a copy of the template.
+Entry point of spec-factory. It is installed **globally** (`~/.claude/skills/factory-start/`) because
+it runs before a project exists; its source is `specs/templates/factory-start/` in the factory repo.
+It creates the new project in the **current folder** as a copy of the factory template.
 
 ## Config
 
 ```
-PROJECTS_DIR = ..              # relative to the factory folder
-IDEAS_INBOX  = ~/ideas/inbox
+FACTORY_DIR = <PATH_TO_FACTORY>   # absolute path to the local spec-factory repo (set on install)
+IDEAS_INBOX = ~/ideas/inbox
 ```
 
-`<project>` below = `<PROJECTS_DIR>/<name>`.
+`<project>` below = `<current folder>/<name>`.
 
 Reply in the user's language (default: Russian), briefly. Never invent requirements: anything the
 source does not say becomes `TODO:`.
 
-## 0. Check where you are
+## 0. Check the setup
 
-`FACTORY=$(pwd)` — the current folder, not the git root (the factory may live inside a monorepo).
-It must contain `FACTORY.md` and `.claude/skills/factory-start/`, and be inside a git repo with at
-least one commit (`git -C "$FACTORY" rev-parse HEAD`). Otherwise → stop: "start Claude Code in the
-spec-factory folder" (or "commit the factory first").
+- `FACTORY_DIR` still `<PATH_TO_FACTORY>`, or it has no `FACTORY.md` → stop: "set FACTORY_DIR in
+  ~/.claude/skills/factory-start/SKILL.md (see the factory README → Setup)".
+- `git -C "$FACTORY_DIR" rev-parse HEAD` fails → stop: "commit the factory first".
+- Current folder is `FACTORY_DIR` or inside it → stop: "run Claude Code in your projects folder".
 
 ## 1. Get the idea
 
@@ -58,18 +59,18 @@ If `<project>` exists and is not empty → **stop**, report it, ask for another 
 
 ## 4. Scaffold
 
-Copy the committed template (no `.git`, no local junk). Run from `$FACTORY`: in a subfolder of a
-repo, `git archive` copies only that subfolder.
+Copy the committed template (no `.git`, no local junk). Run from `$FACTORY_DIR`: in a subfolder of
+a repo, `git archive` copies only that subfolder.
 
 ```bash
-mkdir -p <project> && (cd "$FACTORY" && git archive HEAD) | tar -x -C <project>
-rm -rf <project>/.claude/skills/factory-start
+mkdir -p <project> && (cd "$FACTORY_DIR" && git archive HEAD) | tar -x -C <project>
+rm -rf <project>/specs/templates/factory-start
 git -C <project> rev-parse --is-inside-work-tree 2>/dev/null || git -C <project> init -q
 ```
 
 The last line runs `git init` only when `<project>` is **not** already inside a repo (monorepo →
 the project stays part of it, no nested repo). Uncommitted changes in the factory are not copied —
-if `git -C "$FACTORY" status --short .` is not empty, warn the user first. Never push or create
+if `git -C "$FACTORY_DIR" status --short .` is not empty, warn the user first. Never push or create
 remote repos unless the user explicitly asks.
 
 ## 5. Save the idea

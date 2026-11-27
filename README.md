@@ -37,19 +37,29 @@ idea ──factory-start──▶ IDEA.md
 
 ## Setup (once)
 
-1. **Create the ideas inbox**:
+1. **Install the entry skill globally.** `factory-start` runs before a project exists, so it lives in
+   `~/.claude/skills/`, not in the repo's `.claude/`. Its source is `specs/templates/factory-start/`.
+   Run in the factory folder:
+   ```bash
+   mkdir -p ~/.claude/skills
+   cp -r specs/templates/factory-start ~/.claude/skills/
+   sed -i '' "s|^FACTORY_DIR = .*|FACTORY_DIR = $(pwd)|" ~/.claude/skills/factory-start/SKILL.md   # macOS sed
+   ```
+   The last line writes this folder's path into `FACTORY_DIR`. Check: `grep FACTORY_DIR ~/.claude/skills/factory-start/SKILL.md`.
+   Restart Claude Code — `/factory-start` is now available in any folder.
+   **Updating:** after changing `specs/templates/factory-start/`, run the same three commands again.
+2. **Create the ideas inbox** (optional — you can also pass a file path):
    ```bash
    mkdir -p ~/ideas/inbox
    ```
-2. Optionally adjust the config at the top of `.claude/skills/factory-start/SKILL.md`:
-   `PROJECTS_DIR` (default `..` — new projects are created next to the factory folder) and `IDEAS_INBOX`.
+   To use another inbox, edit `IDEAS_INBOX` in `~/.claude/skills/factory-start/SKILL.md`.
 
-New projects are copied from the factory's last commit (`git archive HEAD`), so commit your changes
-to the templates before starting a project. The factory may live inside a monorepo: projects created
-inside a repo become part of it (no nested `git init`), and the init commit includes only their files.
+New projects are created **in the folder where you run Claude Code**, copied from the factory's last
+commit (`git archive HEAD`) — commit template changes before starting a project. Inside a monorepo
+the project becomes part of it (no nested `git init`), and the init commit includes only its files.
 
-A created project does **not** contain `factory-start` — it is the factory's entry skill only.
-Inside a project, use `/validate-idea` and the following stages.
+A created project does not contain `factory-start`. Inside a project, use `/validate-idea` and the
+following stages.
 
 ## Guides
 
@@ -60,8 +70,9 @@ Inside a project, use `/validate-idea` and the following stages.
    # market scanner
    Binance scanner: abnormal volume + breakout, Telegram alert.
    ```
-2. In the factory folder run `claude` and say **"start the factory"** (or `/factory-start`).
-3. Confirm the project name. The factory creates `../market-scanner/`, copies the source to
+2. In your projects folder (e.g. `trading-fabric/apps`) run `claude` and say **"start the factory"**
+   (or `/factory-start`).
+3. Confirm the project name. The factory creates `./market-scanner/`, copies the source to
    `specs/sources/`, fills `specs/IDEA.md` and moves the inbox file to `~/ideas/inbox/done/`.
 4. It runs validation and the brief right away, stopping at each gate (see guides 3–4).
 5. At the end you get the project path, artifact statuses, open TODOs and the next command.
@@ -120,10 +131,10 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 ### 8. Use with other agents
 
 - **Cursor** loads `.claude/skills` as is.
-- **Codex** loads only `.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)).
-  Run in the factory folder and in each project:
+- **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)):
   ```bash
-  ln -s .claude/skills .agents/skills
+  ln -s .claude/skills .agents/skills        # in each project
+  mkdir -p ~/.agents/skills && cp -r ~/.claude/skills/factory-start ~/.agents/skills/   # global entry skill
   ```
 - Without AskUserQuestion or subagents, skills ask in plain text and work sequentially
   (`AGENTS.md` → Rules).
@@ -132,8 +143,9 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 
 | Problem | Fix |
 |---|---|
-| "Start Claude Code in the spec-factory folder" | `factory-start` only works from the factory folder — `cd` there and run `claude` |
-| `Unknown command: /factory-start` | You are in a created project (it has no `factory-start`) — run the factory from its own folder, or use `/validate-idea` here |
+| `Unknown command: /factory-start` | The global skill is not installed — see Setup → step 1, then restart Claude Code |
+| "Set FACTORY_DIR …" | The installed copy still has `<PATH_TO_FACTORY>` — rerun the `sed` line from Setup in the factory folder |
+| "Run Claude Code in your projects folder" | You started it inside the factory — `cd` to where the project should be created |
 | Project skills (`/validate-idea` …) not found | Start `claude` inside the project folder, not a parent/monorepo root |
 | New project misses your latest template edits | Commit them in the factory first (projects copy the last commit) |
 | "Folder exists and is not empty" | Pick another project name |
@@ -149,8 +161,9 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      factory-start, validate-idea, project-brief, tech-plan, tech-review
+.claude/skills/      validate-idea, project-brief, tech-plan, tech-review (project stages)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
 specs/templates/     BUSINESS, PRODUCT, validation, tech-overview
+specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 ```
