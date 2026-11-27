@@ -45,7 +45,7 @@ Checklist:
 6. Over-engineering: more than one innovation token without justification in Complexity tracking;
    more than one service, non-SQLite/files storage, or several deploy targets without a reason.
 7. Local run with one command, at least one smoke test, and a `## Build order` that starts with
-   the riskiest-assumption test and ends with the smoke test + EARS check.
+   the riskiest-assumption test and ends with the smoke test, and covers every feature.
 8. Open NEEDS CLARIFICATION / UNVERIFIED items that block building.
 9. BUSINESS.md constraints (budget, timeline, ToS, data) are respected, and every MVP success
    metric can be observed with the planned components.
@@ -81,8 +81,8 @@ Do not rewrite or soften the report. If the subagent's verdict contradicts its o
 
 Show the verdict, the table and the issues list.
 
-- **PASS** → next: follow `## Build order` in `specs/tech-overview.md` (set stage **building** in
-  `specs/README.md` when you start). Optionally run `/project-brief` first for open TODOs.
+- **PASS** → next: `/tasks` (splits the Build order into traced tasks), then `/build`.
+  Optionally run `/project-brief` first for open TODOs.
 - **Not PASS, N < 3** → next: `/tech-plan` (revision pass), then `/tech-review` again.
 - **Not PASS, N = 3** → **Gate after 3 rounds**.
 

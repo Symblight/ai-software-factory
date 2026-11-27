@@ -4,7 +4,7 @@ A lightweight spec-driven "software factory": it turns a raw idea into a validat
 reviewed small project (MVP in ≤ 1 week), then hands it over for building.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
-No orchestrator scripts, no hooks, no CI: just five skills and markdown artifacts in `specs/`.
+No orchestrator scripts, no hooks, no CI: just eight skills and markdown artifacts in `specs/`.
 
 ## How the factory works
 
@@ -14,7 +14,10 @@ idea ──factory-start──▶ IDEA.md
      ──project-brief──▶ BUSINESS.md (why) + PRODUCT.md (what, EARS criteria)
      ──tech-plan──────▶ tech-overview.md  (how + build order)
      ──tech-review────▶ tech-review.md    independent reviewer; ↻ tech-plan, max 3 rounds per cycle
-     ──▶ build ──▶ done
+     ──tasks──────────▶ tasks.md          build order → traced tasks (task ↔ EARS ids)
+     ──build──────────▶ code + tests      one task per run, test first, drift guard
+     ──verify─────────▶ verify.md         independent check: EARS ↔ tests, smoke, drift; ↻ build
+     ──▶ done
 ```
 
 | Stage | Skill | What happens | You decide |
@@ -24,7 +27,9 @@ idea ──factory-start──▶ IDEA.md
 | `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
 | `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | Key decisions |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → build; else fix |
-| `building` → `done` | — | Follow `## Build order`; done = smoke test + every EARS criterion checked | Mark `done` |
+| `tasked` | `tasks` | Splits Build order into 5–15 tasks, each traced to EARS ids | Confirm tasks.md |
+| `building` | `build` | One task per run: tests named after EARS ids first, then code; stops on spec drift | Review each task |
+| `done` | `verify` | A fresh subagent runs tests + smoke, maps every EARS id to a passing test, finds drift | PASS → mark `done` |
 
 **Key ideas**
 
@@ -32,6 +37,8 @@ idea ──factory-start──▶ IDEA.md
 - **One fact, one place.** BUSINESS = why, PRODUCT = what, tech-overview = how. Link, don't copy.
 - **Nothing invented.** Gaps → `TODO:` / `NEEDS CLARIFICATION`, unverified → `UNVERIFIED`, web facts carry a URL.
 - **Human gates.** Every stage stops, asks you, and suggests the next command. Nothing runs ahead.
+- **Spec-driven build.** Specs change before code. Every test that proves a criterion is named after
+  its EARS id (`F1.2 …`), so coverage is a `grep`; `/verify` checks code ↔ spec in both directions.
 - **Status board.** `specs/README.md` shows the current stage, artifact statuses and a decision log.
 - Skills answer in your language (default: Russian), briefly.
 
@@ -117,11 +124,24 @@ cd market-scanner && claude
 - **PASS-with-fixes / FAIL** → run `/tech-plan` (fixes only the listed issues), then `/tech-review` again.
 - After 3 rounds you choose: accept with known issues, cut scope, or start one more review cycle.
 
-### 6. Build
+### 6. Build (spec-driven)
 
-Follow `## Build order` in `specs/tech-overview.md` and tick steps as you go; commands are in
-`AGENTS.md → Stack & commands`. Set stage `building` in `specs/README.md` when you start and `done`
-when the smoke test passes and every EARS criterion in `PRODUCT.md` is checked.
+```bash
+/tasks          # specs/tasks.md: Build order → tasks, each with EARS ids and files
+/build          # next task: tests named F1.2 … first, then code; ticks the task; repeat per task
+/build T4       # a specific task
+/verify         # independent check → specs/verify.md; FAIL adds fix tasks → /build again
+```
+
+- Review `tasks.md`: every EARS id must appear in a task (the gate shows coverage N/N). Confirm to start.
+- After each `/build`, review the diff and commit it — one task, one commit.
+- **Drift guard:** if a task needs behaviour not in `PRODUCT.md`, `/build` stops and sends you to
+  `/project-brief`. A technical change (other library, new endpoint, schema change) is applied to
+  `tech-overview.md` first (version bump + decision log).
+- Code follows the `ub-mode` skill (make it work → make it right → practice); commits and pushes
+  still happen only when you ask.
+- It also stops when the riskiest-assumption test fails, tests won't go green, or a secret is missing.
+- `/verify` PASS asks you to mark the project `done`; FAIL appends fix tasks to `tasks.md`.
 
 ### 7. Change scope later
 
@@ -153,6 +173,9 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 | `validate-idea` stops right away | `IDEA.md` has no Problem / Must-have yet — describe the idea |
 | `project-brief` refuses to start | No `validation.md`, verdict KILL, or an undecided PIVOT — run `/validate-idea` |
 | Review loops without converging | At the 3-round gate choose "cut scope" or "accept with known issues" |
+| `/build` refuses to start | `tasks.md` missing, not confirmed, or `outdated` — run `/tasks` (after `/tech-plan` + `/tech-review` if the plan is outdated) |
+| `/build` stops with "not in the spec" | Intended: update `PRODUCT.md` via `/project-brief`, then `/tasks` (update) |
+| `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
 | Lost track of where you are | Open `specs/README.md` — stage, statuses, decision log |
 
 ## Layout
@@ -162,9 +185,10 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      validate-idea, project-brief, tech-plan, tech-review (project stages)
+.claude/skills/      validate-idea, project-brief, tech-plan, tech-review, tasks, build, verify (project stages),
+                     ub-mode (coding principles, used by /build and any code change)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
-specs/templates/     BUSINESS, PRODUCT, validation, tech-overview
+specs/templates/     BUSINESS, PRODUCT, validation, tech-overview, tasks, verify
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 ```

@@ -63,12 +63,13 @@ TODO: CLI commands / HTTP endpoints / bot commands / message formats.
 
 ## Build order
 
-<!-- 5–10 steps tagged with PRODUCT.md feature ids. Tick them while building. -->
+<!-- 5–10 milestones tagged with PRODUCT.md feature ids. Not ticked here: /tasks splits them into
+     specs/tasks.md, /build ticks tasks there. -->
 
-- [ ] 1. Riskiest-assumption test (validation.md → Riskiest assumption): TODO
-- [ ] 2. TODO (F1)
-- [ ] 3. TODO (F2)
-- [ ] N. Smoke test passes; every EARS criterion in PRODUCT.md checked → stage `done`
+1. Riskiest-assumption test (validation.md → Riskiest assumption): TODO
+2. TODO (F1)
+3. TODO (F2)
+N. Smoke test passes → `/verify` (every EARS criterion has a passing test, no drift)
 
 ## ADRs
 

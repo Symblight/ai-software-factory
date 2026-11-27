@@ -10,13 +10,17 @@ Source of truth for factory commands. `factory-start` reads this file; skills an
 | `validated` | `/validate-idea` | `specs/IDEA.md` | `specs/validation.md` | verdict GO / PIVOT / KILL + open questions → `## Decisions` |
 | `briefed` | `/project-brief` | `specs/IDEA.md`, `specs/validation.md` | `specs/BUSINESS.md`, `specs/PRODUCT.md` | user confirms `PRODUCT.md` |
 | `tech-planned` | `/tech-plan` | `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/validation.md` (+ `specs/tech-review.md` on revision) | `specs/tech-overview.md`, `## Stack & commands` in `AGENTS.md` | user reviews key decisions → `/tech-review` |
-| `tech-approved` | `/tech-review` | `specs/validation.md`, `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/tech-overview.md` | `specs/tech-review.md` (new `## Round N`) | PASS → build; otherwise `/tech-plan` (max 3 rounds, then user decides) |
-| `building` | — (follow `## Build order` in `specs/tech-overview.md`) | all of `specs/` | code, ticked build steps | smoke test + every EARS criterion checked → user sets stage `done` in `specs/README.md` |
-| `done` | — | — | working MVP | — |
+| `tech-approved` | `/tech-review` | `specs/validation.md`, `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/tech-overview.md` | `specs/tech-review.md` (new `## Round N`) | PASS → `/tasks`; otherwise `/tech-plan` (max 3 rounds, then user decides) |
+| `tasked` | `/tasks` | `specs/PRODUCT.md`, `specs/tech-overview.md`, `specs/validation.md` | `specs/tasks.md` (tasks ↔ Build order step ↔ EARS ids) | user confirms `tasks.md` (coverage N/N) |
+| `building` | `/build` (one task per run, `/build T<n>` for a specific one) | `specs/tasks.md` + the spec sections the task references | code + tests (AGENTS rule 10), ticked task | user reviews each task; drift → specs updated first (`/project-brief` or tech-overview edit) |
+| `done` | `/verify` | `specs/PRODUCT.md`, `specs/tech-overview.md`, `specs/tasks.md`, code | `specs/verify.md` (new `## Round N`); FAIL → fix tasks in `tasks.md` | PASS → user sets stage `done`; FAIL → `/build` (after 3 FAIL rounds the user decides) |
 
 Every stage updates `specs/README.md` (stage, artifact status, decision log) and suggests the next command.
 
-Scope change at any stage → `/project-brief` (update mode); if `tech-overview.md` is affected, rerun `/tech-plan` + `/tech-review`.
+Scope change at any stage → `/project-brief` (update mode); if `tech-overview.md` is affected, rerun `/tech-plan` + `/tech-review`, then `/tasks` (update), `/build`, `/verify`. EARS-only change → `/tasks` (update).
+
+Spec-driven build: specs change before code. `/build` never codes behaviour, dependencies or
+interfaces the specs don't account for; `/verify` checks both directions (code → spec, spec → code).
 
 ## Artifact statuses (`specs/README.md`)
 

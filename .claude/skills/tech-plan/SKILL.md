@@ -17,11 +17,13 @@ Reply in the user's language (default: Russian), briefly.
 - `PRODUCT.md` not `confirmed` in `specs/README.md` → warn and ask whether to continue.
 - Pick the mode — first match wins:
   1. `tech-overview.md` = `outdated` in README (scope changed) → **scope update**: change only the
-     sections affected by the PRODUCT/BUSINESS changes in the decision log, bump the version, **Finish**.
+     sections affected by the PRODUCT/BUSINESS changes in the decision log, bump the version; if
+     `specs/tasks.md` exists, set it `outdated` in README; **Finish**.
   2. Last `## Round` in `specs/tech-review.md` (after the last `## Reset`) is FAIL or PASS-with-fixes
      and has no `### Fixes applied` yet → **revision pass**.
   3. `specs/tech-overview.md` exists → ask (AskUserQuestion): revise specific parts (Recommended) /
-     regenerate from scratch. Revise = targeted edit + version bump, then **Finish**.
+     regenerate from scratch. Revise = targeted edit + version bump, then **Finish**. Either way, if
+     `specs/tasks.md` exists, set it `outdated` in README.
   4. Otherwise → **create pass**.
 
 ## Rules
@@ -53,7 +55,8 @@ Reply in the user's language (default: Russian), briefly.
 4. Look up current docs for each dependency and external API.
 5. Write `specs/tech-overview.md`, header `_v1 · <YYYY-MM-DD>_`: all template sections, a mermaid
    component/data-flow diagram, one-command run, unit tests + ≥ 1 smoke test, and `## Build order`
-   (5–10 steps tagged F1…Fn: riskiest-assumption test first, smoke test + EARS check last).
+   (5–10 numbered milestones tagged F1…Fn, no checkboxes: riskiest-assumption test first, smoke test
+   → `/verify` last; `/tasks` splits them into tasks later).
 6. Fill `## Stack & commands` in `AGENTS.md` (language/runtime, install, run, test, smoke, deploy) —
    commands only, no rationale (that lives in tech-overview).
 

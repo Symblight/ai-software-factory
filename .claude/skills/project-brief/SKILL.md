@@ -68,7 +68,12 @@ Reply in the user's language (default: Russian), briefly.
 5. If `specs/tech-overview.md` exists and the change affects it (features, data, constraints, APIs):
    set `tech-overview.md` and `tech-review.md` = `outdated` in README; if `specs/tech-review.md`
    exists, append `## Reset · <date> · scope change: <what>` (starts a new review cycle).
-   Tell the user `/tech-plan` and then `/tech-review` must be rerun. Stage goes back to **briefed**.
+   Also set `tasks.md` = `outdated` if it exists.
+   Tell the user `/tech-plan`, `/tech-review`, then `/tasks` must be rerun. Stage goes back to **briefed**.
+   EARS criteria changed but tech-overview unaffected (e.g. a threshold) → only `tasks.md` = `outdated`;
+   next `/tasks` (update), stage stays as is.
+   Either case, if `specs/verify.md` exists: `verify.md` = `outdated`, append
+   `## Reset · <date> · scope change: <what>` to it.
 6. Gate: show the diff summary, ask to confirm.
 
 Never start `tech-plan` on your own.
