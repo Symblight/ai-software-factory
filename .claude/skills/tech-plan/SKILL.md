@@ -52,7 +52,8 @@ Reply in the user's language (default: Russian), briefly.
    (e.g. preferred language, deploy target, paid API budget).
 4. Look up current docs for each dependency and external API.
 5. Write `specs/tech-overview.md`, header `_v1 · <YYYY-MM-DD>_`: all template sections, a mermaid
-   component/data-flow diagram, one-command run, unit tests + ≥ 1 smoke test.
+   component/data-flow diagram, one-command run, unit tests + ≥ 1 smoke test, and `## Build order`
+   (5–10 steps tagged F1…Fn: riskiest-assumption test first, smoke test + EARS check last).
 6. Fill `## Stack & commands` in `AGENTS.md` (language/runtime, install, run, test, smoke, deploy) —
    commands only, no rationale (that lives in tech-overview).
 

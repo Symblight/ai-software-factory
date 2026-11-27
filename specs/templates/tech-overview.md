@@ -61,7 +61,16 @@ TODO: CLI commands / HTTP endpoints / bot commands / message formats.
 - Unit: TODO (what is covered)
 - Smoke (≥ 1): TODO (command + expected result)
 
-## Decisions
+## Build order
+
+<!-- 5–10 steps tagged with PRODUCT.md feature ids. Tick them while building. -->
+
+- [ ] 1. Riskiest-assumption test (validation.md → Riskiest assumption): TODO
+- [ ] 2. TODO (F1)
+- [ ] 3. TODO (F2)
+- [ ] N. Smoke test passes; every EARS criterion in PRODUCT.md checked → stage `done`
+
+## ADRs
 
 <!-- 2–4 real decisions only. -->
 

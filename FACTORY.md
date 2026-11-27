@@ -11,7 +11,7 @@ Source of truth for factory commands. `factory-start` reads this file; skills an
 | `briefed` | `/project-brief` | `specs/IDEA.md`, `specs/validation.md` | `specs/BUSINESS.md`, `specs/PRODUCT.md` | user confirms `PRODUCT.md` |
 | `tech-planned` | `/tech-plan` | `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/validation.md` (+ `specs/tech-review.md` on revision) | `specs/tech-overview.md`, `## Stack & commands` in `AGENTS.md` | user reviews key decisions → `/tech-review` |
 | `tech-approved` | `/tech-review` | `specs/validation.md`, `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/tech-overview.md` | `specs/tech-review.md` (new `## Round N`) | PASS → build; otherwise `/tech-plan` (max 3 rounds, then user decides) |
-| `building` | — (implement per `specs/tech-overview.md`) | all of `specs/` | code | user sets stage `building` / `done` in `specs/README.md` |
+| `building` | — (follow `## Build order` in `specs/tech-overview.md`) | all of `specs/` | code, ticked build steps | smoke test + every EARS criterion checked → user sets stage `done` in `specs/README.md` |
 | `done` | — | — | working MVP | — |
 
 Every stage updates `specs/README.md` (stage, artifact status, decision log) and suggests the next command.
