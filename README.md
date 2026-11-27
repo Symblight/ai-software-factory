@@ -1,8 +1,8 @@
 # spec-factory
 
 A lightweight spec-driven "software factory" for turning an idea into a small project (MVP in ≤ 1 week).
-It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files,
-portable to other agents that support the standard (Codex, Cursor).
+It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
+Cursor reads `.claude/skills` natively; Codex needs a symlink (see [Other agents](#other-agents)).
 
 No orchestrator scripts, no hooks, no CI. Just skills + markdown artifacts in `specs/`:
 
@@ -62,11 +62,24 @@ whether `tech-plan` + `tech-review` must be rerun.
 
 No inbox? Fill `specs/IDEA.md` by hand in a fresh copy of the template and start with `/validate-idea`.
 
+## Other agents
+
+- **Cursor** loads `.claude/skills` and `~/.claude/skills` as is.
+- **Codex** loads only `.agents/skills` and `~/.agents/skills`
+  ([docs](https://learn.chatgpt.com/docs/build-skills)):
+  ```bash
+  ln -s .claude/skills .agents/skills                                  # in each project
+  mkdir -p ~/.agents/skills && cp -r .claude/skills/factory-start ~/.agents/skills/
+  ```
+- Without AskUserQuestion or subagents, skills fall back to plain-text questions and sequential work
+  (`AGENTS.md` → Rules).
+
 ## Layout
 
 ```
 AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
+.gitignore           secrets (.env), deps, local DBs
 FACTORY.md           stage → command → input → output → gate
 .claude/skills/      factory-start, validate-idea, project-brief, tech-plan, tech-review
 specs/README.md      project index: stage, artifact statuses, decision log

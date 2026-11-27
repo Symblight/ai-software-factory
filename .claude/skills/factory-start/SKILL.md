@@ -28,7 +28,7 @@ Resolve the source from the user's message:
 | Path to `.pdf` | Read (with `pages` for long files) |
 | Path to `.docx` | `textutil -convert txt -stdout <file>` (macOS) or `pandoc -t plain <file>` |
 | Folder, or nothing given | list files in the folder (default `IDEAS_INBOX`), excluding `done/`: 0 → ask for an idea; 1 → take it; several → AskUserQuestion which one |
-| claude.ai artifact link | claude-artifacts `read_artifact` (Artifact tool, `action: read`) |
+| claude.ai artifact link | Artifact tool, `action: read` |
 | Google Doc link | Google Drive connector (read file content) |
 | GitHub link | `gh` (`gh issue view`, `gh gist view`, `gh api repos/<o>/<r>/contents/<path>`) |
 | Any other URL | WebFetch |
@@ -69,17 +69,20 @@ Clone fails → report the error (wrong `TEMPLATE_REPO`? private repo → `gh au
    source says; missing → `TODO:`. `## Source` → path in `specs/sources/` + URL if any.
 3. **`<name>/specs/README.md`**: project name, one-liner (from the source, else `TODO:`), stage **idea**,
    `IDEA.md` = `draft`, decision log: `<date> | project created from <source> | specs/IDEA.md`.
-4. **Inbox file** (only if it came from the inbox): `mkdir -p <IDEAS_INBOX>/done && mv <file> <IDEAS_INBOX>/done/`.
+4. **`<name>/README.md`**: replace the factory's README with a stub: `# <name>`, the one-liner, and
+   "Project context: [specs/README.md](specs/README.md)".
+5. **Inbox file** (only if it came from the inbox): `mkdir -p <IDEAS_INBOX>/done && mv <file> <IDEAS_INBOX>/done/`.
    Never delete it.
-5. Commit:
+6. Commit:
    ```bash
    git -C <name> add -A && git -C <name> commit -qm "chore: init <name> from idea"
    ```
 
 ## 6. Validate and brief
 
-The new project's skills live in `<name>/.claude/skills/` and are not loaded in this session:
-read each `SKILL.md` and follow it, resolving every `specs/` and `AGENTS.md` path inside `<name>/`.
+First `cd <name>` and check with `pwd` — every `specs/` and `AGENTS.md` path below is inside it.
+The new project's skills live in `<name>/.claude/skills/` and may not be loaded in this session yet:
+read each `SKILL.md` and follow it.
 
 1. User said "no validation" / "без валидации" → copy `specs/templates/validation.md` to
    `specs/validation.md`, verdict `GO (skipped by user)`, README: `validation.md` = `skipped`,

@@ -42,6 +42,8 @@ Empty templates: `specs/templates/`.
 9. **Building.** Follow `## Build order` in `specs/tech-overview.md` and tick steps as you go.
    A new or changed requirement → `/project-brief` (update mode) first. Done = smoke test passes and
    every EARS criterion in `specs/PRODUCT.md` is checked.
+10. **Tool fallbacks.** No AskUserQuestion → ask in plain text with numbered options, Recommended
+    first. No subagents (Agent tool) → do the work sequentially yourself and say so in the artifact.
 
 ## Stack & commands
 

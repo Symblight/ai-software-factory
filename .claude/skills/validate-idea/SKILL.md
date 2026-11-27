@@ -34,6 +34,9 @@ Launch 4 Agent tool calls (`subagent_type: general-purpose`) in a single message
 parallel. Subagents cannot see the chat: paste the hypothesis and the **full** text of IDEA.md into
 each brief. Use absolute paths for output files; `mkdir -p specs/validation` first.
 
+Fallbacks: no web access → every finding `UNVERIFIED`, say so in the verdict rationale. No Agent tool →
+run the four lanes yourself one after another and note `single-agent run` in validation.md.
+
 Brief template (fill `<…>`):
 
 ```
