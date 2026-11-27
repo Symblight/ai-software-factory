@@ -37,17 +37,15 @@ idea ──factory-start──▶ IDEA.md
 
 ## Setup (once)
 
-1. **Point the entry skill at your copy** of this template in `.claude/skills/factory-start/SKILL.md`:
-   `TEMPLATE_REPO = <YOUR_GH_USER>/spec-factory` (`factory-start` clones it for every new project).
-   Optionally change `IDEAS_INBOX`.
-2. **Install the entry skill globally** — it runs before a project exists:
-   ```bash
-   mkdir -p ~/.claude/skills && cp -r .claude/skills/factory-start ~/.claude/skills/
-   ```
-3. **Create the ideas inbox**:
+1. **Create the ideas inbox**:
    ```bash
    mkdir -p ~/ideas/inbox
    ```
+2. Optionally adjust the config at the top of `.claude/skills/factory-start/SKILL.md`:
+   `PROJECTS_DIR` (default `..` — new projects are created next to the factory folder) and `IDEAS_INBOX`.
+
+New projects are copied from the factory's last commit (`git archive HEAD`), so commit your changes
+to the templates before starting a project.
 
 ## Guides
 
@@ -58,8 +56,8 @@ idea ──factory-start──▶ IDEA.md
    # market scanner
    Binance scanner: abnormal volume + breakout, Telegram alert.
    ```
-2. In your projects folder run `claude` and say **"start the factory"** (or `/factory-start`).
-3. Confirm the project name. The factory creates `./market-scanner/`, copies the source to
+2. In the factory folder run `claude` and say **"start the factory"** (or `/factory-start`).
+3. Confirm the project name. The factory creates `../market-scanner/`, copies the source to
    `specs/sources/`, fills `specs/IDEA.md` and moves the inbox file to `~/ideas/inbox/done/`.
 4. It runs validation and the brief right away, stopping at each gate (see guides 3–4).
 5. At the end you get the project path, artifact statuses, open TODOs and the next command.
@@ -117,12 +115,11 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 
 ### 8. Use with other agents
 
-- **Cursor** loads `.claude/skills` and `~/.claude/skills` as is.
-- **Codex** loads only `.agents/skills` and `~/.agents/skills`
-  ([docs](https://learn.chatgpt.com/docs/build-skills)):
+- **Cursor** loads `.claude/skills` as is.
+- **Codex** loads only `.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)).
+  Run in the factory folder and in each project:
   ```bash
-  ln -s .claude/skills .agents/skills                                  # in each project
-  mkdir -p ~/.agents/skills && cp -r .claude/skills/factory-start ~/.agents/skills/
+  ln -s .claude/skills .agents/skills
   ```
 - Without AskUserQuestion or subagents, skills ask in plain text and work sequentially
   (`AGENTS.md` → Rules).
@@ -131,7 +128,8 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 
 | Problem | Fix |
 |---|---|
-| Clone fails in `factory-start` | Check `TEMPLATE_REPO`; for a private repo run `gh auth status` |
+| "Start Claude Code in the spec-factory folder" | `factory-start` only works from the factory folder — `cd` there and run `claude` |
+| New project misses your latest template edits | Commit them in the factory first (projects copy the last commit) |
 | "Folder exists and is not empty" | Pick another project name |
 | `validate-idea` stops right away | `IDEA.md` has no Problem / Must-have yet — describe the idea |
 | `project-brief` refuses to start | No `validation.md`, verdict KILL, or an undecided PIVOT — run `/validate-idea` |
