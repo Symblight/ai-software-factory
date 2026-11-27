@@ -15,9 +15,14 @@ Reply in the user's language (default: Russian), briefly.
 
 - No `specs/PRODUCT.md` → stop, suggest `/project-brief`.
 - `PRODUCT.md` not `confirmed` in `specs/README.md` → warn and ask whether to continue.
-- `specs/tech-review.md` has a last round with verdict FAIL or PASS-with-fixes → **revision pass**.
-- `tech-overview.md` = `outdated` in README (scope changed) → update only the sections affected by the
-  PRODUCT/BUSINESS changes listed in the decision log, bump the version, then **Finish**.
+- Pick the mode — first match wins:
+  1. `tech-overview.md` = `outdated` in README (scope changed) → **scope update**: change only the
+     sections affected by the PRODUCT/BUSINESS changes in the decision log, bump the version, **Finish**.
+  2. Last `## Round` in `specs/tech-review.md` (after the last `## Reset`) is FAIL or PASS-with-fixes
+     and has no `### Fixes applied` yet → **revision pass**.
+  3. `specs/tech-overview.md` exists → ask (AskUserQuestion): revise specific parts (Recommended) /
+     regenerate from scratch. Revise = targeted edit + version bump, then **Finish**.
+  4. Otherwise → **create pass**.
 
 ## Rules
 

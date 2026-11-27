@@ -64,8 +64,9 @@ Reply in the user's language (default: Russian), briefly.
 3. Removed features move to **Out of scope** with the reason (never silently deleted).
 4. `specs/README.md`: decision-log line `<date> | <what changed and why> | <file>`.
 5. If `specs/tech-overview.md` exists and the change affects it (features, data, constraints, APIs):
-   set `tech-overview.md` = `outdated` in README and tell the user that `/tech-plan` and then
-   `/tech-review` must be rerun. Stage goes back to **briefed**.
+   set `tech-overview.md` and `tech-review.md` = `outdated` in README; if `specs/tech-review.md`
+   exists, append `## Reset · <date> · scope change: <what>` (starts a new review cycle).
+   Tell the user `/tech-plan` and then `/tech-review` must be rerun. Stage goes back to **briefed**.
 6. Gate: show the diff summary, ask to confirm.
 
 Never start `tech-plan` on your own.

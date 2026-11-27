@@ -13,7 +13,8 @@ Reply in the user's language (default: Russian), briefly.
 ## Preconditions
 
 - No `specs/tech-overview.md` → stop, suggest `/tech-plan`.
-- `N` = number of existing `## Round` headings in `specs/tech-review.md` + 1 (file missing → N = 1).
+- `N` = number of `## Round` headings **after the last `## Reset` line** in `specs/tech-review.md`
+  (no Reset → count all; file missing → 0) + 1. A Reset starts a new cycle of max 3 rounds.
 - N > 3 → do not review again; go to **Gate after 3 rounds**.
 
 ## 1. Independent review — one subagent
@@ -49,8 +50,8 @@ Verdict: PASS | PASS-with-fixes | FAIL
 | # | Check | Result (✅/⚠️/❌) | Note |
 Issues:
 - [blocker|major|minor] <what> → <fix> (<URL>)
-Rules: FAIL if any blocker. PASS-with-fixes if only major/minor issues. PASS if no issues
-(minor nits may be listed under PASS).
+Rules: FAIL = at least one blocker. PASS-with-fixes = no blockers, at least one major.
+PASS = minor issues at most (list them; minors never force another round).
 ```
 
 ## 2. Record the round
@@ -83,8 +84,10 @@ Show the verdict, the table and the issues list.
 ### Gate after 3 rounds
 
 The factory stops looping; the decision goes to the user (AskUserQuestion):
-- Accept with known issues → stage **tech-approved**, list accepted issues in the decision log;
-- Cut scope → `/project-brief` (update mode), then `/tech-plan`;
-- One more targeted round → `/tech-plan` on the remaining blockers only.
+- Accept with known issues → same statuses as PASS (stage **tech-approved**, `tech-overview.md` and
+  `tech-review.md` = `confirmed`); list the accepted issues in the decision log.
+- Cut scope → `/project-brief` (update mode; it appends a Reset), then `/tech-plan`, `/tech-review`.
+- One more cycle → append `## Reset · <date> · new review cycle approved by user` to
+  `specs/tech-review.md`, then `/tech-plan` (revision of the remaining issues), `/tech-review`.
 
 Record the choice in the README decision log. Never start the next stage on your own.
