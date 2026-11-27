@@ -1,7 +1,8 @@
 # spec-factory
 
 A lightweight spec-driven "software factory": it turns a raw idea into a validated, planned and
-reviewed small project (MVP in ≤ 1 week), then hands it over for building.
+reviewed small project (MVP in ≤ 1 week), then builds it task by task against the spec and verifies
+that the code matches it.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
 No orchestrator scripts, no hooks, no CI: just eight skills and markdown artifacts in `specs/`.
@@ -26,7 +27,7 @@ idea ──factory-start──▶ IDEA.md
 | `validated` | `validate-idea` | One research subagent (≤ 6 searches) checks prior art, data & APIs, ToS & risks, MVP scope → verdict | Open questions, PIVOT choice |
 | `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
 | `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | Key decisions |
-| `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → build; else fix |
+| `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → `/tasks`; else fix |
 | `tasked` | `tasks` | Splits Build order into 5–15 tasks, each traced to EARS ids | Confirm tasks.md |
 | `building` | `build` | One task per run: tests named after EARS ids first, then code; stops on spec drift | Review each task |
 | `done` | `verify` | A fresh subagent runs tests + smoke, maps every EARS id to a passing test, finds drift | PASS → mark `done` |
@@ -120,11 +121,14 @@ cd market-scanner && claude
 /tech-review    # independent check, appends "## Round N" to specs/tech-review.md
 ```
 
-- **PASS** → stage `tech-approved`.
+- **PASS** → stage `tech-approved`; next `/tasks` (guide 6).
 - **PASS-with-fixes / FAIL** → run `/tech-plan` (fixes only the listed issues), then `/tech-review` again.
 - After 3 rounds you choose: accept with known issues, cut scope, or start one more review cycle.
 
 ### 6. Build (spec-driven)
+
+The spec drives the code: every task points to EARS criteria, every criterion gets a test named after
+it, and nothing is coded that the spec doesn't cover.
 
 ```bash
 /tasks          # specs/tasks.md: Build order → tasks, each with EARS ids and files
@@ -133,21 +137,45 @@ cd market-scanner && claude
 /verify         # independent check → specs/verify.md; FAIL adds fix tasks → /build again
 ```
 
-- Review `tasks.md`: every EARS id must appear in a task (the gate shows coverage N/N). Confirm to start.
-- After each `/build`, review the diff and commit it — one task, one commit.
+1. **`/tasks`** — review `specs/tasks.md` and confirm. Every EARS id must appear in a task header
+   (the gate shows coverage `N/N`). A task looks like:
+   ```markdown
+   - [ ] T3 (step 2 · F1.1, F1.2) Volume spike detector
+     - Files: src/detector.ts, test/detector.test.ts
+   ```
+   T1 is always the riskiest-assumption test from `validation.md`; the last task is the smoke test.
+2. **`/build`** — one task per run, in order. It writes the failing tests first
+   (`test("F1.2 alerts within 60 s", …)`), then the minimum code, runs the test command from
+   `AGENTS.md`, ticks the task and stops. Review the diff and commit it — one task, one commit.
+   Start a fresh session any time: `tasks.md` shows where you are.
+3. **`/verify`** — when every task is ticked. A fresh subagent maps each EARS id to a passing test,
+   runs tests + smoke, and looks for drift both ways (code not in the spec, spec not in the code).
+   It appends `## Round N` to `specs/verify.md`.
+
+Rules while building:
 - **Drift guard:** if a task needs behaviour not in `PRODUCT.md`, `/build` stops and sends you to
   `/project-brief`. A technical change (other library, new endpoint, schema change) is applied to
   `tech-overview.md` first (version bump + decision log).
 - Code follows the `ub-mode` skill (make it work → make it right → practice); commits and pushes
   still happen only when you ask.
 - It also stops when the riskiest-assumption test fails, tests won't go green, or a secret is missing.
-- `/verify` PASS asks you to mark the project `done`; FAIL appends fix tasks to `tasks.md`.
+- `/verify` PASS asks you to mark the project `done`; FAIL appends fix tasks
+  (`T9 (fix · F2.1) …`, `T10 (fix · drift) …`) to `tasks.md` → `/build`, `/verify`. For a drift fix
+  `/build` asks: remove the code, record it in `tech-overview.md`, or treat it as new behaviour.
+  After 3 FAIL rounds you choose: keep fixing, cut scope, or accept with known issues.
 
 ### 7. Change scope later
 
 Run `/project-brief` and describe the change. It edits only the affected sections, bumps the version
 (`_vN · date_`), moves removed features to Out of scope and logs the decision. If the tech plan is
 affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-plan` and `/tech-review`.
+
+During the build it also marks `tasks.md` (and `verify.md`, with a `## Reset`) `outdated`:
+- tech plan affected → `/tech-plan` → `/tech-review` → `/tasks` (update) → `/build` → `/verify`;
+- only EARS criteria changed (e.g. a threshold) → `/tasks` (update) → `/build` → `/verify`.
+
+`/tasks` in update mode keeps finished work ticked, unticks tasks whose criteria changed and strikes
+through removed ones.
 
 ### 8. Use with other agents
 
@@ -175,6 +203,7 @@ affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-
 | Review loops without converging | At the 3-round gate choose "cut scope" or "accept with known issues" |
 | `/build` refuses to start | `tasks.md` missing, not confirmed, or `outdated` — run `/tasks` (after `/tech-plan` + `/tech-review` if the plan is outdated) |
 | `/build` stops with "not in the spec" | Intended: update `PRODUCT.md` via `/project-brief`, then `/tasks` (update) |
+| `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 7 |
 | `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
 | Lost track of where you are | Open `specs/README.md` — stage, statuses, decision log |
 
