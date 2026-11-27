@@ -64,7 +64,8 @@ a repo, `git archive` copies only that subfolder.
 
 ```bash
 mkdir -p <project> && (cd "$FACTORY_DIR" && git archive HEAD) | tar -x -C <project>
-rm -rf <project>/specs/templates/factory-start
+rm -rf <project>/specs/templates/factory-start <project>/specs/templates/factory-upgrade
+git -C "$FACTORY_DIR" rev-parse HEAD > <project>/.factory-version   # base for /factory-upgrade
 git -C <project> rev-parse --is-inside-work-tree 2>/dev/null || git -C <project> init -q
 ```
 

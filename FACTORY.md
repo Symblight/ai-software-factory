@@ -22,6 +22,10 @@ Scope change at any stage → `/project-brief` (update mode); if `tech-overview.
 Spec-driven build: specs change before code. `/build` never codes behaviour, dependencies or
 interfaces the specs don't account for; `/verify` checks both directions (code → spec, spec → code).
 
+Factory upgrade: inside a project, `/factory-upgrade` (global skill) brings skills, templates,
+`FACTORY.md` and `AGENTS.md` rules to the factory's last commit; `.factory-version` stores the commit
+the project is on. Project specs, code and `## Stack & commands` are never touched.
+
 ## Artifact statuses (`specs/README.md`)
 
 `—` not started · `draft` written, not confirmed · `confirmed` approved by the user · `skipped` skipped by the user · `outdated` needs rerun after a scope change

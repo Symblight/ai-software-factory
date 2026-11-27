@@ -5,7 +5,7 @@ reviewed small project (MVP in ≤ 1 week), then builds it task by task against 
 that the code matches it.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
-No orchestrator scripts, no hooks, no CI: just eight skills and markdown artifacts in `specs/`.
+No orchestrator scripts, no hooks, no CI: just ten skills and markdown artifacts in `specs/`.
 
 ## How the factory works
 
@@ -45,17 +45,20 @@ idea ──factory-start──▶ IDEA.md
 
 ## Setup (once)
 
-1. **Install the entry skill globally.** `factory-start` runs before a project exists, so it lives in
-   `~/.claude/skills/`, not in the repo's `.claude/`. Its source is `specs/templates/factory-start/`.
+1. **Install the global skills.** `factory-start` runs before a project exists and `factory-upgrade`
+   updates existing projects, so both live in `~/.claude/skills/`, not in the repo's `.claude/`.
+   Their sources are `specs/templates/factory-start/` and `specs/templates/factory-upgrade/`.
    Run in the factory folder:
    ```bash
    mkdir -p ~/.claude/skills
-   cp -r specs/templates/factory-start ~/.claude/skills/
-   sed -i '' "s|^FACTORY_DIR = .*|FACTORY_DIR = $(pwd)|" ~/.claude/skills/factory-start/SKILL.md   # macOS sed
+   for s in factory-start factory-upgrade; do
+     cp -r specs/templates/$s ~/.claude/skills/
+     sed -i '' "s|^FACTORY_DIR = .*|FACTORY_DIR = $(pwd)|" ~/.claude/skills/$s/SKILL.md   # macOS sed
+   done
    ```
-   The last line writes this folder's path into `FACTORY_DIR`. Check: `grep FACTORY_DIR ~/.claude/skills/factory-start/SKILL.md`.
-   Restart Claude Code — `/factory-start` is now available in any folder.
-   **Updating:** after changing `specs/templates/factory-start/`, run the same three commands again.
+   `sed` writes this folder's path into `FACTORY_DIR`. Check: `grep FACTORY_DIR ~/.claude/skills/factory-*/SKILL.md`.
+   Restart Claude Code — `/factory-start` and `/factory-upgrade` are now available in any folder.
+   **Updating:** after changing either source folder, run the same commands again.
 2. **Create the ideas inbox** (optional — you can also pass a file path):
    ```bash
    mkdir -p ~/ideas/inbox
@@ -66,8 +69,8 @@ New projects are created **in the folder where you run Claude Code**, copied fro
 commit (`git archive HEAD`) — commit template changes before starting a project. Inside a monorepo
 the project becomes part of it (no nested `git init`), and the init commit includes only its files.
 
-A created project does not contain `factory-start`. Inside a project, use `/validate-idea` and the
-following stages.
+A created project does not contain the global skills. It records the factory commit it was made from
+in `.factory-version`. Inside a project, use `/validate-idea` and the following stages.
 
 ## Guides
 
@@ -177,13 +180,35 @@ During the build it also marks `tasks.md` (and `verify.md`, with a `## Reset`) `
 `/tasks` in update mode keeps finished work ticked, unticks tasks whose criteria changed and strikes
 through removed ones.
 
-### 8. Use with other agents
+### 8. Upgrade an existing project
+
+Pull skill, template and rule updates from the factory repo into a project:
+
+```bash
+cd market-scanner && claude
+/factory-upgrade
+```
+
+- It first fetches the factory repo and offers `git pull --ff-only` if it is behind its remote, so
+  updates pushed from another machine arrive too. Local factory changes must be committed.
+- It updates skills, templates, `FACTORY.md`, `CLAUDE.md` and the rules in `AGENTS.md` to the
+  factory's last commit. Your specs, code, `README.md` and `## Stack & commands` stay untouched;
+  `.gitignore` only gains lines.
+- It shows the plan first: added / updated / deleted files and conflicts. A factory file you edited in
+  the project is a conflict: you see the diff and choose take factory / keep mine / merge.
+- `specs/README.md` gets new stages and artifact rows; your statuses and decision log stay.
+- It names the next command if the upgrade added a stage you haven't run (e.g. `/tasks` for a project
+  that was already `building`), offers to commit, and asks you to restart Claude Code.
+- Projects created before `.factory-version` existed have no base: every differing factory file is
+  asked about, never silently overwritten.
+
+### 9. Use with other agents
 
 - **Cursor** loads `.claude/skills` as is.
 - **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)):
   ```bash
   ln -s .claude/skills .agents/skills        # in each project
-  mkdir -p ~/.agents/skills && cp -r ~/.claude/skills/factory-start ~/.agents/skills/   # global entry skill
+  mkdir -p ~/.agents/skills && cp -r ~/.claude/skills/factory-{start,upgrade} ~/.agents/skills/   # global skills
   ```
 - Without AskUserQuestion or subagents, skills ask in plain text and work sequentially
   (`AGENTS.md` → Rules).
@@ -205,6 +230,8 @@ through removed ones.
 | `/build` stops with "not in the spec" | Intended: update `PRODUCT.md` via `/project-brief`, then `/tasks` (update) |
 | `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 7 |
 | `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
+| `Unknown command: /factory-upgrade` | Install it — Setup → step 1, then restart Claude Code |
+| `/factory-upgrade` asks about every file | The project has no `.factory-version` (made before it existed) — answer once; the next upgrade has a base |
 | Lost track of where you are | Open `specs/README.md` — stage, statuses, decision log |
 
 ## Layout
@@ -220,4 +247,6 @@ specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
 specs/templates/     BUSINESS, PRODUCT, validation, tech-overview, tasks, verify
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
+specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
+.factory-version     (in projects) factory commit the project is on — written by start / upgrade
 ```

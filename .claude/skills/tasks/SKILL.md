@@ -19,7 +19,8 @@ Reply in the user's language (default: Russian), briefly.
      task whose EARS criteria changed and say so. Bump the version.
   2. `tasks.md` exists → ask (AskUserQuestion): revise specific tasks (Recommended) / regenerate
      (only if nothing is ticked).
-  3. Otherwise → **create**.
+  3. Otherwise → **create**. Project already built partly under the old flow (Build order steps ticked
+     `[x]` in tech-overview, code exists) → create their tasks ticked; `/verify` will check them.
 
 ## Rules
 
