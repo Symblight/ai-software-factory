@@ -12,6 +12,13 @@ and `specs/validation.md` (format: `specs/templates/validation.md`).
 This is a feasibility check for a ≤ 1-week MVP, **not market research**: no TAM, GTM, financials.
 Reply in the user's language (default: Russian), briefly.
 
+## Preconditions
+
+- No `specs/IDEA.md`, or both `## Problem` and `## Must-have` are still `TODO` → stop; ask the user to
+  describe the idea (or fill IDEA.md), then rerun.
+- `specs/validation.md` already exists → ask: re-validate (Recommended) / keep the current one and stop.
+  On re-validate, carry the existing `## Decisions` over into the new file.
+
 ## 1. Hypothesis
 
 Read `specs/IDEA.md` (and `specs/sources/` if IDEA.md is thin). Write one sentence:
@@ -19,7 +26,7 @@ Read `specs/IDEA.md` (and `specs/sources/` if IDEA.md is thin). Write one senten
 > For **<who>**, who struggle with **<problem>**, we build **<how we solve it>**; today they use **<current alternative>**.
 
 If a part cannot be filled, ask at most **2** questions (AskUserQuestion). Otherwise proceed and mark
-the gap as `ASSUMPTION:` in the hypothesis.
+the gap as `NEEDS CLARIFICATION:` in the hypothesis.
 
 ## 2. Research — 4 subagents in ONE message
 
@@ -69,7 +76,8 @@ Copy `specs/templates/validation.md` to `specs/validation.md` and fill it:
   - **PIVOT** — viable only after changing scope or data source (say which change).
   - **GO** — otherwise.
 - **Findings** table: dimension / finding / risk L·M·H / sources (link to `validation/0N-*.md` for detail, don't copy it).
-- **Riskiest assumption** with explicit *pass* and *kill* lines (what result proves / disproves it).
+- **Riskiest assumption** with a cheap test (≤ 1 day, from lane 04) and explicit *pass* / *kill*
+  lines (what result proves / disproves it).
 - **MVP scope**: in / out.
 - **Open questions**: ≤ 5, each with options and a recommendation.
 
@@ -80,13 +88,12 @@ Nothing found for a dimension → write `UNVERIFIED` and lower confidence, don't
 1. Show the user: verdict, rationale, the findings table, riskiest assumption.
 2. Ask the open questions **one at a time** (AskUserQuestion; recommended option first, labelled
    "(Recommended)").
-3. Write answers to `## Decisions` in `validation.md`: `- <date> · <question> → <answer>`.
+3. **PIVOT** → ask (AskUserQuestion): apply the suggested pivot (Recommended) / GO as is / KILL.
+   Apply → update `## MVP scope` in validation.md to the pivoted scope.
+4. Write every answer to `## Decisions` in `validation.md`: `- <date> · <question> → <answer>`.
    If an answer changes the verdict, update the verdict and say so.
-4. Update `specs/README.md`: `validation.md` = `confirmed`; stage **validated** if GO (stays **idea**
-   on PIVOT/KILL until decided); one decision-log line per decision.
-5. Next step:
-   - GO → `/project-brief`
-   - PIVOT → user picks the pivot, then `/project-brief`
-   - KILL → stop; suggest archiving the idea.
+5. Update `specs/README.md`: `IDEA.md` and `validation.md` = `confirmed`; stage **validated** on GO
+   or an accepted pivot (stays **idea** on KILL); one decision-log line per decision.
+6. Next step: GO / accepted pivot → `/project-brief`; KILL → stop, suggest archiving the idea.
 
 Never start the next stage on your own (unless `factory-start` is driving the run — it handles the chain).

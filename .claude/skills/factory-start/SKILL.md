@@ -84,11 +84,9 @@ read each `SKILL.md` and follow it, resolving every `specs/` and `AGENTS.md` pat
 1. User said "no validation" / "без валидации" → copy `specs/templates/validation.md` to
    `specs/validation.md`, verdict `GO (skipped by user)`, README: `validation.md` = `skipped`,
    stage **validated**, decision-log line. Otherwise follow `validate-idea` (including its gate).
-2. Verdict:
+2. Read the verdict and `## Decisions` produced by the validate-idea gate (it handles PIVOT):
    - **KILL** → stop. Show the reasons; the project folder stays for reference.
-   - **PIVOT** → AskUserQuestion: apply the suggested pivot (Recommended) / GO as is / KILL.
-     Record the answer in `## Decisions` of `validation.md` and the README decision log.
-   - **GO** (or accepted pivot) → follow `project-brief` in create mode, including its gate.
+   - **GO** or accepted pivot → follow `project-brief` in create mode, including its gate.
 3. Finish with a short report:
    - project path;
    - ready artifacts with statuses (from `specs/README.md`);

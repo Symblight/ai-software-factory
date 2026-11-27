@@ -15,7 +15,7 @@ Reply in the user's language (default: Russian), briefly.
 
 - `specs/validation.md` missing → stop, suggest `/validate-idea`.
 - Verdict **KILL** → stop, show the rationale.
-- Verdict **PIVOT** without a pivot decision in `## Decisions` → stop, ask the user to decide first.
+- Verdict **PIVOT** without a pivot decision in `## Decisions` → stop, suggest `/validate-idea` to decide it.
 - `BUSINESS.md` / `PRODUCT.md` already exist → **update mode**; otherwise **create mode**.
 
 ## Separation (no duplicated facts)

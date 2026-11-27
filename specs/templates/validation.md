@@ -28,6 +28,7 @@ TODO: rationale, line 2.
 ## Riskiest assumption
 
 TODO:
+- **Test (≤ 1 day):** TODO: how to check it before building.
 - **Pass:** TODO: result that proves it.
 - **Kill:** TODO: result that disproves it.
 
