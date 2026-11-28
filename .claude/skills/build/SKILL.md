@@ -45,5 +45,28 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Gate
 
-Show: task, files changed, tests passed/total, spec edits, short ub-mode log, next task. Suggest a
-commit (commit only if asked). Next: `/build`, or `/verify` when all are ticked.
+Output exactly this, nothing else (no narration, no code dumps; titles from tasks.md, ≤ 60 chars):
+
+```
+## Build · T<n> done · <ticked>/<total> tasks
+
+| # | Task | EARS | Status |
+|---|---|---|---|
+| T1 | <title> | — | ✅ done |
+| T<n> | <title> | F1.1, F1.2 | ✅ done (now) |
+| T<n+1> | <title> | F2.1 | ⏭ next |
+| T<n+2> | <title> | F2.2 | ⬜ todo |
+
+### T<n> result
+| Item | Value |
+|---|---|
+| Tests | <passed>/<total> green · new: `F1.1 …`, `F1.2 …` |
+| Files | `path` (+a −d), … |
+| Spec edits | none / `tech-overview vN → vN+1: <what>` |
+| ub-mode | Work → Right → Practice: <≤ 1 line each> |
+
+Next: `/build` (T<n+1>) · or `/verify` when all are ticked · commit? (only if asked)
+```
+
+Blocked / stopped (Stop and ask, Drift guard) → same progress table, the task's status `⛔ blocked`,
+then `### Blocker` with one line: what, why, and the choice asked.
