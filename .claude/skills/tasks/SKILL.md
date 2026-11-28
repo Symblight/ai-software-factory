@@ -36,6 +36,23 @@ not the full file), `specs/tech-overview.md → ## Components, ## Build order`, 
 
 1. README: tasks = `draft`; stage **tasked** (create, or update with nothing ticked; else stays
    **building**). Log: `<date> | tasks vN: <N tasks / what changed> | tasks.md`.
-2. Gate: task headers, coverage `N/N`, any `NEEDS CLARIFICATION`. AskUserQuestion: Confirm
-   (Recommended) / Edit. Confirm → `confirmed`.
+2. Gate: output exactly this (no narration, no raw tasks.md; titles ≤ 60 chars), then
+   AskUserQuestion: Confirm (Recommended) / Edit. Confirm → `confirmed`.
+   ```
+   ## Tasks · vN · <N> tasks · EARS coverage <covered>/<total>
+
+   | # | Step | Task | EARS | Files | Status |
+   |---|---|---|---|---|---|
+   | T1 | 1 | <title> | riskiest assumption | `path`, … | ⬜ todo |
+   | T2 | 2 | <title> | F1.1, F1.2 | `path` | ✅ done |
+   | T5 | 3 | ~~<title>~~ | F2.1 | — | 🗑 removed: <reason> |
+
+   | EARS | Tasks |
+   |---|---|
+   | F1.1 | T2 |
+   | F1.2 | T2, T3 |
+
+   Changed (update mode only): <+ added, ~ changed, − removed, ↺ unticked> · or omit
+   Needs clarification: <items> · or omit
+   ```
 3. Next: `/build`. Never start it yourself.
