@@ -42,6 +42,7 @@ Checks:
 Return ≤ 200 words, exactly:
 Verdict: PASS | FAIL
 Tests: <passed>/<total> · Smoke: pass|fail · Passed checks: <numbers>
+EARS: F1.1 ✅ · F1.2 ❌ no test · F2.1 ⚠ weak assert · …   (every id, one line)
 Issues:
 1. [blocker|major|minor] (check n) <what> → <fix> (<file:line>)
 FAIL = any blocker: EARS id without a passing test, failing tests or smoke, drift in 4 or 5,
@@ -55,6 +56,34 @@ verdict contradicting its issues → apply the FAIL rule and rewrite only the fi
 `Verdict: FAIL (corrected: <why>)`. Stale `from tech-overview vN` in the tasks.md header → fix it.
 
 ## 3. Gate
+
+Output exactly this first, from the recorded round (no narration, no raw report):
+
+```
+## Verify · Round N · PASS | FAIL
+
+| # | Check | Result |
+|---|---|---|
+| 1 | EARS ids have tests | ✅ 9/9 · ❌ 7/9 (F1.2, F2.3) |
+| 2 | Test command | ✅ 24/24 green |
+| 3 | Smoke | ✅ <key output line> |
+| 4 | Drift code → spec | ✅ none · ❌ <what> |
+| 5 | Drift spec → code | ✅ none |
+| 6 | All tasks ticked | ✅ 8/8 |
+| 7 | Hostile inputs + hand-computed case | ✅ · ❌ <input → failure> |
+
+| EARS | Status |
+|---|---|
+| F1.1 | ✅ |
+| F1.2 | ❌ no test |
+
+| # | Severity | Issue → fix | Where | Action |
+|---|---|---|---|---|
+| 1 | blocker | <what> → <fix> | `file:line` | T9 added |
+| 2 | minor | <what> → <fix> | `file:line` | ask: fix / accept |
+```
+
+Then (no issues → omit the issues table):
 
 - **PASS** → minors listed → ask per minor (≤ 4 per AskUserQuestion, more → numbered list): fix
   (Recommended for a code defect) / accept; log accepted ones. Any fix → `- [ ] T<next> (fix · minor)
