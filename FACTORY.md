@@ -1,30 +1,30 @@
 # FACTORY.md
 
-Source of truth for factory commands. `factory-start` reads this file; skills and `AGENTS.md` must match it.
+Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 
 ## Stages
 
-| Stage after | Command | Input | Output | Gate (human) |
+| Stage after | Command | Reads | Writes (line budget) | Gate (human) |
 |---|---|---|---|---|
-| `idea` | `factory-start` ("start the factory" / `/factory-start <source>`) | idea source: file, `~/ideas/inbox`, link, or chat text | new project folder, `specs/sources/`, `specs/IDEA.md` | runs `validate-idea`, then `project-brief`, each with its own gate |
-| `validated` | `/validate-idea` | `specs/IDEA.md` | `specs/validation.md` | verdict GO / PIVOT / KILL + open questions → `## Decisions` |
-| `briefed` | `/project-brief` | `specs/IDEA.md`, `specs/validation.md` | `specs/BUSINESS.md`, `specs/PRODUCT.md` | user confirms `PRODUCT.md` |
-| `tech-planned` | `/tech-plan` | `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/validation.md` (+ `specs/tech-review.md` on revision) | `specs/tech-overview.md`, `## Stack & commands` in `AGENTS.md` | user reviews key decisions → `/tech-review` |
-| `tech-approved` | `/tech-review` | `specs/validation.md`, `specs/BUSINESS.md`, `specs/PRODUCT.md`, `specs/tech-overview.md` | `specs/tech-review.md` (new `## Round N`) | PASS → `/tasks`; otherwise `/tech-plan` (max 3 rounds, then user decides) |
-| `tasked` | `/tasks` | `specs/PRODUCT.md`, `specs/tech-overview.md`, `specs/validation.md` | `specs/tasks.md` (tasks ↔ Build order step ↔ EARS ids) | user confirms `tasks.md` (coverage N/N) |
-| `building` | `/build` (one task per run, `/build T<n>` for a specific one) | `specs/tasks.md` + the spec sections the task references | code + tests (AGENTS rule 10), ticked task | user reviews each task; drift → specs updated first (`/project-brief` or tech-overview edit) |
-| `done` | `/verify` | `specs/PRODUCT.md`, `specs/tech-overview.md`, `specs/tasks.md`, code | `specs/verify.md` (new `## Round N`); FAIL → fix tasks in `tasks.md` | PASS → user sets stage `done`; FAIL → `/build` (after 3 FAIL rounds the user decides) |
+| `idea` | `factory-start` (global) | idea source | project folder, `specs/sources/`, `IDEA.md` (≤ 30) | name; then runs `validate-idea`, `project-brief` with their gates |
+| `validated` | `/validate-idea` | `IDEA.md` | `validation.md` (≤ 45) | GO / PIVOT / KILL + open questions → `## Decisions` |
+| `briefed` | `/project-brief` | `IDEA.md`, `validation.md` | `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90) | confirm `PRODUCT.md` |
+| `tech-planned` | `/tech-plan` | `PRODUCT.md`; sections of `BUSINESS.md`, `validation.md`; last review round | `tech-overview.md` (≤ 110), `AGENTS.md → Stack & commands` | key decisions → `/tech-review` |
+| `tech-approved` | `/tech-review` | subagent: `validation.md`, `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `AGENTS.md` | `tech-review.md` + `## Round N` (≤ 25 per round) | PASS → `/tasks`; else `/tech-plan` (max 3 rounds, then user decides) |
+| `tasked` | `/tasks` | EARS ids of `PRODUCT.md`, `tech-overview.md → Build order, Components`, `validation.md → Riskiest assumption` | `tasks.md` (≤ 3 lines per task) | confirm `tasks.md` (coverage N/N) |
+| `building` | `/build` (`/build T<n>`) | one task + the spec lines it references | code + tests, ticked task | review each task; drift → specs first |
+| `done` | `/verify` | subagent: `PRODUCT.md`, `tech-overview.md`, `tasks.md`, `AGENTS.md`, code | `verify.md` + `## Round N` (≤ 25 per round); FAIL → fix tasks | PASS → user marks `done`; FAIL → `/build` (3 FAIL rounds → user decides) |
 
-Every stage updates `specs/README.md` (stage, artifact status, decision log) and suggests the next command.
+Every stage updates `specs/README.md` and suggests the next command. Line budgets are caps, not
+targets; over budget → cut prose, not facts.
 
-Scope change at any stage → `/project-brief` (update mode); if `tech-overview.md` is affected, rerun `/tech-plan` + `/tech-review`, then `/tasks` (update), `/build`, `/verify`. EARS-only change → `/tasks` (update).
+Scope change at any stage → `/project-brief` (update mode); if `tech-overview.md` is affected, rerun
+`/tech-plan` + `/tech-review`, then `/tasks` (update), `/build`, `/verify`. EARS-only change →
+`/tasks` (update).
 
-Spec-driven build: specs change before code. `/build` never codes behaviour, dependencies or
-interfaces the specs don't account for; `/verify` checks both directions (code → spec, spec → code).
-
-Factory upgrade: inside a project, `/factory-upgrade` (global skill) brings skills, templates,
-`FACTORY.md` and `AGENTS.md` rules to the factory's last commit; `.factory-version` stores the commit
-the project is on. Project specs, code and `## Stack & commands` are never touched.
+Factory upgrade: inside a project, `/factory-upgrade` (global) brings skills, templates, `FACTORY.md`
+and `AGENTS.md` rules to the factory's last commit (`.factory-version` = the commit the project is on).
+Project specs, code and `## Stack & commands` are never touched.
 
 ## Artifact statuses (`specs/README.md`)
 
@@ -32,5 +32,4 @@ the project is on. Project specs, code and `## Stack & commands` are never touch
 
 ## What to fill in by hand
 
-- `specs/IDEA.md` — only if you do not use the inbox / `factory-start` (sections: Problem, For whom, Must-have, Not doing, Stack, Source). Then run `/validate-idea`.
-- Nothing else: every other artifact is produced by a stage and confirmed at its gate.
+Only `specs/IDEA.md`, if you do not use `factory-start`. Then run `/validate-idea`.

@@ -1,7 +1,5 @@
 # Idea
 
-<!-- Fill only what you know. Leave TODO: for the rest — nothing gets invented later. -->
-
 ## Problem
 
 TODO:
@@ -18,7 +16,7 @@ TODO:
 
 - TODO:
 
-## Stack (if any)
+## Stack
 
 TODO: (or "no preference")
 

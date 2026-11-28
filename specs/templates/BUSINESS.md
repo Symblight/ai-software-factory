@@ -2,47 +2,30 @@
 
 _v1 · YYYY-MM-DD_
 
-<!-- WHY only. Features → PRODUCT.md. Technology → tech-overview.md. Evidence → validation.md. -->
-
 ## Problem
 
 TODO:
 
 ## Users
 
-| Role | Goal | Context (when / where / how often) |
-|---|---|---|
-| TODO | TODO | TODO |
+- TODO: role — goal · context (when / where / how often)
 
 ## Value
 
-TODO: what changes for the user compared to what they use today.
+TODO: what changes vs. what they use today.
 
 ## MVP success metrics
 
-<!-- Measurable: number + timeframe. -->
+- TODO: number + timeframe
 
-- TODO: e.g. "≥ N alerts/day with ≤ X% false positives during week 1"
+## Goal / monetization
 
-## Project goal / monetization
-
-TODO: pet project / portfolio / internal tool / paid product …
+TODO:
 
 ## Constraints
 
-- Budget: TODO
-- Timeline: TODO (MVP ≤ 1 week)
-- ToS / legal: TODO (see validation.md → Findings)
-- Data: TODO
+- Budget: TODO · Timeline: TODO · ToS / legal: TODO · Data: TODO
 
-## Risks & assumptions
+## Assumptions
 
-| Assumption | Pass | Kill | Source |
-|---|---|---|---|
-| see validation.md → Riskiest assumption | | | validation.md |
-
-## Glossary
-
-| Term | Meaning |
-|---|---|
-| TODO | TODO |
+- Riskiest: validation.md → Riskiest assumption

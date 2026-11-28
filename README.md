@@ -37,6 +37,8 @@ idea ──factory-start──▶ IDEA.md
 - **specs/ is the memory.** Any agent understands the project from `specs/` alone — no chat history.
 - **One fact, one place.** BUSINESS = why, PRODUCT = what, tech-overview = how. Link, don't copy.
 - **Nothing invented.** Gaps → `TODO:` / `NEEDS CLARIFICATION`, unverified → `UNVERIFIED`, web facts carry a URL.
+- **Lean context.** Artifacts are terse (bullets/tables, line budgets in `FACTORY.md`) and every
+  stage reads only the sections it needs — later stages stay cheap as the project grows.
 - **Human gates.** Every stage stops, asks you, and suggests the next command. Nothing runs ahead.
 - **Spec-driven build.** Specs change before code. Every test that proves a criterion is named after
   its EARS id (`F1.2 …`), so coverage is a `grep`; `/verify` checks code ↔ spec in both directions.
@@ -103,7 +105,8 @@ Source), then run `/validate-idea` inside the project.
 and writes the verdict to `specs/validation.md`:
 
 - **GO** — proceed. **PIVOT** — viable after a scope/data-source change; you pick the pivot.
-  **KILL** — a blocker with no workaround, or an existing tool already does it all.
+  **KILL** — a blocker with no workaround, or an existing tool already does it all (then you choose:
+  adopt that tool, or build anyway — recorded as `GO (build vs adopt: <reason>)`).
 - You answer ≤ 3 open questions in one go; answers land in `## Decisions`.
 - Check the **riskiest assumption** and its 1-day test — it becomes the first build step.
 
@@ -114,7 +117,8 @@ It is a feasibility check, not market research (no TAM, GTM or financials).
 `/project-brief` asks only what changes the product: user, success metric, goal, hard constraints.
 Review `specs/PRODUCT.md`: every feature has a user story and EARS criteria such as
 `WHEN volume > 3× 20-period average THE SYSTEM SHALL send a Telegram alert within 60 s`.
-Fix vague criteria now — they become your acceptance tests. Confirm to move on.
+Every value the agent picked itself (a threshold, format, formula) is marked `(assumed)` and asked
+at the gate. Fix vague criteria now — they become your acceptance tests. Confirm to move on.
 
 ### 5. Plan and review the tech
 
@@ -124,7 +128,10 @@ cd market-scanner && claude
 /tech-review    # independent check, appends "## Round N" to specs/tech-review.md
 ```
 
-- **PASS** → stage `tech-approved`; next `/tasks` (guide 6).
+- **PASS** → stage `tech-approved`; for each minor issue you choose fix (a quick `/tech-plan`
+  revision, no new round) or accept; next `/tasks` (guide 6).
+- Checks only a person can do (playtest, real-user feedback) go to `## Human checks` in
+  tech-overview — never into build tasks; `/verify` hands them to you at the end.
 - **PASS-with-fixes / FAIL** → run `/tech-plan` (fixes only the listed issues), then `/tech-review` again.
 - After 3 rounds you choose: accept with known issues, cut scope, or start one more review cycle.
 
@@ -152,7 +159,9 @@ it, and nothing is coded that the spec doesn't cover.
    `AGENTS.md`, ticks the task and stops. Review the diff and commit it — one task, one commit.
    Start a fresh session any time: `tasks.md` shows where you are.
 3. **`/verify`** — when every task is ticked. A fresh subagent maps each EARS id to a passing test,
-   runs tests + smoke, and looks for drift both ways (code not in the spec, spec not in the code).
+   runs tests + smoke, looks for drift both ways (code not in the spec, spec not in the code), and
+   feeds hostile inputs to the real program (CR/LF, nan, zero/negative, oversized, bad paths) —
+   a traceback, hang or silent success is a FAIL. On PASS you decide fix / accept per minor issue.
    It appends `## Round N` to `specs/verify.md`.
 
 Rules while building:
