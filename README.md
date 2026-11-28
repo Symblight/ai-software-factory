@@ -26,7 +26,7 @@ idea ──factory-start──▶ IDEA.md
 | `idea` | `factory-start` | Reads the idea (file, inbox, link, text), creates the project folder, saves the source, fills `IDEA.md` | Project name |
 | `validated` | `validate-idea` | One research subagent (≤ 6 searches) checks prior art, data & APIs, ToS & risks, MVP scope → verdict | Open questions, PIVOT choice |
 | `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
-| `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | Key decisions |
+| `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | You approve stack + architecture before files are written |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → `/tasks`; else fix |
 | `tasked` | `tasks` | Splits Build order into 5–15 tasks, each traced to EARS ids | Confirm tasks.md |
 | `building` | `build` | One task per run: tests named after EARS ids first, then code; stops on spec drift | Review each task |
@@ -124,7 +124,7 @@ at the gate. Fix vague criteria now — they become your acceptance tests. Confi
 
 ```bash
 cd market-scanner && claude
-/tech-plan      # writes specs/tech-overview.md, fills AGENTS.md → Stack & commands
+/tech-plan      # you approve stack + architecture, then it writes specs/tech-overview.md + AGENTS.md
 /tech-review    # independent check, appends "## Round N" to specs/tech-review.md
 ```
 

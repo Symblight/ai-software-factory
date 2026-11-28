@@ -11,6 +11,8 @@ The main thread reads no specs beyond `head -3 specs/tech-overview.md` (version)
 ## Preconditions
 
 - No tech-overview.md → stop, suggest `/tech-plan`.
+- No `stack & architecture approved by user` line in the `specs/README.md` decision log (grep) →
+  stop: the user has not approved the stack and architecture; suggest `/tech-plan` (approve as is).
 - `N` = `## Round` headings after the last `## Reset` (no file → 0) + 1. N > 3 → **Gate after 3 rounds**.
 
 ## 1. Review — one subagent

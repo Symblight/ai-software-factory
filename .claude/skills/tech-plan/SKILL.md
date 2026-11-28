@@ -20,10 +20,13 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
   2. Last `## Round` in tech-review.md (after the last `## Reset`) has no `### Fixes applied` and
      either a verdict other than exactly `Verdict: PASS`, or `→ fix` lines under `### Minor decisions`
      → **revision**.
-  3. tech-overview exists → ask: revise parts (Recommended) / regenerate. Revise = targeted edit +
-     version bump → **Finish**.
+  3. tech-overview exists → ask: revise parts (Recommended) / regenerate; plus "approve as is" when
+     the README log has no `stack & architecture approved` line for its version (→ **Gate**, log,
+     next `/tech-review`). Revise = targeted edit + version bump → **Finish**.
   4. Otherwise → **create**.
   Modes 1 and 3: if tasks.md exists → `outdated` in README.
+  Modes 1–3: a change to stack, components, storage, deploy or an external API → **Gate** on the
+  changed parts before writing.
 
 ## Rules
 
@@ -43,12 +46,22 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 
 1. Ask (AskUserQuestion, ≤ 3) only what `specs/` can't decide (language, deploy target, paid API budget).
 2. Look up current docs for each dependency and external API.
-3. Write tech-overview.md `_v1 · <date>_`. `## Build order`: 5–10 milestones tagged with feature ids,
+3. **Gate** — the user approves stack and architecture before any file is written.
+4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: 5–10 milestones tagged with feature ids,
    no checkboxes — riskiest-assumption test first, smoke test → `/verify` last. Checks only a person
    can do (playtest, real-user feedback, a riskiest assumption that code can't test) →
    `## Human checks`, never Build order.
-4. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy — commands only.
+5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy — commands only.
    → **Finish**.
+
+## Gate (stack & architecture)
+
+One AskUserQuestion, 2 questions, before writing (never skip, never approve for the user):
+1. **Stack** — 2–3 options (runtime + key packages + storage + deploy), Recommended first, each with
+   a one-line why and cost; `preview` = the stack line + ADR lines.
+2. **Architecture** — approve / change; `preview` = components → feature ids, data model, external
+   APIs, data flow in ≤ 15 lines.
+"Other" / change → apply, show the gate again. Approved → remember the choice for **Finish**.
 
 ## Revision
 
@@ -66,6 +79,7 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 ## Finish
 
 1. README: stage **tech-planned**; tech-overview = `draft`; one log line per decision
-   (`<date> | ADR-n <decision> | tech-overview.md`).
-2. Gate: show the stack line, decisions, open questions; ask to confirm or correct.
+   (`<date> | ADR-n <decision> | tech-overview.md`), plus
+   `<date> | stack & architecture approved by user (vN) | tech-overview.md` after the **Gate**.
+2. Show open questions; ask to confirm or correct.
 3. Next: `/tech-review`. Never start it yourself.
