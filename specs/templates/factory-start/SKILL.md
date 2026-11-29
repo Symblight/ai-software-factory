@@ -80,7 +80,7 @@ remote repos unless the user explicitly asks.
    - A file: copy it as is (keep the filename).
    - A link or chat text: write `specs/sources/idea-source.md` with the header
      `> Source: <URL or "chat"> · Retrieved: <YYYY-MM-DD>` followed by the full text.
-2. **`<project>/specs/IDEA.md`** (the file is the empty template): fill each section only with what the
+2. **`<project>/specs/IDEA.md`** (the file is the empty template, ≤ 30 lines): fill each section only with what the
    source says; missing → `TODO:`. `## Source` → path in `specs/sources/` + URL if any.
 3. **`<project>/specs/README.md`**: project name, one-liner (from the source, else `TODO:`), stage **idea**,
    `IDEA.md` = `draft`, decision log: `<date> | project created from <source> | specs/IDEA.md`.
@@ -101,7 +101,8 @@ Follow the project's own skills by reading `<project>/.claude/skills/<skill>/SKI
 same as the factory's, but the project copy is the one to use).
 
 1. User said "no validation" / "без валидации" → copy `specs/templates/validation.md` to
-   `specs/validation.md`, verdict `GO (skipped by user)`, README: `validation.md` = `skipped`,
+   `specs/validation.md`, verdict `GO (skipped by user)`, `## Riskiest assumption` = `none (validation
+   skipped)`, README: `validation.md` = `skipped`,
    stage **validated**, decision-log line. Otherwise follow `validate-idea` (including its gate).
 2. Read the verdict and `## Decisions` produced by the validate-idea gate (it handles PIVOT):
    - **KILL** → stop. Show the reasons; the project folder stays for reference.

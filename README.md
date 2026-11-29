@@ -28,7 +28,7 @@ idea ──factory-start──▶ IDEA.md
 | `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
 | `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | You approve stack + architecture before files are written |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → `/tasks`; else fix |
-| `tasked` | `tasks` | Splits Build order into 5–15 tasks, each traced to EARS ids | Confirm tasks.md |
+| `tasked` | `tasks` | Splits Build order into ≤ 15 tasks, each traced to EARS ids | Confirm tasks.md |
 | `building` | `build` | One task per run: tests named after EARS ids first, then code; stops on spec drift | Review each task |
 | `done` | `verify` | A fresh subagent runs tests + smoke, maps every EARS id to a passing test, finds drift | PASS → mark `done` |
 
@@ -55,10 +55,11 @@ idea ──factory-start──▶ IDEA.md
    mkdir -p ~/.claude/skills
    for s in factory-start factory-upgrade; do
      cp -r specs/templates/$s ~/.claude/skills/
-     sed -i '' "s|^FACTORY_DIR = .*|FACTORY_DIR = $(pwd)|" ~/.claude/skills/$s/SKILL.md   # macOS sed
+     f=~/.claude/skills/$s/SKILL.md
+     sed -i.bak "s|^FACTORY_DIR = .*|FACTORY_DIR = $(pwd)|" "$f" && rm "$f.bak"   # GNU and macOS sed
    done
    ```
-   `sed` writes this folder's path into `FACTORY_DIR`. Check: `grep FACTORY_DIR ~/.claude/skills/factory-*/SKILL.md`.
+   `sed` writes this folder's path into `FACTORY_DIR` (Windows: run it in WSL or Git Bash). Check: `grep FACTORY_DIR ~/.claude/skills/factory-*/SKILL.md`.
    Restart Claude Code — `/factory-start` and `/factory-upgrade` are now available in any folder.
    **Updating:** after changing either source folder, run the same commands again.
 2. **Create the ideas inbox** (optional — you can also pass a file path):
@@ -153,7 +154,7 @@ it, and nothing is coded that the spec doesn't cover.
    - [ ] T3 (step 2 · F1.1, F1.2) Volume spike detector
      - Files: src/detector.ts, test/detector.test.ts
    ```
-   T1 is always the riskiest-assumption test from `validation.md`; the last task is the smoke test.
+   T1 is the riskiest-assumption test from `validation.md` (none → no such task); the last task is the smoke test.
 2. **`/build`** — one task per run, in order. It writes the failing tests first
    (`test("F1.2 alerts within 60 s", …)`), then the minimum code, runs the test command from
    `AGENTS.md`, ticks the task and stops. Review the diff and commit it — one task, one commit.
@@ -161,15 +162,14 @@ it, and nothing is coded that the spec doesn't cover.
 3. **`/verify`** — when every task is ticked. A fresh subagent maps each EARS id to a passing test,
    runs tests + smoke, looks for drift both ways (code not in the spec, spec not in the code), and
    feeds hostile inputs to the real program (CR/LF, nan, zero/negative, oversized, bad paths) —
-   a traceback, hang or silent success is a FAIL. On PASS you decide fix / accept per minor issue.
+   a traceback, hang or silent success is a FAIL. On PASS you decide fix / accept per major / minor issue.
    It appends `## Round N` to `specs/verify.md`.
 
 Rules while building:
 - **Drift guard:** if a task needs behaviour not in `PRODUCT.md`, `/build` stops and sends you to
   `/project-brief`. A technical change (other library, new endpoint, schema change) is applied to
   `tech-overview.md` first (version bump + decision log).
-- Code follows the `ub-mode` skill (make it work → make it right → practice); commits and pushes
-  still happen only when you ask.
+- Commits and pushes happen only when you ask.
 - It also stops when the riskiest-assumption test fails, tests won't go green, or a secret is missing.
 - `/verify` PASS asks you to mark the project `done`; FAIL appends fix tasks
   (`T9 (fix · F2.1) …`, `T10 (fix · drift) …`) to `tasks.md` → `/build`, `/verify`. For a drift fix
@@ -216,7 +216,7 @@ cd market-scanner && claude
 - **Cursor** loads `.claude/skills` as is.
 - **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)):
   ```bash
-  ln -s .claude/skills .agents/skills        # in each project
+  mkdir -p .agents && ln -s ../.claude/skills .agents/skills   # in each project
   mkdir -p ~/.agents/skills && cp -r ~/.claude/skills/factory-{start,upgrade} ~/.agents/skills/   # global skills
   ```
 - Without AskUserQuestion or subagents, skills ask in plain text and work sequentially
@@ -250,8 +250,7 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      validate-idea, project-brief, tech-plan, tech-review, tasks, build, verify (project stages),
-                     ub-mode (coding principles, used by /build and any code change)
+.claude/skills/      validate-idea, project-brief, tech-plan, tech-review, tasks, build, verify (project stages)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
 specs/templates/     BUSINESS, PRODUCT, validation, tech-overview, tasks, verify

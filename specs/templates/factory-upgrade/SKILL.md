@@ -71,7 +71,8 @@ For every factory-owned path in `new` or `base` (cur = the project's file):
 |---|---|
 | cur = new | nothing |
 | cur missing, not in base | **add** |
-| cur = base (or base = new) | **update** silently (clean) |
+| cur exists, base = new (factory did not change the file) | nothing — local edits stay |
+| cur = base | **update** silently (clean) |
 | cur ≠ base, both exist | **conflict** — edited locally |
 | no base and cur ≠ new | **conflict** |
 | in base, not in new; cur = base | **delete** |

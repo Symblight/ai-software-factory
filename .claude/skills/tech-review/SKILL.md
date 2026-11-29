@@ -17,7 +17,8 @@ The main thread reads no specs beyond `head -3 specs/tech-overview.md` (version)
 
 ## 1. Review — one subagent
 
-One Agent call (`general-purpose`) with only this brief — no discussion summary, no earlier rounds:
+One Agent call (`general-purpose`) with only this brief — no discussion summary, no earlier rounds.
+No Agent tool → run it yourself, heading suffix `· self-check (not independent)`.
 
 ```
 Independent reviewer of a tech plan for a ≤ 1-week MVP. Read only these files:
@@ -34,7 +35,7 @@ Checks:
 6 Over-engineering: > 1 novel tech, > 1 service, non-SQLite/files storage or > 1 deploy target
   without a reason in Deviations.
 7 One-command local run in AGENTS.md, ≥ 1 smoke test, Build order starts with the
-  riskiest-assumption test (or it is in Human checks), ends with smoke, covers every feature.
+  riskiest-assumption test (or it is in Human checks, or validation.md says none), ends with smoke, covers every feature.
   Checks only a person can do belong in Human checks — never raise them as build issues.
 8 Open NEEDS CLARIFICATION / UNVERIFIED that block building.
 9 BUSINESS constraints respected; every MVP success metric observable.

@@ -32,8 +32,7 @@ Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/
 10. **Language.** Reply in the user's language (default: Russian), briefly. Artifacts in English.
 11. **Spec-driven build.** Code only via `/build`; specs change before code. Done = `/verify` PASS +
     user confirms. Test names start with the EARS id they prove: `F1.2 …` / `test_F1_2_…`.
-12. **Code by ub-mode** (`.claude/skills/ub-mode/SKILL.md`). Factory rules win on conflict: commit /
-    push only when the user asks; crapper / dryer / mutator only if installed (else skip, say so).
+12. **Commits.** Commit / push only when the user asks.
 13. **Tool fallbacks.** No AskUserQuestion → plain-text numbered options, Recommended first. No
     subagents → do the work yourself and say so in the artifact.
 

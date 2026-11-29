@@ -80,14 +80,14 @@ Output exactly this first, from the recorded round (no narration, no raw report)
 | # | Severity | Issue → fix | Where | Action |
 |---|---|---|---|---|
 | 1 | blocker | <what> → <fix> | `file:line` | T9 added |
-| 2 | minor | <what> → <fix> | `file:line` | ask: fix / accept |
+| 2 | major / minor | <what> → <fix> | `file:line` | ask: fix / accept |
 ```
 
 Then (no issues → omit the issues table):
 
-- **PASS** → minors listed → ask per minor (≤ 4 per AskUserQuestion, more → numbered list): fix
-  (Recommended for a code defect) / accept; log accepted ones. Any fix → `- [ ] T<next> (fix · minor)
-  <title>` + `Files:` in tasks.md, verify = `draft`, next `/build` then `/verify`. Nothing to fix →
+- **PASS** → majors / minors listed → ask per issue (≤ 4 per AskUserQuestion, more → numbered
+  list): fix (Recommended for a major or a code defect) / accept; log accepted ones. Any fix →
+  `- [ ] T<next> (fix · major | minor) <title>` + `Files:` in tasks.md, verify = `draft`, next `/build` then `/verify`. Nothing to fix →
   README verify = `confirmed`, log line; show tech-overview `## Human checks` as the user's to-do;
   AskUserQuestion: mark done (Recommended) / not yet. Done → stage **done**.
 - **FAIL** → per blocker / major append `- [ ] T<next> (fix · <EARS ids | drift>) <title>` +

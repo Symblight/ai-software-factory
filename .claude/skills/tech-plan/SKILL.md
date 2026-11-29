@@ -5,7 +5,7 @@ description: Writes specs/tech-overview.md — the minimal tech plan (stack, com
 
 # tech-plan
 
-Reads `specs/PRODUCT.md` in full; from `specs/BUSINESS.md` only `## MVP success metrics`, `## Goal`,
+Reads `specs/PRODUCT.md` in full; from `specs/BUSINESS.md` only `## MVP success metrics`, `## Goal / monetization`,
 `## Constraints`; from `specs/validation.md` only `## Findings`, `## Riskiest assumption`,
 `## MVP scope`, `## Decisions`; from `specs/tech-review.md` only the last `## Round`; the README
 decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/templates/tech-overview.md`,
@@ -17,7 +17,8 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 - Mode — first match wins:
   1. tech-overview = `outdated` → **scope update**: change only sections hit by the decision-log
      entries since its version; bump version; **Finish**.
-  2. Last `## Round` in tech-review.md (after the last `## Reset`) has no `### Fixes applied` and
+  2. Last `## Round` in tech-review.md (after the last `scope change` `## Reset`; a `new cycle`
+     `## Reset` hides nothing) has no `### Fixes applied` and
      either a verdict other than exactly `Verdict: PASS`, or `→ fix` lines under `### Minor decisions`
      → **revision**.
   3. tech-overview exists → ask: revise parts (Recommended) / regenerate; plus "approve as is" when
@@ -47,8 +48,8 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 1. Ask (AskUserQuestion, ≤ 3) only what `specs/` can't decide (language, deploy target, paid API budget).
 2. Look up current docs for each dependency and external API.
 3. **Gate** — the user approves stack and architecture before any file is written.
-4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: 5–10 milestones tagged with feature ids,
-   no checkboxes — riskiest-assumption test first, smoke test → `/verify` last. Checks only a person
+4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: ≤ 10 milestones tagged with feature ids,
+   no checkboxes — riskiest-assumption test first (validation.md says `none` → no such step), smoke test → `/verify` last. Checks only a person
    can do (playtest, real-user feedback, a riskiest assumption that code can't test) →
    `## Human checks`, never Build order.
 5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy — commands only.
@@ -78,8 +79,8 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
 
 ## Finish
 
-1. README: stage **tech-planned**; tech-overview = `draft`; one log line per decision
-   (`<date> | ADR-n <decision> | tech-overview.md`), plus
+1. README: stage **tech-planned**; tech-overview = `draft`; one summary log line
+   (`<date> | tech-overview vN: <n> ADRs — <titles> | tech-overview.md`), plus
    `<date> | stack & architecture approved by user (vN) | tech-overview.md` after the **Gate**.
 2. Show open questions; ask to confirm or correct.
 3. Next: `/tech-review`. Never start it yourself.

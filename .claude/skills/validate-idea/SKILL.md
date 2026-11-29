@@ -28,7 +28,7 @@ research (no TAM, GTM, financials).
    1. Prior art: 2–3 tools, active?, does one cover the whole idea?
    2. Data & API: sources needed — auth, rate limits, cost, blockers.
    3. ToS & risks: what the terms say about this use (short quote + URL); main technical risk.
-   4. MVP: 3–5 items doable in ≤ 1 week; out; riskiest assumption + ≤ 1-day test.
+   4. MVP: ≤ 5 items doable in ≤ 1 week; out; riskiest assumption + ≤ 1-day test.
    Return ≤ 250 words, exactly:
    | Dimension | Finding | Risk L/M/H | Source |   (rows: Prior art, Data & API, ToS & risks)
    MVP in: … / MVP out: …

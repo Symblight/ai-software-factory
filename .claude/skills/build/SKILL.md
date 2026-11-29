@@ -17,11 +17,12 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Steps
 
-1. README stage → **building**. Follow the `ub-mode` skill for steps 3–4 (AGENTS.md rule 12).
+1. README stage → **building**.
 2. **Read narrowly.** `grep -nF -- '- F1.1 '` (per EARS id) in PRODUCT.md and the related headings in
    tech-overview.md; Read only those lines plus the code the task touches.
 3. **Test first.** One test per EARS id, named with the id, asserting the criterion's values. Run
-   it; it fails for the right reason.
+   it; it fails for the right reason. Tests of a task without EARS ids (setup, T1, smoke) are named
+   `T<n> …` / `test_T<n>_…`.
 4. **Implement** the minimum to pass, following tech-overview. Test command green; nothing else breaks.
 5. Tick the task.
 
@@ -63,7 +64,6 @@ Output exactly this, nothing else (no narration, no code dumps; titles from task
 | Tests | <passed>/<total> green · new: `F1.1 …`, `F1.2 …` |
 | Files | `path` (+a −d), … |
 | Spec edits | none / `tech-overview vN → vN+1: <what>` |
-| ub-mode | Work → Right → Practice: <≤ 1 line each> |
 
 Next: `/build` (T<n+1>) · or `/verify` when all are ticked · commit? (only if asked)
 ```

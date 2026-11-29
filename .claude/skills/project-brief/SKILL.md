@@ -24,7 +24,7 @@ don't copy.
    changes the product: primary user + context; MVP success metric (number + timeframe); goal /
    monetization; hard constraints (budget, deadline, platform, data / ToS). Unanswered → `TODO:`.
 2. **BUSINESS.md**, header `_v1 · <date>_`. Assumptions: only new ones; the riskiest stays a reference.
-3. **PRODUCT.md**, header `_v1 · <date>_`: one-liner; 3–5 features from validation MVP scope + IDEA
+3. **PRODUCT.md**, header `_v1 · <date>_`: one-liner; ≤ 5 features from validation MVP scope + IDEA
    must-haves, nothing else. Each: one story line + EARS criteria `F<n>.<m>`:
    `THE SYSTEM SHALL …` · `WHEN <trigger> THE SYSTEM SHALL …` · `WHILE <state> THE SYSTEM SHALL …` ·
    `IF <condition> THEN THE SYSTEM SHALL …`. Testable: concrete values, no "fast" / "etc.".

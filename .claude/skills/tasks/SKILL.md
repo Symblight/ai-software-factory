@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Splits the approved tech-overview Build order into specs/tasks.md — 5–15 ordered tasks traced to PRODUCT.md EARS ids. Use after tech-review PASS, or when tasks.md is outdated.
+description: Splits the approved tech-overview Build order into specs/tasks.md — ≤ 15 ordered tasks traced to PRODUCT.md EARS ids. Use after tech-review PASS, or when tasks.md is outdated.
 ---
 
 # tasks
@@ -17,18 +17,17 @@ not the full file), `specs/tech-overview.md → ## Components, ## Build order`, 
      its version; removed → `~~T5 …~~ removed: <reason>`; a ticked task whose criteria changed → unticked, say so.
      Bump the version.
   2. tasks.md exists → ask: revise tasks (Recommended) / regenerate (only if nothing is ticked).
-  3. Otherwise → **create** (tech-overview Build order steps already `[x]` + code exists → those
-     tasks ticked; `/verify` checks them).
+  3. Otherwise → **create**.
 
 ## Rules
 
 1. Header: `- [ ] T<n> (step <k> · <EARS ids>) <title>`. No ids only for setup, T1 (riskiest
-   assumption, unless it is in `## Human checks`) and the last task (smoke).
+   assumption; no such task if it is `none` or in `## Human checks`) and the last task (smoke).
 2. Every EARS id appears in ≥ 1 header. Missing → stop and report.
 3. Nothing outside PRODUCT / tech-overview, nothing out of scope; `## Human checks` never become
    tasks. Gap → `NEEDS CLARIFICATION` at
    the gate.
-4. 5–15 tasks, 1–3 per Build order step, in order; one task = one reviewable diff.
+4. ≤ 15 tasks, ≤ 3 per Build order step, in order; one task = one reviewable diff.
 5. ≤ 3 lines per task: only `Files:`, plus `Done when:` if not "test command green". Never copy
    criteria text.
 
