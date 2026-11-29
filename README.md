@@ -72,8 +72,7 @@ New projects are created **in the folder where you run Claude Code**, copied fro
 commit (`git archive HEAD`) — commit template changes before starting a project. Inside a monorepo
 the project becomes part of it (no nested `git init`), and the init commit includes only its files.
 
-A created project does not contain the global skills. It records the factory commit it was made from
-in `.factory-version`. Inside a project, use `/validate-idea` and the following stages.
+A created project does not contain the global skills. Inside a project, use `/validate-idea` and the following stages.
 
 ## Guides
 
@@ -198,18 +197,17 @@ cd market-scanner && claude
 /factory-upgrade
 ```
 
-- It first fetches the factory repo and offers `git pull --ff-only` if it is behind its remote, so
-  updates pushed from another machine arrive too. Local factory changes must be committed.
-- It updates skills, templates, `FACTORY.md`, `CLAUDE.md` and the rules in `AGENTS.md` to the
-  factory's last commit. Your specs, code, `README.md` and `## Stack & commands` stay untouched;
+- It fetches the factory repo and uses the last commit on its git `origin`, so updates pushed from
+  another machine arrive too. Local factory changes must be committed and pushed.
+- It updates skills, templates, `FACTORY.md`, `CLAUDE.md` and the rules in `AGENTS.md` to that
+  commit. Your specs, code, `README.md` and `## Stack & commands` stay untouched;
   `.gitignore` only gains lines.
-- It shows the plan first: added / updated / deleted files and conflicts. A factory file you edited in
-  the project is a conflict: you see the diff and choose take factory / keep mine / merge.
+- It shows the plan first: files to add / update and extra files. You apply all, or choose per file
+  (take factory / keep mine / merge) with the diff. Edits you made to factory files in the project
+  are replaced on update — they stay in the project's git history.
 - `specs/README.md` gets new stages and artifact rows; your statuses and decision log stay.
 - It names the next command if the upgrade added a stage you haven't run (e.g. `/tasks` for a project
   that was already `building`), offers to commit, and asks you to restart Claude Code.
-- Projects created before `.factory-version` existed have no base: every differing factory file is
-  asked about, never silently overwritten.
 
 ### 9. Use with other agents
 
@@ -240,7 +238,7 @@ cd market-scanner && claude
 | `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 7 |
 | `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
 | `Unknown command: /factory-upgrade` | Install it — Setup → step 1, then restart Claude Code |
-| `/factory-upgrade` asks about every file | The project has no `.factory-version` (made before it existed) — answer once; the next upgrade has a base |
+| `/factory-upgrade` does not see a factory change | It uses the factory's git `origin` — push the factory commit first |
 | Lost track of where you are | Open `specs/README.md` — stage, statuses, decision log |
 
 ## Layout
@@ -256,5 +254,4 @@ specs/IDEA.md        the idea (template)
 specs/templates/     BUSINESS, PRODUCT, validation, tech-overview, tasks, verify
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
-.factory-version     (in projects) factory commit the project is on — written by start / upgrade
 ```

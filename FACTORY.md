@@ -24,8 +24,8 @@ Scope change at any stage → `/project-brief` (update mode); if `tech-overview.
 `/tasks` (update).
 
 Factory upgrade: inside a project, `/factory-upgrade` (global) brings skills, templates, `FACTORY.md`,
-`CLAUDE.md` and `AGENTS.md` rules to the factory's last commit and appends new `.gitignore` lines
-(`.factory-version` = the commit the project is on).
+`CLAUDE.md` and `AGENTS.md` rules to the last commit on the factory's git `origin` and appends new
+`.gitignore` lines.
 Project specs, code and `## Stack & commands` are never touched.
 
 ## Artifact statuses (`specs/README.md`)
