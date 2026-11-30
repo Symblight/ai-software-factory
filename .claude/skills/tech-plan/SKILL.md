@@ -8,7 +8,7 @@ description: Writes specs/tech-overview.md — the minimal tech plan (stack, com
 Reads `specs/PRODUCT.md` in full; from `specs/BUSINESS.md` only `## MVP success metrics`, `## Goal / monetization`,
 `## Constraints`, `## Assumptions`; from `specs/tech-review.md` only the last `## Round`; the README
 decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/templates/tech-overview.md`,
-≤ 110 lines) and `AGENTS.md → ## Stack & commands`.
+≤ 110 lines; agent ≤ 130) and `AGENTS.md → ## Stack & commands`.
 
 ## Preconditions
 
@@ -29,6 +29,13 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
   changed parts before writing (new runtime, package, storage, target or service → Gate; same
   runtime with a new version floor, or a test / smoke command edit → no Gate).
 
+## Type
+
+From the PRODUCT.md header `type: app | agent` (missing → `app`).
+- **app** → delete `## LLM` from tech-overview; `Evals: none` in AGENTS.md.
+- **agent** → fill `## LLM` and follow rules 8–11; `Evals:` = one command that runs every
+  `E<n>` dataset and prints per-id pass rate vs. threshold, exit ≠ 0 below any threshold.
+
 ## Rules
 
 1. Constraints first: fill `## Context` before choosing tools.
@@ -44,16 +51,29 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 7. Missing info → `NEEDS CLARIFICATION: <what>` in `## Open questions`. Reference requirements by id,
    never copy them. Commands live only in AGENTS.md.
 
+Agent only:
+
+8. Official provider SDK, one model; no agent framework (LangChain, CrewAI …) and no vector DB
+   unless a feature needs it — reason in `## Deviations`. Model id, prices, limits from the
+   provider's docs with a URL; model choice is an ADR.
+9. Prompts are files in `prompts/`, never inline strings; every call logs prompt version + model.
+10. Guardrail EARS ids are enforced in code (tool allowlist, approval step, input / output checks)
+    and tested as unit tests with the LLM mocked. Only `E<n>` go to evals.
+11. Every `E<n>` maps to a component (`Serves`) and a dataset in `## LLM → Evals`. Cost per task
+    within the BUSINESS spend limit, else `NEEDS CLARIFICATION`.
+
 ## Create
 
-1. Ask (AskUserQuestion, ≤ 3) only what `specs/` can't decide (language, deploy target, paid API budget).
-2. Look up current docs for each dependency and external API.
+1. Ask (AskUserQuestion, ≤ 3) only what `specs/` can't decide (language, deploy target, paid API budget;
+   agent: model provider, LLM spend limit if BUSINESS lacks it).
+2. Look up current docs for each dependency and external API (agent: the model and eval runner too).
 3. **Gate** — the user approves stack and architecture before any file is written.
 4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: ≤ 10 milestones tagged with feature ids,
    no checkboxes — riskiest-assumption test first (BUSINESS.md Riskiest is `none` → no such step), smoke test → `/verify` last. Checks only a person
    can do (playtest, real-user feedback, a riskiest assumption that code can't test) →
-   `## Human checks`, never Build order.
-5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy, prod smoke,
+   `## Human checks`, never Build order. Agent: an early milestone builds the eval runner and
+   datasets and records a baseline; the last milestone is smoke + evals at threshold → `/verify`.
+5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, evals, smoke, deploy, prod smoke,
    rollback, logs — commands only. No deploy target → `Deploy: none`; Prod smoke / Rollback
    `—`; Logs = the local log command if the plan has one, else `—`; the same in tech-overview
    `## Run & deploy`.
@@ -62,8 +82,8 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 ## Gate (stack & architecture)
 
 One AskUserQuestion, 2 questions, before writing (never skip, never approve for the user):
-1. **Stack** — 2–3 options (runtime + key packages + storage + deploy), Recommended first, each with
-   a one-line why and cost; `preview` = the stack line + ADR lines.
+1. **Stack** — 2–3 options (runtime + key packages + storage + deploy; agent: + model + eval
+   runner), Recommended first, each with a one-line why and cost (agent: est. LLM cost per task); `preview` = the stack line + ADR lines.
 2. **Architecture** — approve / change; `preview` = components → feature ids, data model, external
    APIs, data flow in ≤ 15 lines.
 "Other" / change → apply, show the gate again. Approved → remember the choice for **Finish**.

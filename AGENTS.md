@@ -46,6 +46,7 @@ TODO: filled in by `/tech-plan`.
 - Install: TODO
 - Run locally (one command): TODO
 - Test: TODO
+- Evals: TODO (agent; app → `none`)
 - Smoke test: TODO
 - Deploy: TODO (or `none`)
 - Prod smoke: TODO
