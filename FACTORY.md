@@ -7,7 +7,7 @@ Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 | Stage after | Command | Reads | Writes (line budget) | Gate (human) |
 |---|---|---|---|---|
 | `idea` | `factory-start` (global) | idea source | project folder, `specs/sources/`, `IDEA.md` (≤ 30) | name; then runs `project-brief` with its gate |
-| `briefed` | `/project-brief` | `IDEA.md` | `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90) | confirm `PRODUCT.md` |
+| `briefed` | `/project-brief` | `IDEA.md` | `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90; type `app` \| `agent` — agent adds guardrails + `E<n>` evals) | confirm `PRODUCT.md` (type, features, evals) |
 | `tech-planned` | `/tech-plan` | `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log | `tech-overview.md` (≤ 110), `AGENTS.md → Stack & commands` | user approves stack + architecture (before writing) → `/tech-review` |
 | `tech-approved` | `/tech-review` | subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `AGENTS.md` | `tech-review.md` + `## Round N` (report ≤ 25 lines) | PASS → `/tasks` (minors to fix → `/tech-plan` revision first, no new round); else `/tech-plan` (max 3 rounds, then user decides); issue tagged `→ PRODUCT` (spec gap) → also `/project-brief` |
 | `tasked` | `/tasks` | EARS ids of `PRODUCT.md`, `tech-overview.md → Build order, Components`, `BUSINESS.md → Assumptions` (riskiest) | `tasks.md` (≤ 3 lines per task) | confirm `tasks.md` (coverage N/N) |

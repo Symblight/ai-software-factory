@@ -106,6 +106,9 @@ Source), then run `/project-brief` inside the project.
 `/project-brief` asks only what changes the product: user, success metric, goal, hard constraints.
 Review `specs/PRODUCT.md`: every feature has a user story and EARS criteria such as
 `WHEN volume > 3× 20-period average THE SYSTEM SHALL send a Telegram alert within 60 s`.
+The brief also sets the type: `app` (regular product) or `agent` (an LLM decides part of the
+behaviour). An agent gets guardrails as EARS criteria plus evals `E1…` with pass thresholds, e.g.
+`E1 ≥ 90% of 30 order questions → correct status · judge: rule`.
 Every value the agent picked itself (a threshold, format, formula) is marked `(assumed)` and asked
 at the gate, as is the **riskiest assumption** and its 1-day test in `BUSINESS.md` (it becomes
 the first build step). Fix vague criteria now — they become your acceptance tests. Confirm to move on.

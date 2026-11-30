@@ -1,6 +1,6 @@
 # Product — what
 
-_v1 · YYYY-MM-DD_
+_v1 · YYYY-MM-DD · type: app | agent_
 
 > One-liner: TODO
 
@@ -12,6 +12,16 @@ As a <user>, I want <action>, so that <value>.
 
 - F1.1 WHEN <trigger> THE SYSTEM SHALL <response>.
 - F1.2 IF <unwanted condition> THEN THE SYSTEM SHALL <response>.
+
+## Agent behavior
+
+- LLM decides: TODO · Code decides: TODO
+- Tools: TODO: tool — scope (read / write / external)
+- Guardrails: feature F<n> (never-do, human approval, refusal) as EARS ids
+
+### Evals
+
+- E1 ≥ <N>% of <M> cases <input class> → <expected outcome> · judge: rule | LLM
 
 ## Main scenario
 
