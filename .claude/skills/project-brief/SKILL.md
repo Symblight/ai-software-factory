@@ -59,13 +59,13 @@ formats) are EARS, never evals. App → no `## Agent behavior`.
      `tasks.md` = `outdated`; append `## Reset · <date> · scope change: <what>` to tech-review.md;
      stage → **briefed**; next `/tech-plan` → `/tech-review` → `/tasks`.
    - Type changed (app ↔ agent) → the tech-overview-affected case.
-   - Only EARS criteria or evals changed → `tasks.md` = `outdated`; stage **verified** / **shipped** /
+   - Only EARS criteria or evals changed → `tasks.md` = `outdated`; stage **verified** / **deployed** /
      **operating** → **tasked**, else unchanged; next `/tasks` (update). New ids → add them to
      tech-overview Components "Serves" (targeted edit, bump `_vN+1_`); a new component needed → the
      tech-overview-affected case instead.
    - Either case: `verify.md` = `outdated`, append the same `## Reset` line to it (a verify spec-gap
-     fix → `## Reset · <date> · spec gap: <ids>`, keeps verify's round count); README ship /
-     operate rows not `—` → `outdated` (a `skipped` ship stays `skipped`).
+     fix → `## Reset · <date> · spec gap: <ids>`, keeps verify's round count); README deploy /
+     operate rows not `—` → `outdated` (a `skipped` deploy stays `skipped`).
 4. Gate: show the change summary, ask to confirm.
 
 Never start `/tech-plan` yourself.

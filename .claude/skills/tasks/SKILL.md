@@ -82,4 +82,4 @@ Reads ids from `specs/PRODUCT.md` (`grep -oE '^- (F[0-9]+\.[0-9]+|E[0-9]+)' spec
 - Finish (no ≤ 15 cap, Rule 5 applies, no version bump): stage **building**; verify = `draft`;
   tasks.md stays `confirmed`. Log `<date> | tasks fix: T<n> <title> (<EARS ids>) | tasks.md`.
 - Gate: `## Tasks · fix · T<n> · <EARS ids>` + the task row (table above, Step = `fix`), AskUserQuestion:
-  Confirm (Recommended) / Edit. Next: `/build T<n>`, then `/verify`, `/ship`. Never start them.
+  Confirm (Recommended) / Edit. Next: `/build T<n>`, then `/verify`, `/deploy`. Never start them.

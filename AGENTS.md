@@ -5,7 +5,7 @@ Everything about the project lives in `specs/`. Do not rely on chat history.
 
 ## Pipeline
 
-`project-brief` → `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify` → `ship` →
+`project-brief` → `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify` → `deploy` →
 `operate` ↻. Inner loops (⇄) can run in `/auto`.
 Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/`.
 
@@ -22,7 +22,7 @@ Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/
    bullets and tables, no prose, no template comments, no filler or restated context. Stay within
    the line budget in `FACTORY.md`.
 6. **Read narrowly.** Read only what the stage needs: `grep -n '^## ' <file>`, then Read just those
-   line ranges. Round logs (`tech-review.md`, `verify.md`, `ship.md`, `operate.md`): read only the
+   line ranges. Round logs (`tech-review.md`, `verify.md`, `deploy.md`, `operate.md`): read only the
    last `## Round`. `specs/README.md`: read up to `## Decision log` unless the skill needs the log.
    Heading not found (older artifact format) → read the whole file.
 7. **Human gate.** Every stage ends by asking the user and suggesting the next command. It never

@@ -19,7 +19,7 @@ idea ──factory-start──▶ IDEA.md
      ──tasks──────────▶ tasks.md          build order → traced tasks (task ↔ EARS ids)
      ──build──────────▶ code + tests      one task per run, test first, drift guard
      ──verify─────────▶ verify.md         independent check: EARS ↔ tests, smoke, drift; ↻ build
-     ──ship───────────▶ ship.md           deploy (asked first), prod smoke, rollback
+     ──deploy─────────▶ deploy.md         deploy (asked first), prod smoke, rollback
      ──operate────────▶ operate.md        logs + metrics + feedback → fix tasks / scope change; ↻
      /auto plan | build runs an inner loop (↻) until PASS, round 3 or the first question
 ```
@@ -34,7 +34,7 @@ idea ──factory-start──▶ IDEA.md
 | `tasked` | `tasks` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. | Confirm `tasks.md` |
 | `building` | `build` | Builds one task per run. It writes tests named after EARS ids first, then the code. It stops on spec drift. | Review each task |
 | `verified` | `verify` | A fresh subagent runs tests and smoke, maps every EARS id to a passing test and finds drift. | PASS → mark `verified` |
-| `shipped` | `ship` | Deploys the committed, verified code to the one target. Runs prod smoke and offers a rollback if it fails. | Approve each deploy |
+| `deployed` | `deploy` | Deploys the committed, verified code to the one target. Runs prod smoke and offers a rollback if it fails. | Approve each deploy |
 | `operating` | `operate` | Reads logs, MVP success metrics and feedback. Turns them into fix tasks or a scope change. | Select the actions |
 
 ### Phases: SDLC for an app, ADLC for an agent
@@ -49,7 +49,7 @@ development life cycle). The ADLC has the same phases as the SDLC, plus evals an
 |---|---|---|---|---|
 | **1. Plan:** specs, what + how | `factory-start`, `project-brief`, `tech-plan`, `architecture`, `tech-review`, `tasks` · `/auto plan` | requirements, design, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, `## LLM` (model, cost), agent loop + trust boundary, injection review, eval tasks | `tasks.md` confirmed |
 | **2. Build:** code + proof | `build`, `verify` · `/auto build` | implementation, testing | eval datasets + runs, evals at threshold, prompt-injection checks | `/verify` PASS and you mark `verified` |
-| **3. Run:** release + feedback ↻ | `ship`, `operate` | deployment, operations, maintenance | release = sha + prompts + model, prod eval sample, eval drift, cost per task, latency | Each `/operate` round starts a track below |
+| **3. Run:** release + feedback ↻ | `deploy`, `operate` | deployment, operations, maintenance | release = sha + prompts + model, prod eval sample, eval drift, cost per task, latency | Each `/operate` round starts a track below |
 
 Cross-cutting skills (not in a phase): `/auto`, `factory-upgrade`.
 
@@ -59,9 +59,9 @@ In every track, the specs change before the code (`FACTORY.md → Phases & track
 
 | Track | Plan | Build | Run | Guide |
 |---|---|---|---|---|
-| **New project** | `factory-start` → `project-brief` → `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` | `build` ⇄ `verify` | `ship` → `operate` | 1–7 |
-| **New feature** | `project-brief` (update) → if the stack changes: `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` (update) | `build` ⇄ `verify` | `ship` → `operate` | 8 |
-| **Bug fix** | `tasks fix "<bug>"` (spec gap → `project-brief` first) | `build T<n>` ⇄ `verify` | `ship` → `operate` | 9 |
+| **New project** | `factory-start` → `project-brief` → `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` | `build` ⇄ `verify` | `deploy` → `operate` | 1–7 |
+| **New feature** | `project-brief` (update) → if the stack changes: `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` (update) | `build` ⇄ `verify` | `deploy` → `operate` | 8 |
+| **Bug fix** | `tasks fix "<bug>"` (spec gap → `project-brief` first) | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 9 |
 
 **Key ideas**
 
@@ -227,7 +227,7 @@ Rules during the build:
 - The skills commit and push only when you ask.
 - `/build` also stops in these conditions: the riskiest-assumption test fails, the tests do not pass,
   or a secret is missing.
-- `/verify` PASS asks you to mark the project `verified`. The next command is then `/ship`.
+- `/verify` PASS asks you to mark the project `verified`. The next command is then `/deploy`.
 - `/verify` FAIL adds fix tasks to `tasks.md`, for example `T9 (fix · F2.1) …` or
   `T10 (fix · drift) …`. Then run `/build` and `/verify`. For a drift fix, `/build` asks you to
   select one option:
@@ -239,27 +239,27 @@ Rules during the build:
 - After 3 FAIL rounds, you select one option: continue the fixes, cut scope, or accept with known
   issues. Spec-gap fixes do not reset the round count.
 
-### 6. Ship and operate
+### 6. Deploy and operate
 
 ```bash
-/ship           # asks before it deploys <sha> to the target; prod smoke; offers rollback on failure
+/deploy           # asks before it deploys <sha> to the target; prod smoke; offers rollback on failure
 /operate        # logs + MVP success metrics + specs/sources/feedback/ → actions you select
 ```
 
-`/ship`:
-- It deploys only committed code. It records the sha, the target and the smoke result in `specs/ship.md`.
-- No deploy target (`Deploy: none` in `AGENTS.md`) → ship is `skipped`. The next command is `/operate`.
+`/deploy`:
+- It deploys only committed code. It records the sha, the target and the smoke result in `specs/deploy.md`.
+- No deploy target (`Deploy: none` in `AGENTS.md`) → deploy is `skipped`. The next command is `/operate`.
 - Missing deploy keys (Deploy, Prod smoke, Rollback, Logs) → it asks you for them.
 - A new target → `/tech-plan`.
-- It redeploys only if the code did not change after the last shipped sha. If the code changed, run `/verify` first.
+- It redeploys only if the code did not change after the last deployed sha. If the code changed, run `/verify` first.
 - If a rollback fails, it asks you to select one option: restore manually, take the target offline, or keep it live.
 - After a failed deploy or a rollback, it asks for the cause:
-  - config: fix the config, then run `/ship`.
+  - config: fix the config, then run `/deploy`.
   - code: it adds a fix task, then you run `/build`.
   - environment.
 
 `/operate` sorts each error, metric miss and feedback item:
-- bug → fix task (`/build` → `/verify` → `/ship`).
+- bug → fix task (`/build` → `/verify` → `/deploy`).
 - new behaviour → `/project-brief`.
 - missed metric → keep, iterate or rethink.
 
@@ -283,7 +283,7 @@ You review the combined diff at the end, not after each task.
 
 ### 8. Add or change a feature (spec-driven)
 
-The spec changes first, then the code. This guide applies at all stages, also after `/ship`.
+The spec changes first, then the code. This guide applies at all stages, also after `/deploy`.
 
 ```bash
 /project-brief  # describe the feature: new F<n> + EARS criteria (agent: + guardrails, E<n> evals)
@@ -293,7 +293,7 @@ The spec changes first, then the code. This guide applies at all stages, also af
 /tasks          # update mode: new tasks for the new EARS ids
 /build          # per new task (or /auto build)
 /verify
-/ship
+/deploy
 ```
 
 1. **`/project-brief`** (update mode) edits only the sections that the change affects. It bumps the
@@ -313,7 +313,7 @@ The spec changes first, then the code. This guide applies at all stages, also af
 
    If the build already started, the skill first marks `tasks.md` and `verify.md` (with a
    `## Reset`) as `outdated`.
-4. **`/build` → `/verify` → `/ship`**, as in guides 5 and 6.
+4. **`/build` → `/verify` → `/deploy`**, as in guides 5 and 6.
 
 ### 9. Fix a bug (spec-driven)
 
@@ -323,7 +323,7 @@ Each fix has the EARS id that it restores. A regression test with that id in its
 /tasks fix "total is not rounded on the invoice page"
 /build T12      # the fix task from /tasks fix: failing test F2.3 … first, then the fix
 /verify
-/ship
+/deploy
 ```
 
 1. **`/tasks fix "<bug>"`** finds the EARS lines that match the bug. It asks you to select the case:
@@ -338,10 +338,10 @@ Each fix has the EARS id that it restores. A regression test with that id in its
      their threshold.
 2. **`/build T<n>`** writes the regression test first, then the minimum fix. The drift guard stops
    a fix task that has no EARS id and no `ops` tag.
-3. **`/verify` → `/ship`.** A fix task sets verify back to `draft`. Thus `/verify` checks the fix
+3. **`/verify` → `/deploy`.** A fix task sets verify back to `draft`. Thus `/verify` checks the fix
    again before the deploy.
 
-Other skills also add fix tasks, without `/tasks fix`: `/verify` FAIL, a failed `/ship` with a code
+Other skills also add fix tasks, without `/tasks fix`: `/verify` FAIL, a failed `/deploy` with a code
 cause, and `/operate` (errors in logs, feedback). For these tasks, go directly to `/build`.
 
 ### 10. Upgrade an existing project
@@ -357,7 +357,7 @@ cd market-scanner && claude
   updates that you pushed from a different computer. You must commit and push local factory changes first.
 - It updates skills, templates, `FACTORY.md`, `CLAUDE.md` and the rules in `AGENTS.md` to that commit.
 - It does not change your specs, your code or your `README.md`.
-- `## Stack & commands` keeps your lines. It only gets missing keys as `TODO`. `/ship` asks you to
+- `## Stack & commands` keeps your lines. It only gets missing keys as `TODO`. `/deploy` asks you to
   fill the deploy keys.
 - `.gitignore` only gets new lines.
 - It shows the plan first: the files to add or update, and the extra files. You apply all, or you
@@ -367,7 +367,8 @@ cd market-scanner && claude
 - `specs/README.md` gets the new stages and artifact rows. Your statuses and decision log stay.
   Renamed stages:
   - `validated` → `idea`. The next command is `/project-brief`.
-  - `done` → `verified`. The next command is `/verify` if verify is not `confirmed`, else `/ship`.
+  - `done` → `verified`. The next command is `/verify` if verify is not `confirmed`, else `/deploy`.
+  - `shipped` → `deployed`. `specs/ship.md` becomes `specs/deploy.md`, with its rounds and status.
 - If the upgrade added a stage that you did not run, it tells you the command. For example, it
   tells you `/tasks` for a project that was already `building`.
 - At the end, it offers to commit and asks you to restart Claude Code.
@@ -392,7 +393,6 @@ cd market-scanner && claude
 | "Run Claude Code in your projects folder" | You started it in the factory folder. Go (`cd`) to the folder for the new project. |
 | `/factory-upgrade` says "run it inside a project" | You started it in the factory folder. Go (`cd`) to a project folder. |
 | Project skills (`/project-brief` …) not found | Start `claude` in the project folder, not in a parent folder or monorepo root. |
-| `/ship` opens a pull request and does not deploy | A different `/ship` skill (for example, a Claude Code built-in) has the same name. Check the skill list with `/` and select the project skill. |
 | A new project does not have your latest template edits | Commit the edits in the factory first. A new project copies the last commit. |
 | "Folder exists and is not empty" | Select a different project name. |
 | `project-brief` stops immediately | `IDEA.md` has no Problem or Must-have. Describe the idea. |
@@ -404,7 +404,7 @@ cd market-scanner && claude
 | `/verify` does not start | A spec is `outdated` after a scope change. Do guide 8. |
 | `/verify` FAIL: EARS id without a test | The test name must start with the id (`F1.2 …` or `test_F1_2_…`). Run `/build` on the new fix task. |
 | `/factory-upgrade` does not see a factory change | It uses the git `origin` of the factory. Push the factory commit first. |
-| `/ship` does not start | The project is not `verified`, or the code changed after the last shipped sha. Run `/verify`. If Deploy, Prod smoke, Rollback or Logs is `TODO`, `/ship` asks for them (Deploy config). A new target → `/tech-plan`. |
+| `/deploy` does not start | The project is not `verified`, or the code changed after the last deployed sha. Run `/verify`. If Deploy, Prod smoke, Rollback or Logs is `TODO`, `/deploy` asks for them (Deploy config). A new target → `/tech-plan`. |
 | `/auto` stopped early | This is correct behaviour. `/auto` stops at each question. Answer it, then run `/auto` again. |
 | You do not know the current stage | Open `specs/README.md`. It shows the stage, the statuses and the decision log. |
 
@@ -416,10 +416,10 @@ CLAUDE.md            @AGENTS.md
 FACTORY.md           phases, tracks, stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
 .claude/skills/      project-brief, tech-plan, architecture, tech-review, tasks, build, verify,
-                     ship, operate (project stages), auto (inner loops)
+                     deploy, operate (project stages), auto (inner loops)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
-specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, ship, operate
+specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, deploy, operate
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
 ```

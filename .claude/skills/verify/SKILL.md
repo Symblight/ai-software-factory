@@ -102,7 +102,7 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
   `- [ ] T<next> (fix · major | minor · <EARS ids | E ids | ops | drift>) <title>` + `Files:` in tasks.md.
 - **PASS** → any fix → verify = `draft`, next `/build` then `/verify`. Nothing to fix → show
   tech-overview `## Human checks` as the user's to-do; AskUserQuestion: mark verified (Recommended) /
-  not yet. Verified → README verify = `confirmed`, stage **verified**, log line, next `/ship`.
+  not yet. Verified → README verify = `confirmed`, stage **verified**, log line, next `/deploy`.
   Not yet → verify stays `draft`; next: finish Human checks, then `/verify` again (marks verified).
 - **FAIL** → per blocker / major append `- [ ] T<next> (fix · <EARS ids | E ids | drift>) <title>` +
   `Files:` to tasks.md; verify = `draft`, stage stays **building**. A blocker an id covers only in
@@ -111,6 +111,6 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
   `/project-brief` (update: add an `IF … THEN` error criterion) → `/tasks` → `/build` → `/verify`. N < 3 → next `/build` (or that path), then
   `/verify`. N ≥ 3 → ask: keep fixing (Recommended) / cut scope (`/project-brief`) / accept with
   known issues (this round's fix tasks → `~~T9 …~~ accepted`, verify = `confirmed`, stage
-  **verified**, issues in the log, next `/ship`).
+  **verified**, issues in the log, next `/deploy`).
 
 Never start the next stage yourself.

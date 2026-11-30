@@ -1,6 +1,6 @@
 ---
 name: operate
-description: Reads production logs, MVP success metrics and user feedback, then turns them into actions — fix tasks, scope changes or a metric decision — appending a round to specs/operate.md. Use after /ship once the product has real usage, and again periodically.
+description: Reads production logs, MVP success metrics and user feedback, then turns them into actions — fix tasks, scope changes or a metric decision — appending a round to specs/operate.md. Use after /deploy once the product has real usage, and again periodically.
 ---
 
 # operate
@@ -8,18 +8,18 @@ description: Reads production logs, MVP success metrics and user feedback, then 
 Appends `## Round N` (≤ 25 lines) to `specs/operate.md` (template `specs/templates/operate.md`).
 Reads `AGENTS.md → Logs`, `specs/BUSINESS.md → ## MVP success metrics`, EARS ids of
 `specs/PRODUCT.md` (`grep -nE '^- F[0-9]+\.[0-9]+'`), new files in `specs/sources/feedback/`, the
-date of the last round in operate.md and ship.md. Agent (PRODUCT.md header `type: agent`; missing →
+date of the last round in operate.md and deploy.md. Agent (PRODUCT.md header `type: agent`; missing →
 app) also reads `AGENTS.md → Evals`, `tech-overview.md → ## LLM`, `PRODUCT.md → ### Evals`, the
-LLM spend limit in `BUSINESS.md → Constraints`, `Release` of the last SHIPPED round and the last
+LLM spend limit in `BUSINESS.md → Constraints`, `Release` of the last DEPLOYED round and the last
 recorded eval scores (last operate `Eval drift`, else the last verify `Evals` line).
 
 ## Preconditions
 
-- Stage not **shipped** / **operating** → stop, suggest `/ship`.
+- Stage not **deployed** / **operating** → stop, suggest `/deploy`.
 - Feedback pasted in chat → save it first to `specs/sources/feedback/<date>.md` (verbatim).
 - `N` = `## Round` headings + 1. "Since" = the later header timestamp (UTC) of the last operate round
-  and the last SHIPPED round, else (ship `skipped`) date of the last verify PASS round; count only
-  log lines strictly after it. Version = last SHIPPED sha, else `local <HEAD short sha>`.
+  and the last DEPLOYED round, else (deploy `skipped`) date of the last verify PASS round; count only
+  log lines strictly after it. Version = last DEPLOYED sha, else `local <HEAD short sha>`.
 
 ## Steps
 
@@ -36,7 +36,7 @@ recorded eval scores (last operate `Eval drift`, else the last verify `Evals` li
 2. **Metrics.** For each MVP success metric: target, observed (from logs without Prod smoke runs, or
    ask the user once for all values a command can't read), status ✅ met · ❌ missed · ❓ no data ·
    ⏳ window open (measurement period not over).
-   Agent — **eval drift:** model id / provider version differs from the last SHIPPED `Release`, or
+   Agent — **eval drift:** model id / provider version differs from the last DEPLOYED `Release`, or
    the user asks → AskUserQuestion: full `Evals` (Recommended) / sample (cost) / skip. Compare each
    `E<n>` to the last recorded score and its threshold. Else `Eval drift: not run`.
 3. **Feedback.** Each item → `bug (F1.2)` (contradicts an EARS id) · `new behaviour` · `noise`.
@@ -73,7 +73,7 @@ Output the round as tables (no raw logs), then AskUserQuestion per action (≤ 4
 numbered list): do it (Recommended for errors and bugs) / skip. Log skipped ones. All answered →
 operate = `confirmed`.
 - Fix tasks accepted → append to tasks.md; verify = `draft`; stage **building**; next `/build`
-  (or `/auto build`), then `/verify`, `/ship`; accepted new behaviour waits until that `/ship`.
+  (or `/auto build`), then `/verify`, `/deploy`; accepted new behaviour waits until that `/deploy`.
 - No fix task open → stage **operating**, log line; next `/project-brief` (update) if new behaviour
   was accepted, else `/operate` later.
 

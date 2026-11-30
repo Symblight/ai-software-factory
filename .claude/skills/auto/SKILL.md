@@ -13,7 +13,7 @@ would).
 ## Never in auto
 
 Stack & architecture approval, a Gate in `/tech-plan`, not fixing an issue, `## Reset`, `/tasks`,
-`/ship`, `/operate`, `/project-brief`, commits. These end the run.
+`/deploy`, `/operate`, `/project-brief`, commits. These end the run.
 
 ## `/auto plan`
 

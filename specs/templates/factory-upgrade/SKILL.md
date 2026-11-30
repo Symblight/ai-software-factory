@@ -53,7 +53,7 @@ Changelog for the gate: `git -C "$FACTORY_DIR" log --oneline -10 "$NEW" -- .`.
 | `AGENTS.md` | both | compare everything **except** `## Stack & commands`: its lines stay the project's; keys missing vs the new template are appended as `<key>: TODO`; `Evals` → `TODO` only if `specs/PRODUCT.md` header has `type: agent`, else (no `type:`, `type: app`, no PRODUCT.md) `none` |
 | `.gitignore` | both | append lines missing from the new version; never remove lines |
 | `specs/README.md` | project | migrate structure only (step 4) |
-| `specs/*.md` artifacts, `specs/sources/`, `README.md`, code | project | never touched |
+| `specs/*.md` artifacts, `specs/sources/`, `README.md`, code | project | never touched (except the `ship.md` → `deploy.md` rename in step 4) |
 | `specs/templates/factory-start/`, `specs/templates/factory-upgrade/` | — | never copied (global skills) |
 
 ## 3. Compare factory files
@@ -85,8 +85,10 @@ Apply only after every question has an answer.
 
 Keep the project's name, one-liner, statuses and decision log. From the new template only:
 - the stage line: new stage names, the project's current stage stays **bold** (renamed stages:
-  `done` → `verified`, next `/ship`; verify ≠ `confirmed` → **building**, next `/verify`;
-  `validated` → `idea`, next `/project-brief`);
+  `done` → `verified`, next `/deploy`; verify ≠ `confirmed` → **building**, next `/verify`;
+  `validated` → `idea`, next `/project-brief`; `shipped` → `deployed`);
+- `specs/ship.md` exists → `git mv specs/ship.md specs/deploy.md`, heading `# Ship` → `# Deploy`, `## Ship ·`
+  → `## Deploy ·`, `SHIPPED` → `DEPLOYED`; README row `ship.md` → `deploy.md`, status kept;
 - artifact rows missing in the project → add with status `—`;
 - statuses legend line.
 Then append to the decision log: `<date> | factory upgraded → <NEW short> | FACTORY.md`.
