@@ -8,7 +8,10 @@ description: Reads production logs, MVP success metrics and user feedback, then 
 Appends `## Round N` (≤ 25 lines) to `specs/operate.md` (template `specs/templates/operate.md`).
 Reads `AGENTS.md → Logs`, `specs/BUSINESS.md → ## MVP success metrics`, EARS ids of
 `specs/PRODUCT.md` (`grep -nE '^- F[0-9]+\.[0-9]+'`), new files in `specs/sources/feedback/`, the
-date of the last round in operate.md and ship.md.
+date of the last round in operate.md and ship.md. Agent (PRODUCT.md header `type: agent`; missing →
+app) also reads `AGENTS.md → Evals`, `tech-overview.md → ## LLM`, `PRODUCT.md → ### Evals`, the
+LLM spend limit in `BUSINESS.md → Constraints`, `Release` of the last SHIPPED round and the last
+recorded eval scores (last operate `Eval drift`, else the last verify `Evals` line).
 
 ## Preconditions
 
@@ -27,23 +30,41 @@ date of the last round in operate.md and ship.md.
    with count and one sample line (no secrets, no user data). Error whose EARS trigger is bad user
    input or a condition the system handles (e.g. rejected input) → class `expected (F<id>)`, no
    action. Unexpected exceptions / crashes are always errors, even if an EARS id says to log them.
+   Agent: from the same logs / traces (`## LLM → Tracing`) — quality (error rate, refusals,
+   guardrail triggers, tool-call failures), cost per task vs `## LLM → Cost` and the spend limit,
+   latency p50 / p95 if logged. Field not traced → ❓ + fix task to trace it; never invent numbers.
 2. **Metrics.** For each MVP success metric: target, observed (from logs without Prod smoke runs, or
    ask the user once for all values a command can't read), status ✅ met · ❌ missed · ❓ no data ·
    ⏳ window open (measurement period not over).
+   Agent — **eval drift:** model id / provider version differs from the last SHIPPED `Release`, or
+   the user asks → AskUserQuestion: full `Evals` (Recommended) / sample (cost) / skip. Compare each
+   `E<n>` to the last recorded score and its threshold. Else `Eval drift: not run`.
 3. **Feedback.** Each item → `bug (F1.2)` (contradicts an EARS id) · `new behaviour` · `noise`.
+   Agent: real failure from logs / feedback within an E<n> input class but no case covers it →
+   `eval gap (E<n>)`.
 4. **Actions** — one per error / bug / new behaviour / missed metric:
    - error or bug → fix task `- [ ] T<next> (fix · operate · <EARS ids | error>) <title>` + `Files:`;
    - new behaviour → `/project-brief` (update);
-   - missed metric → keep / iterate (fix tasks or brief) / rethink scope (`/project-brief`, update).
+   - missed metric → keep / iterate (fix tasks or brief) / rethink scope (`/project-brief`, update);
+   - agent: E<n> below threshold → fix task `(fix · operate · E<n>)`;
+   - agent: eval gap → fix task: add cases to `evals/E<n>.jsonl`, expected values from the user,
+     never from model outputs; new behaviour → new eval / criterion via `/project-brief`;
+   - agent: cost per task over `## LLM → Cost` or the spend limit → keep / cheaper model or prompt
+     (`/tech-plan`) / change scope (`/project-brief`, update).
 
 ## Record
 
 ```
 ## Round N · <ts> · since <timestamp> · <version>
 Errors: <n> · Metrics: <met>/<total> · Feedback: <n> items
+Quality: errors <x>% · refusals <n> · guardrail triggers <n> · tool failures <n>   (agent only)
+Cost/task: <$x> vs <$y> est. · spend <$s>/<$limit> · Latency: p50 <ms> · p95 <ms>   (agent only)
+Eval drift: <model id> · E1 90%→84%/90% ❌ · … | not run   (agent only)
 | Metric | Target | Observed | Status |
 | # | Source | Finding | Class | Action |
 ```
+
+App omits the agent-only lines.
 
 ## Gate
 

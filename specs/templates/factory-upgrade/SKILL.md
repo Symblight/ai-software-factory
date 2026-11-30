@@ -1,6 +1,6 @@
 ---
 name: factory-upgrade
-description: Pulls the latest spec-factory repo and upgrades an existing project to it — skills, templates, FACTORY.md and AGENTS.md rules — to the last commit on the factory's git origin, without touching the project's specs or code; Stack & commands keeps the project's lines and only gains missing keys as `TODO`. Use when the user says "upgrade the factory", "обнови фабрику", or invokes /factory-upgrade inside a project.
+description: Pulls the latest spec-factory repo and upgrades an existing project to it — skills, templates, FACTORY.md and AGENTS.md rules — to the last commit on the factory's git origin, without touching the project's specs or code; Stack & commands keeps the project's lines and only gains missing keys as `TODO` (`Evals`: `none` unless the project is `type: agent`). Use when the user says "upgrade the factory", "обнови фабрику", or invokes /factory-upgrade inside a project.
 ---
 
 # factory-upgrade
@@ -50,7 +50,7 @@ Changelog for the gate: `git -C "$FACTORY_DIR" log --oneline -10 "$NEW" -- .`.
 | Files | Owner | Upgrade |
 |---|---|---|
 | `.claude/skills/**`, `FACTORY.md`, `CLAUDE.md`, `specs/templates/**` | factory | compare (step 3) |
-| `AGENTS.md` | both | compare everything **except** `## Stack & commands`: its lines stay the project's; keys missing vs the new template are appended as `<key>: TODO` |
+| `AGENTS.md` | both | compare everything **except** `## Stack & commands`: its lines stay the project's; keys missing vs the new template are appended as `<key>: TODO`; `Evals` → `TODO` only if `specs/PRODUCT.md` header has `type: agent`, else (no `type:`, `type: app`, no PRODUCT.md) `none` |
 | `.gitignore` | both | append lines missing from the new version; never remove lines |
 | `specs/README.md` | project | migrate structure only (step 4) |
 | `specs/*.md` artifacts, `specs/sources/`, `README.md`, code | project | never touched |
@@ -98,7 +98,11 @@ Then append to the decision log: `<date> | factory upgraded → <NEW short> | FA
    stage and the next command it would run (e.g. `tasked` before `building`), name the command that
    creates the missing artifact (from `FACTORY.md`) as the next step.
 3. Gate: show the changelog, applied changes (added / updated / deleted and per-file choices),
-   kept files, the next command. AskUserQuestion: commit the upgrade (Recommended) / leave
+   kept files, the next command. Plus, when they apply:
+   - `Evals: TODO` appended → "`/tech-plan` must fill `Evals`".
+   - PRODUCT.md header has no `type:` → "PRODUCT.md has no type — treated as `app`; if it is an
+     agent, `/project-brief` (update) sets `type: agent`".
+   AskUserQuestion: commit the upgrade (Recommended) / leave
    uncommitted. Commit only the project's paths:
    `git add -A . && git commit -qm "chore: upgrade factory → <NEW short>" -- .`
 4. Restart Claude Code (or start a new session) so new / changed skills load.
