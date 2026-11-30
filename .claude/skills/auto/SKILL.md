@@ -27,7 +27,8 @@ Loop:
 3. Not PASS and round < 3 → `/tech-plan` (revision). It would Gate or not fix an issue → stop: show
    that question; the user's answer goes to `/tech-plan`, which writes the revision as usual; then
    the user reruns `/auto plan` to continue. Round has a `→ PRODUCT` issue → stop after the
-   revision, next `/project-brief` (update). Else 1.
+   revision, next `/project-brief` (update). architecture.md exists → `/architecture` (no gate;
+   a new gap → stop). Else 1.
 4. Round 3 not PASS → stop at the tech-review 3-round gate.
 
 ## `/auto build`

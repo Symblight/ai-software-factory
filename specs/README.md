@@ -14,6 +14,7 @@
 | [BUSINESS.md](BUSINESS.md) | why | — |
 | [PRODUCT.md](PRODUCT.md) | what | — |
 | [tech-overview.md](tech-overview.md) | how | — |
+| [architecture.md](architecture.md) | how, as diagrams | — |
 | [tech-review.md](tech-review.md) | is the plan sound | — |
 | [tasks.md](tasks.md) | build steps ↔ EARS criteria | — |
 | [verify.md](verify.md) | does the code match the spec | — |

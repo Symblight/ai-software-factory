@@ -5,7 +5,7 @@ Everything about the project lives in `specs/`. Do not rely on chat history.
 
 ## Pipeline
 
-`project-brief` → `tech-plan` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify` → `ship` →
+`project-brief` → `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify` → `ship` →
 `operate` ↻. Inner loops (⇄) can run in `/auto`.
 Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/`.
 
@@ -13,7 +13,8 @@ Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/
 
 1. **MVP.** Minimum stages and files. No orchestrator scripts, heavy hooks or CI.
 2. **specs/ is the memory.** An agent must understand the project by reading only `specs/`.
-3. **One fact, one place.** BUSINESS = why, PRODUCT = what, tech-overview = how, AGENTS.md = commands.
+3. **One fact, one place.** BUSINESS = why, PRODUCT = what, tech-overview = how (architecture.md = its
+   diagrams, no own facts), AGENTS.md = commands.
    Reference (`PRODUCT.md → F2`), never copy.
 4. **Never invent requirements.** Missing input → `TODO:` / `NEEDS CLARIFICATION`; unverified facts →
    `UNVERIFIED`; facts from the web carry a URL.

@@ -22,9 +22,10 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
      → **revision**.
   3. tech-overview exists → ask: revise parts (Recommended) / regenerate; plus "approve as is" when
      the README log has no `stack & architecture approved` line for its version (→ **Gate**, log,
-     next `/tech-review`). Revise = targeted edit + version bump → **Finish**.
+     next `/architecture`). Revise = targeted edit + version bump → **Finish**.
   4. Otherwise → **create**.
-  Modes 1 and 3: if tasks.md exists → `outdated` in README.
+  Modes 1 and 3: if tasks.md exists → `outdated` in README. Any version bump: if architecture.md
+  exists → `outdated` in README.
   Modes 1–3: a change to stack, components, storage, deploy or an external API → **Gate** on the
   changed parts before writing (new runtime, package, storage, target or service → Gate; same
   runtime with a new version floor, or a test / smoke command edit → no Gate).
@@ -100,7 +101,7 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
    Issue tagged `→ PRODUCT` → `not fixed: PRODUCT (→ /project-brief)`, no OK needed. Not fixing any
    other issue needs the user's OK (AskUserQuestion).
 3. Update AGENTS.md commands if they changed. Round verdict was PASS → keep stage **tech-approved**
-   and statuses, log line, next `/tasks`; otherwise → **Finish**.
+   and statuses, log line, next `/tasks` (architecture.md exists → `/architecture` first); otherwise → **Finish**.
 
 ## Finish
 
@@ -108,5 +109,5 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
    (`<date> | tech-overview vN: <n> ADRs — <titles> | tech-overview.md`), plus
    `<date> | stack & architecture approved by user (vN) | tech-overview.md` after the **Gate**.
 2. Show open questions; ask to confirm or correct.
-3. Next: `/tech-review`; a `not fixed: PRODUCT` line → `/project-brief` (update) first. Never start
+3. Next: `/architecture` (diagrams), then `/tech-review`; a `not fixed: PRODUCT` line → `/project-brief` (update) first. Never start
    it yourself.
