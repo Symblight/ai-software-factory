@@ -15,7 +15,7 @@ to the last commit on the factory's `origin`.
 FACTORY_DIR = <PATH_TO_FACTORY>   # absolute path to the local spec-factory repo (set on install)
 ```
 
-`<project>` = the current folder. Reply in the user's language (default: Russian), briefly.
+`<project>` = the current folder. Reply in the user's language (default: English), briefly.
 
 ## 0. Check the setup
 

@@ -43,7 +43,7 @@ idea ──factory-start──▶ IDEA.md
 - **Spec-driven build.** Specs change before code. Every test that proves a criterion is named after
   its EARS id (`F1.2 …`), so coverage is a `grep`; `/verify` checks code ↔ spec in both directions.
 - **Status board.** `specs/README.md` shows the current stage, artifact statuses and a decision log.
-- Skills answer in your language (default: Russian), briefly.
+- Skills answer in your language (default: English), briefly.
 
 ## Setup (once)
 

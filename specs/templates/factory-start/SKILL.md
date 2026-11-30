@@ -18,7 +18,7 @@ IDEAS_INBOX = ~/ideas/inbox
 
 `<project>` below = `<current folder>/<name>`.
 
-Reply in the user's language (default: Russian), briefly. Never invent requirements: anything the
+Reply in the user's language (default: English), briefly. Never invent requirements: anything the
 source does not say becomes `TODO:`.
 
 ## 0. Check the setup
