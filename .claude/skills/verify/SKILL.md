@@ -99,7 +99,7 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
 
 - **Ask** → majors on PASS, minors on PASS and FAIL: fix (Recommended for a major or
   a code defect) / accept (≤ 4 per AskUserQuestion, more → numbered list); log accepted ones. Fix →
-  `- [ ] T<next> (fix · major | minor) <title>` + `Files:` in tasks.md.
+  `- [ ] T<next> (fix · major | minor · <EARS ids | E ids | ops | drift>) <title>` + `Files:` in tasks.md.
 - **PASS** → any fix → verify = `draft`, next `/build` then `/verify`. Nothing to fix → show
   tech-overview `## Human checks` as the user's to-do; AskUserQuestion: mark verified (Recommended) /
   not yet. Verified → README verify = `confirmed`, stage **verified**, log line, next `/ship`.

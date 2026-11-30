@@ -5,7 +5,7 @@ reviewed small project (MVP in ≤ 1 week), then builds it task by task against 
 that the code matches it.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
-No orchestrator scripts, no hooks, no CI: just eleven skills and markdown artifacts in `specs/`.
+No orchestrator scripts, no hooks, no CI: just twelve skills and markdown artifacts in `specs/`.
 
 ## How the factory works
 
@@ -13,6 +13,7 @@ No orchestrator scripts, no hooks, no CI: just eleven skills and markdown artifa
 idea ──factory-start──▶ IDEA.md
      ──project-brief──▶ BUSINESS.md (why) + PRODUCT.md (what, EARS criteria)
      ──tech-plan──────▶ tech-overview.md  (how + build order)
+     ──architecture───▶ architecture.md   Mermaid diagrams of the plan (context, components, flows, data; agent loop)
      ──tech-review────▶ tech-review.md    independent reviewer; ↻ tech-plan, max 3 rounds per cycle
      ──tasks──────────▶ tasks.md          build order → traced tasks (task ↔ EARS ids)
      ──build──────────▶ code + tests      one task per run, test first, drift guard
@@ -27,12 +28,36 @@ idea ──factory-start──▶ IDEA.md
 | `idea` | `factory-start` | Reads the idea (file, inbox, link, text), creates the project folder, saves the source, fills `IDEA.md` | Project name |
 | `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
 | `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | You approve stack + architecture before files are written |
+| (`tech-planned`) | `architecture` | Mermaid diagrams derived from tech-overview: context, components, key flows, data model; agent: loop with guardrails + trust boundary, evals. Syntax-checked | Confirm diagrams; gaps → `/tech-plan` |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → `/tasks`; else fix |
 | `tasked` | `tasks` | Splits Build order into ≤ 15 tasks, each traced to EARS ids | Confirm tasks.md |
 | `building` | `build` | One task per run: tests named after EARS ids first, then code; stops on spec drift | Review each task |
 | `verified` | `verify` | A fresh subagent runs tests + smoke, maps every EARS id to a passing test, finds drift | PASS → mark `verified` |
 | `shipped` | `ship` | Deploys the committed, verified code to the one target, runs prod smoke, offers rollback on failure | Approve each deploy |
 | `operating` | `operate` | Reads logs, MVP success metrics and feedback; turns them into fix tasks or a scope change | Pick the actions |
+
+### Phases (SDLC for an app, ADLC for an agent)
+
+The ten stages fall into three phases. Each phase ends at one human gate and has at most one
+`/auto` loop. An `agent` project (ADLC: agent development life cycle) runs the same phases, plus evals and guardrails.
+
+| Phase | Skills | SDLC steps | ADLC additions (`type: agent`) | Ends at |
+|---|---|---|---|---|
+| **1. Plan:** specs, what + how | `factory-start`, `project-brief`, `tech-plan`, `architecture`, `tech-review`, `tasks` · `/auto plan` | requirements, design, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, `## LLM` (model, cost), agent loop + trust boundary, injection review, eval tasks | `tasks.md` confirmed |
+| **2. Build:** code + proof | `build`, `verify` · `/auto build` | implementation, testing | eval datasets + runs, evals at threshold, prompt-injection checks | `/verify` PASS, you mark `verified` |
+| **3. Run:** release + feedback ↻ | `ship`, `operate` | deployment, operations, maintenance | release = sha + prompts + model, prod eval sample, eval drift, cost/task, latency | each `/operate` round starts a track below |
+
+Cross-cutting, not a phase: `/auto`, `factory-upgrade`.
+
+### Tracks: what you are doing
+
+Every track changes specs before code (`FACTORY.md → Phases & tracks`).
+
+| Track | Plan | Build | Run | Guide |
+|---|---|---|---|---|
+| **New project** | `factory-start` → `project-brief` → `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` | `build` ⇄ `verify` | `ship` → `operate` | 1–7 |
+| **New feature** | `project-brief` (update) → stack affected? `tech-plan` → `architecture` ⇄ `tech-review` → `tasks` (update) | `build` ⇄ `verify` | `ship` → `operate` | 8 |
+| **Bug fix** | `tasks fix "<bug>"` (spec gap → `project-brief` first) | `build T<n>` ⇄ `verify` | `ship` → `operate` | 9 |
 
 **Key ideas**
 
@@ -79,6 +104,12 @@ A created project does not contain the global skills. Inside a project, use `/pr
 
 ## Guides
 
+| You want to… | Guides |
+|---|---|
+| Build a new project (app or agent) end to end | 1 → 3 → 4 → 5 → 6 (7 to speed up the inner loops) |
+| Add or change a feature | 8 |
+| Fix a bug | 9 |
+
 ### 1. Start a project from an idea
 
 1. Drop an idea into the inbox, e.g. `~/ideas/inbox/market-scanner.md`:
@@ -118,6 +149,7 @@ the first build step). Fix vague criteria now — they become your acceptance te
 ```bash
 cd market-scanner && claude
 /tech-plan      # you approve stack + architecture, then it writes specs/tech-overview.md + AGENTS.md
+/architecture   # Mermaid diagrams of the plan → specs/architecture.md (view in GitHub / IDE preview)
 /tech-review    # independent check, appends "## Round N" to specs/tech-review.md
 ```
 
@@ -138,6 +170,7 @@ it, and nothing is coded that the spec doesn't cover.
 /tasks          # specs/tasks.md: Build order → tasks, each with EARS ids and files
 /build          # next task: tests named F1.2 … first, then code; ticks the task; repeat per task
 /build T4       # a specific task
+/tasks fix "<bug>"  # bug → fix task traced to its EARS id (spec gap → /project-brief first)
 /verify         # independent check → specs/verify.md; FAIL adds fix tasks → /build again
 ```
 
@@ -202,20 +235,61 @@ It stops at the first thing that needs you: a PASS gate, round 3, a blocked task
 a stack change, or 20 build runs. What it never does: `FACTORY.md → Auto mode`.
 You review the combined diff at the end instead of after each task.
 
-### 8. Change scope later
+### 8. Add or change a feature (spec-driven)
 
-Run `/project-brief` and describe the change. It edits only the affected sections, bumps the version
-(`_vN · date_`), moves removed features to Out of scope and logs the decision. If the tech plan is
-affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-plan` and `/tech-review`.
+The spec changes first, then the code. Works at any stage, including after `/ship`.
 
-During the build it also marks `tasks.md` (and `verify.md`, with a `## Reset`) `outdated`:
-- tech plan affected → `/tech-plan` → `/tech-review` → `/tasks` (update) → `/build` → `/verify` → `/ship`;
-- only EARS criteria changed (e.g. a threshold) → `/tasks` (update) → `/build` → `/verify` → `/ship`.
+```bash
+/project-brief  # describe the feature: new F<n> + EARS criteria (agent: + guardrails, E<n> evals)
+/tech-plan      # only if stack / components / APIs / data model change
+/architecture   # only if tech-plan ran
+/tech-review    # only if tech-plan ran
+/tasks          # update mode: new tasks for the new EARS ids
+/build          # per new task (or /auto build)
+/verify
+/ship
+```
 
-`/tasks` in update mode keeps finished work ticked, unticks tasks whose criteria changed and strikes
-through removed ones.
+1. **`/project-brief`** (update mode) edits only the affected sections, bumps the version
+   (`_vN · date_`), moves removed features to Out of scope and logs the decision. Confirm the new
+   criteria; they are the feature's acceptance tests.
+2. **Pick the path:**
+   - **Tech plan affected** (new library, component, endpoint, storage, external API): it marks
+     `tech-overview.md` `outdated`. Run `/tech-plan` → `/architecture` → `/tech-review`, then `/tasks`.
+   - **EARS only** (new criterion on existing components, changed threshold): go straight to `/tasks`.
+3. **`/tasks`** (update mode) adds tasks for the new ids, keeps finished work ticked, unticks tasks
+   whose criteria changed and strikes through removed ones. If you are mid-build, `tasks.md` and
+   `verify.md` (with a `## Reset`) go `outdated` first.
+4. **`/build` → `/verify` → `/ship`**, as in guides 5–6.
 
-### 9. Upgrade an existing project
+### 9. Fix a bug (spec-driven)
+
+Every fix is traced to the EARS id it restores and proven by a regression test named after it.
+
+```bash
+/tasks fix "total is not rounded on the invoice page"
+/build T12      # the fix task it created: failing test F2.3 … first, then the fix
+/verify
+/ship
+```
+
+1. **`/tasks fix "<bug>"`** finds the EARS lines that match the bug and asks which case it is:
+   - **Code is wrong:** an id covers it (`F2.3` says "rounded"). It adds
+     `- [ ] T12 (fix · bug · F2.3) Round invoice total`, done when a test `F2.3 …` fails before the
+     fix and passes after.
+   - **Spec gap:** no id covers it (nothing says what empty input does). It writes nothing; run
+     `/project-brief` to add the criterion, then `/tasks fix` again.
+   - **Not a bug / out of scope:** nothing is written.
+   - Agent, quality bug (wrong answer, not a crash): `(fix · bug · E<n>)`. You give the expected
+     output, it becomes a case in `evals/E<n>.jsonl`, and the evals must stay at threshold.
+2. **`/build T<n>`**: regression test first, then the minimal fix. A fix with no EARS id and no
+   `ops` tag is stopped by the drift guard.
+3. **`/verify` → `/ship`**: a fix task resets verify to `draft`, so it is checked again before deploy.
+
+Bugs also arrive without `/tasks fix`: `/verify` FAIL, a failed `/ship` (code cause) and `/operate`
+(errors in logs, feedback) append fix tasks themselves. Go straight to `/build`.
+
+### 10. Upgrade an existing project
 
 Pull skill, template and rule updates from the factory repo into a project:
 
@@ -239,7 +313,7 @@ cd market-scanner && claude
 - It names the next command if the upgrade added a stage you haven't run (e.g. `/tasks` for a project
   that was already `building`), offers to commit, and asks you to restart Claude Code.
 
-### 10. Use with other agents
+### 11. Use with other agents
 
 - **Cursor** loads `.claude/skills` as is.
 - **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)):
@@ -265,6 +339,7 @@ cd market-scanner && claude
 | `/build` refuses to start | `tasks.md` missing, not confirmed, or `outdated` — run `/tasks` (after `/tech-plan` + `/tech-review` if the plan is outdated); Stack & commands still `TODO` → `/tech-plan` |
 | `/build` stops with "not in the spec" | Intended: update `PRODUCT.md` via `/project-brief`, then `/tasks` (update) |
 | `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 8 |
+| A bug, but `/build` says "not in the spec" | Spec gap — `/project-brief` adds the criterion, then `/tasks fix "<bug>"` (guide 9) |
 | `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
 | `Unknown command: /factory-upgrade` | Install it — Setup → step 1, then restart Claude Code |
 | `/factory-upgrade` does not see a factory change | It uses the factory's git `origin` — push the factory commit first |
@@ -279,11 +354,11 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      project-brief, tech-plan, tech-review, tasks, build, verify, ship,
-                     operate (project stages), auto (inner loops)
+.claude/skills/      project-brief, tech-plan, architecture, tech-review, tasks, build, verify,
+                     ship, operate (project stages), auto (inner loops)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
-specs/templates/     BUSINESS, PRODUCT, tech-overview, tasks, verify, ship, operate
+specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, ship, operate
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
 ```

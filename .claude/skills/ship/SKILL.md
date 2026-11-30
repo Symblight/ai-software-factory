@@ -98,7 +98,7 @@ App omits the agent-only rows.
   AskUserQuestion: restore the last SHIPPED sha by hand (Recommended) / take the target offline /
   keep it live. Then AskUserQuestion, cause (Recommended = best fit to the key error line):
   - config fix → **Deploy config**, stage stays, next `/ship`;
-  - code fix → fix task `- [ ] T<next> (fix · ship) <title>` in tasks.md, verify = `draft`, stage
+  - code fix → fix task `- [ ] T<next> (fix · ship · <EARS ids | ops>) <title>` in tasks.md, verify = `draft`, stage
     **building** → `/build`, `/verify`, `/ship`;
   - environment issue (outage, quota, credentials) → user fixes it, stage stays, next `/ship`.
 

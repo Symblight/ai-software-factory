@@ -43,7 +43,8 @@ recorded eval scores (last operate `Eval drift`, else the last verify `Evals` li
    Agent: real failure from logs / feedback within an E<n> input class but no case covers it →
    `eval gap (E<n>)`.
 4. **Actions** — one per error / bug / new behaviour / missed metric:
-   - error or bug → fix task `- [ ] T<next> (fix · operate · <EARS ids | error>) <title>` + `Files:`;
+   - error or bug → fix task `- [ ] T<next> (fix · operate · <EARS ids | ops>) <title>` + `Files:`;
+     neither covers it → spec gap, `/project-brief` (update);
    - new behaviour → `/project-brief` (update);
    - missed metric → keep / iterate (fix tasks or brief) / rethink scope (`/project-brief`, update);
    - agent: E<n> below threshold → fix task `(fix · operate · E<n>)`;

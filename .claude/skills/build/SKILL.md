@@ -53,7 +53,7 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 ## Drift guard — specs change before code
 
 - Behaviour not in PRODUCT.md (a task tagged with its EARS ids, fix tasks included, or `ops` for a
-  tech-overview ops component, is in spec),
+  tech-overview ops component, is in spec; a fix task with neither is not),
   or a wrong / untestable criterion → don't code it; suggest `/project-brief` (update).
 - Technical change vs tech-overview (library, component, endpoint, command, env key, data model) →
   AskUserQuestion: update tech-overview (Recommended) / adapt code to the plan. Update = targeted
