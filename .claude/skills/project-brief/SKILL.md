@@ -46,9 +46,14 @@ don't copy.
 3. Downstream (only for files that exist):
    - tech-overview affected (features, data, constraints, APIs) → `tech-overview.md`, `tech-review.md`,
      `tasks.md` = `outdated`; append `## Reset · <date> · scope change: <what>` to tech-review.md;
-     stage back to **briefed**; next `/tech-plan` → `/tech-review` → `/tasks`.
-   - Only EARS criteria changed → `tasks.md` = `outdated`; stage unchanged; next `/tasks` (update).
-   - Either case: `verify.md` = `outdated`, append the same `## Reset` line to it.
+     stage → **briefed**; next `/tech-plan` → `/tech-review` → `/tasks`.
+   - Only EARS criteria changed → `tasks.md` = `outdated`; stage **verified** / **shipped** /
+     **operating** → **tasked**, else unchanged; next `/tasks` (update). New ids → add them to
+     tech-overview Components "Serves" (targeted edit, bump `_vN+1_`); a new component needed → the
+     tech-overview-affected case instead.
+   - Either case: `verify.md` = `outdated`, append the same `## Reset` line to it (a verify spec-gap
+     fix → `## Reset · <date> · spec gap: <ids>`, keeps verify's round count); README ship /
+     operate rows not `—` → `outdated` (a `skipped` ship stays `skipped`).
 4. Gate: show the change summary, ask to confirm.
 
 Never start `/tech-plan` yourself.

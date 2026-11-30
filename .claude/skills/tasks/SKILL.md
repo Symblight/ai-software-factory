@@ -22,7 +22,8 @@ not the full file), `specs/tech-overview.md → ## Components, ## Build order`, 
 ## Rules
 
 1. Header: `- [ ] T<n> (step <k> · <EARS ids>) <title>`. No ids only for setup, T1 (riskiest
-   assumption; no such task if it is `none` or in `## Human checks`) and the last task (smoke).
+   assumption; no such task if it is `none` or in `## Human checks`), the last task (smoke) and
+   ops-only tasks (components serving `ops` / `deploy`): `(step <k> · ops)`.
 2. Every EARS id appears in ≥ 1 header. Missing → stop and report.
 3. Nothing outside PRODUCT / tech-overview, nothing out of scope; `## Human checks` never become
    tasks. Gap → `NEEDS CLARIFICATION` at
@@ -33,8 +34,8 @@ not the full file), `specs/tech-overview.md → ## Components, ## Build order`, 
 
 ## Finish
 
-1. README: tasks = `draft`; stage **tasked** (create, or update with nothing ticked; else stays
-   **building**). Log: `<date> | tasks vN: <N tasks / what changed> | tasks.md`.
+1. README: tasks = `draft`; stage **tasked** (create, or update with nothing ticked); update with any
+   task ticked → **building**. Log: `<date> | tasks vN: <N tasks / what changed> | tasks.md`.
 2. Gate: output exactly this (no narration, no raw tasks.md; titles ≤ 60 chars), then
    AskUserQuestion: Confirm (Recommended) / Edit. Confirm → `confirmed`.
    ```

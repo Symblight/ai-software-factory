@@ -43,7 +43,10 @@ Flow: `TODO source → component → storage → output`
 
 - Commands: AGENTS.md → Stack & commands
 - Secrets (`.env` keys, never committed): TODO
-- Deploy target: TODO (one)
+- Deploy target: TODO (one, or `none` for a local tool)
+- Prod smoke: TODO (what it proves on the deployed target)
+- Rollback: TODO (how the previous version comes back)
+- Logs: TODO (where errors and metric data are read)
 
 ## Testing
 

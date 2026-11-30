@@ -21,8 +21,9 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 2. **Read narrowly.** `grep -nF -- '- F1.1 '` (per EARS id) in PRODUCT.md and the related headings in
    tech-overview.md; Read only those lines plus the code the task touches.
 3. **Test first.** One test per EARS id, named with the id, asserting the criterion's values. Run
-   it; it fails for the right reason. Tests of a task without EARS ids (setup, T1, smoke) are named
-   `T<n> …` / `test_T<n>_…`.
+   it; it fails for the right reason. Tests of a task without EARS ids (setup, T1, ops, smoke) are
+   named `T<n> …` / `test_T<n>_…`; already green (smoke / setup) → say so in Tests, not a
+   test-first failure.
 4. **Implement** the minimum to pass, following tech-overview. Test command green; nothing else breaks.
 5. Tick the task.
 
@@ -34,8 +35,9 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Drift guard — specs change before code
 
-- Behaviour not in PRODUCT.md, or a wrong / untestable criterion → don't code it; suggest
-  `/project-brief` (update).
+- Behaviour not in PRODUCT.md (a task tagged with its EARS ids, fix tasks included, or `ops` for a
+  tech-overview ops component, is in spec),
+  or a wrong / untestable criterion → don't code it; suggest `/project-brief` (update).
 - Technical change vs tech-overview (library, component, endpoint, command, env key, data model) →
   AskUserQuestion: update tech-overview (Recommended) / adapt code to the plan. Update = targeted
   edit + version bump, `from tech-overview vN` in the tasks.md header, log line, AGENTS.md commands

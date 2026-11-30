@@ -5,7 +5,7 @@ reviewed small project (MVP in ≤ 1 week), then builds it task by task against 
 that the code matches it.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
-No orchestrator scripts, no hooks, no CI: just nine skills and markdown artifacts in `specs/`.
+No orchestrator scripts, no hooks, no CI: just eleven skills and markdown artifacts in `specs/`.
 
 ## How the factory works
 
@@ -17,7 +17,9 @@ idea ──factory-start──▶ IDEA.md
      ──tasks──────────▶ tasks.md          build order → traced tasks (task ↔ EARS ids)
      ──build──────────▶ code + tests      one task per run, test first, drift guard
      ──verify─────────▶ verify.md         independent check: EARS ↔ tests, smoke, drift; ↻ build
-     ──▶ done
+     ──ship───────────▶ ship.md           deploy (asked first), prod smoke, rollback
+     ──operate────────▶ operate.md        logs + metrics + feedback → fix tasks / scope change; ↻
+     /auto plan | build runs an inner loop (↻) until PASS, round 3 or the first question
 ```
 
 | Stage | Skill | What happens | You decide |
@@ -28,7 +30,9 @@ idea ──factory-start──▶ IDEA.md
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → `/tasks`; else fix |
 | `tasked` | `tasks` | Splits Build order into ≤ 15 tasks, each traced to EARS ids | Confirm tasks.md |
 | `building` | `build` | One task per run: tests named after EARS ids first, then code; stops on spec drift | Review each task |
-| `done` | `verify` | A fresh subagent runs tests + smoke, maps every EARS id to a passing test, finds drift | PASS → mark `done` |
+| `verified` | `verify` | A fresh subagent runs tests + smoke, maps every EARS id to a passing test, finds drift | PASS → mark `verified` |
+| `shipped` | `ship` | Deploys the committed, verified code to the one target, runs prod smoke, offers rollback on failure | Approve each deploy |
+| `operating` | `operate` | Reads logs, MVP success metrics and feedback; turns them into fix tasks or a scope change | Pick the actions |
 
 **Key ideas**
 
@@ -37,7 +41,8 @@ idea ──factory-start──▶ IDEA.md
 - **Nothing invented.** Gaps → `TODO:` / `NEEDS CLARIFICATION`, unverified → `UNVERIFIED`, web facts carry a URL.
 - **Lean context.** Artifacts are terse (bullets/tables, line budgets in `FACTORY.md`) and every
   stage reads only the sections it needs — later stages stay cheap as the project grows.
-- **Human gates.** Every stage stops, asks you, and suggests the next command. Nothing runs ahead.
+- **Human gates.** Every stage stops, asks you, and suggests the next command. Nothing runs ahead
+  (except inside `/auto`, which you start; it stops at the first question).
 - **Spec-driven build.** Specs change before code. Every test that proves a criterion is named after
   its EARS id (`F1.2 …`), so coverage is a `grep`; `/verify` checks code ↔ spec in both directions.
 - **Status board.** `specs/README.md` shows the current stage, artifact statuses and a decision log.
@@ -118,6 +123,7 @@ cd market-scanner && claude
 - Checks only a person can do (playtest, real-user feedback) go to `## Human checks` in
   tech-overview — never into build tasks; `/verify` hands them to you at the end.
 - **PASS-with-fixes / FAIL** → run `/tech-plan` (fixes only the listed issues), then `/tech-review` again.
+  An issue tagged `→ PRODUCT` (spec gap) is fixed via `/project-brief` (update) before the next review.
 - After 3 rounds you choose: accept with known issues, cut scope, or start one more review cycle.
 
 ### 5. Build (spec-driven)
@@ -146,7 +152,7 @@ it, and nothing is coded that the spec doesn't cover.
 3. **`/verify`** — when every task is ticked. A fresh subagent maps each EARS id to a passing test,
    runs tests + smoke, looks for drift both ways (code not in the spec, spec not in the code), and
    feeds hostile inputs to the real program (CR/LF, nan, zero/negative, oversized, bad paths) —
-   a traceback, hang or silent success is a FAIL. On PASS you decide fix / accept per major / minor issue.
+   a traceback, hang or silent success is a FAIL. You decide fix / accept per major (on PASS) and minor issue.
    It appends `## Round N` to `specs/verify.md`.
 
 Rules while building:
@@ -155,25 +161,58 @@ Rules while building:
   `tech-overview.md` first (version bump + decision log).
 - Commits and pushes happen only when you ask.
 - It also stops when the riskiest-assumption test fails, tests won't go green, or a secret is missing.
-- `/verify` PASS asks you to mark the project `done`; FAIL appends fix tasks
+- `/verify` PASS asks you to mark the project `verified` (next `/ship`); FAIL appends fix tasks
   (`T9 (fix · F2.1) …`, `T10 (fix · drift) …`) to `tasks.md` → `/build`, `/verify`. For a drift fix
   `/build` asks: remove the code, record it in `tech-overview.md`, or treat it as new behaviour.
-  After 3 FAIL rounds you choose: keep fixing, cut scope, or accept with known issues.
+  A hostile-input blocker no criterion covers is a spec gap: `/project-brief` (add an `IF … THEN`
+  criterion) → `/tasks` → `/build` → `/verify`.
+  After 3 FAIL rounds (spec-gap fixes don't restart the count) you choose: keep fixing, cut scope,
+  or accept with known issues.
 
-### 6. Change scope later
+### 6. Ship and operate
+
+```bash
+/ship           # asks before deploying <sha> to the target; prod smoke; rollback offered on failure
+/operate        # logs + MVP success metrics + specs/sources/feedback/ → actions you choose
+```
+
+- `/ship` deploys only committed code and records sha, target and smoke in `specs/ship.md`. No deploy
+  target (`Deploy: none` in `AGENTS.md`) → ship is `skipped`, next `/operate`. Missing deploy keys
+  (Deploy, Prod smoke, Rollback, Logs) → it asks for them; a new target → `/tech-plan`. Redeploy only
+  without code changes since the last shipped sha, else `/verify` first. A failed rollback asks:
+  restore by hand / take offline / keep. After a failed deploy or a rollback it asks the cause:
+  config (fix it, `/ship`), code (fix task → `/build`) or environment.
+- `/operate` sorts every error, metric miss and feedback item: bug → fix task (`/build` → `/verify` →
+  `/ship`), new behaviour → `/project-brief`, missed metric → keep / iterate / rethink. Handled errors
+  an EARS id specifies (e.g. rejected bad input) are `expected`, no action (crashes never are);
+  metrics still measuring are ⏳ window open. Drop feedback as files into `specs/sources/feedback/`
+  or paste it in chat. Run it again whenever new data arrives.
+
+### 7. Auto mode
+
+```bash
+/auto plan      # tech-review ⇄ tech-plan revision, no gate between rounds
+/auto build     # every unticked task in a fresh subagent, then verify ⇄ fix tasks
+```
+
+It stops at the first thing that needs you: a PASS gate, round 3, a blocked task, a drift question,
+a stack change, or 20 build runs. What it never does: `FACTORY.md → Auto mode`.
+You review the combined diff at the end instead of after each task.
+
+### 8. Change scope later
 
 Run `/project-brief` and describe the change. It edits only the affected sections, bumps the version
 (`_vN · date_`), moves removed features to Out of scope and logs the decision. If the tech plan is
 affected, it marks it `outdated` and starts a new review cycle — rerun `/tech-plan` and `/tech-review`.
 
 During the build it also marks `tasks.md` (and `verify.md`, with a `## Reset`) `outdated`:
-- tech plan affected → `/tech-plan` → `/tech-review` → `/tasks` (update) → `/build` → `/verify`;
-- only EARS criteria changed (e.g. a threshold) → `/tasks` (update) → `/build` → `/verify`.
+- tech plan affected → `/tech-plan` → `/tech-review` → `/tasks` (update) → `/build` → `/verify` → `/ship`;
+- only EARS criteria changed (e.g. a threshold) → `/tasks` (update) → `/build` → `/verify` → `/ship`.
 
 `/tasks` in update mode keeps finished work ticked, unticks tasks whose criteria changed and strikes
 through removed ones.
 
-### 7. Upgrade an existing project
+### 9. Upgrade an existing project
 
 Pull skill, template and rule updates from the factory repo into a project:
 
@@ -185,16 +224,19 @@ cd market-scanner && claude
 - It fetches the factory repo and uses the last commit on its git `origin`, so updates pushed from
   another machine arrive too. Local factory changes must be committed and pushed.
 - It updates skills, templates, `FACTORY.md`, `CLAUDE.md` and the rules in `AGENTS.md` to that
-  commit. Your specs, code, `README.md` and `## Stack & commands` stay untouched;
+  commit. Your specs, code and `README.md` stay untouched; `## Stack & commands` keeps your lines and
+  only gains missing keys as `TODO` (`/ship` asks you to fill the deploy ones);
   `.gitignore` only gains lines.
 - It shows the plan first: files to add / update and extra files. You apply all, or choose per file
   (take factory / keep mine / merge) with the diff. Edits you made to factory files in the project
   are replaced on update — they stay in the project's git history.
 - `specs/README.md` gets new stages and artifact rows; your statuses and decision log stay.
+  Renamed stages: `validated` → `idea` (next `/project-brief`); `done` → `verified` (next `/verify`
+  if verify is not `confirmed`, else `/ship`).
 - It names the next command if the upgrade added a stage you haven't run (e.g. `/tasks` for a project
   that was already `building`), offers to commit, and asks you to restart Claude Code.
 
-### 8. Use with other agents
+### 10. Use with other agents
 
 - **Cursor** loads `.claude/skills` as is.
 - **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)):
@@ -217,12 +259,14 @@ cd market-scanner && claude
 | "Folder exists and is not empty" | Pick another project name |
 | `project-brief` stops right away | `IDEA.md` has no Problem / Must-have yet — describe the idea |
 | Review loops without converging | At the 3-round gate choose "cut scope" or "accept with known issues" |
-| `/build` refuses to start | `tasks.md` missing, not confirmed, or `outdated` — run `/tasks` (after `/tech-plan` + `/tech-review` if the plan is outdated) |
+| `/build` refuses to start | `tasks.md` missing, not confirmed, or `outdated` — run `/tasks` (after `/tech-plan` + `/tech-review` if the plan is outdated); Stack & commands still `TODO` → `/tech-plan` |
 | `/build` stops with "not in the spec" | Intended: update `PRODUCT.md` via `/project-brief`, then `/tasks` (update) |
-| `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 6 |
+| `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 8 |
 | `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
 | `Unknown command: /factory-upgrade` | Install it — Setup → step 1, then restart Claude Code |
 | `/factory-upgrade` does not see a factory change | It uses the factory's git `origin` — push the factory commit first |
+| `/ship` refuses to start | Not `verified` yet, or code changed since the last shipped sha — `/verify`. Deploy / Prod smoke / Rollback / Logs `TODO` → `/ship` asks for them (Deploy config); a new target → `/tech-plan` |
+| `/auto` stopped early | Intended: it stops at every question — answer it, then run `/auto` again |
 | Lost track of where you are | Open `specs/README.md` — stage, statuses, decision log |
 
 ## Layout
@@ -232,10 +276,11 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      project-brief, tech-plan, tech-review, tasks, build, verify (project stages)
+.claude/skills/      project-brief, tech-plan, tech-review, tasks, build, verify, ship,
+                     operate (project stages), auto (inner loops)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
-specs/templates/     BUSINESS, PRODUCT, tech-overview, tasks, verify
+specs/templates/     BUSINESS, PRODUCT, tech-overview, tasks, verify, ship, operate
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
 ```

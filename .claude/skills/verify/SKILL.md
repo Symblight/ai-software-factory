@@ -13,7 +13,8 @@ FAIL → fix tasks in `specs/tasks.md`. The main thread reads only the tasks.md 
 - tech-overview or tasks = `outdated` → stop, suggest the rerun (`/tech-plan` →
   `/tech-review` → `/tasks`, or only `/tasks`).
 - Unticked tasks → warn, ask whether to continue.
-- `N` = `## Round` headings after the last `## Reset` (no file → 0) + 1.
+- `N` = `## Round` headings after the last `scope change` `## Reset` (a `spec gap` Reset keeps N;
+  no file → 0) + 1.
 
 ## 1. Check — one subagent
 
@@ -79,20 +80,26 @@ Output exactly this first, from the recorded round (no narration, no raw report)
 
 | # | Severity | Issue → fix | Where | Action |
 |---|---|---|---|---|
-| 1 | blocker | <what> → <fix> | `file:line` | T9 added |
+| 1 | blocker | <what> → <fix> | `file:line` | T9 added · spec gap → `/project-brief` |
 | 2 | major / minor | <what> → <fix> | `file:line` | ask: fix / accept |
 ```
 
 Then (no issues → omit the issues table):
 
-- **PASS** → majors / minors listed → ask per issue (≤ 4 per AskUserQuestion, more → numbered
-  list): fix (Recommended for a major or a code defect) / accept; log accepted ones. Any fix →
-  `- [ ] T<next> (fix · major | minor) <title>` + `Files:` in tasks.md, verify = `draft`, next `/build` then `/verify`. Nothing to fix →
-  README verify = `confirmed`, log line; show tech-overview `## Human checks` as the user's to-do;
-  AskUserQuestion: mark done (Recommended) / not yet. Done → stage **done**.
+- **Ask** → majors on PASS, minors on PASS and FAIL: fix (Recommended for a major or
+  a code defect) / accept (≤ 4 per AskUserQuestion, more → numbered list); log accepted ones. Fix →
+  `- [ ] T<next> (fix · major | minor) <title>` + `Files:` in tasks.md.
+- **PASS** → any fix → verify = `draft`, next `/build` then `/verify`. Nothing to fix → show
+  tech-overview `## Human checks` as the user's to-do; AskUserQuestion: mark verified (Recommended) /
+  not yet. Verified → README verify = `confirmed`, stage **verified**, log line, next `/ship`.
+  Not yet → verify stays `draft`; next: finish Human checks, then `/verify` again (marks verified).
 - **FAIL** → per blocker / major append `- [ ] T<next> (fix · <EARS ids | drift>) <title>` +
-  `Files:` to tasks.md; verify = `draft`, stage stays **building**. N < 3 → next `/build`, then
-  `/verify`. N ≥ 3 → ask: keep fixing / cut scope (`/project-brief`) / accept with known issues
-  (stage **done**, issues in the log).
+  `Files:` to tasks.md; verify = `draft`, stage stays **building**. A blocker an id covers only in
+  part → fix task with that id if the criterion's values cover the failure, else as neither. A
+  blocker with neither (hostile input no criterion covers) → no task, spec gap: next
+  `/project-brief` (update: add an `IF … THEN` error criterion) → `/tasks` → `/build` → `/verify`. N < 3 → next `/build` (or that path), then
+  `/verify`. N ≥ 3 → ask: keep fixing (Recommended) / cut scope (`/project-brief`) / accept with
+  known issues (this round's fix tasks → `~~T9 …~~ accepted`, verify = `confirmed`, stage
+  **verified**, issues in the log, next `/ship`).
 
 Never start the next stage yourself.

@@ -1,6 +1,6 @@
 ---
 name: factory-upgrade
-description: Pulls the latest spec-factory repo and upgrades an existing project to it — skills, templates, FACTORY.md and AGENTS.md rules — to the last commit on the factory's git origin, without touching the project's specs, code or Stack & commands. Use when the user says "upgrade the factory", "обнови фабрику", or invokes /factory-upgrade inside a project.
+description: Pulls the latest spec-factory repo and upgrades an existing project to it — skills, templates, FACTORY.md and AGENTS.md rules — to the last commit on the factory's git origin, without touching the project's specs or code; Stack & commands keeps the project's lines and only gains missing keys as `TODO`. Use when the user says "upgrade the factory", "обнови фабрику", or invokes /factory-upgrade inside a project.
 ---
 
 # factory-upgrade
@@ -50,7 +50,7 @@ Changelog for the gate: `git -C "$FACTORY_DIR" log --oneline -10 "$NEW" -- .`.
 | Files | Owner | Upgrade |
 |---|---|---|
 | `.claude/skills/**`, `FACTORY.md`, `CLAUDE.md`, `specs/templates/**` | factory | compare (step 3) |
-| `AGENTS.md` | both | compare everything **except** `## Stack & commands`, which always stays the project's |
+| `AGENTS.md` | both | compare everything **except** `## Stack & commands`: its lines stay the project's; keys missing vs the new template are appended as `<key>: TODO` |
 | `.gitignore` | both | append lines missing from the new version; never remove lines |
 | `specs/README.md` | project | migrate structure only (step 4) |
 | `specs/*.md` artifacts, `specs/sources/`, `README.md`, code | project | never touched |
@@ -67,7 +67,9 @@ For every factory-owned path in `$T` or in the project (cur = the project's file
 | cur ≠ new | **update** — the project's version (incl. local edits) stays in git history |
 | cur exists, not in new | **extra** — a removed factory file or your own; kept unless you choose delete |
 
-No add / update → "already up to date", stop (extras alone are not asked about).
+No add / update, no Stack key to append (step 2) and no README migration (step 4) → "already up to
+date", stop (extras alone are not asked about). Only Stack keys / README pending → skip the file
+questions, apply those, go to step 5.
 
 First show the plan: counts and the list of add / update / extra paths with `diff --stat` per
 updated file. Then one AskUserQuestion: apply all (Recommended) / choose per file / cancel.
@@ -82,7 +84,9 @@ Apply only after every question has an answer.
 ## 4. Migrate `specs/README.md`
 
 Keep the project's name, one-liner, statuses and decision log. From the new template only:
-- the stage line: new stage names, the project's current stage stays **bold**;
+- the stage line: new stage names, the project's current stage stays **bold** (renamed stages:
+  `done` → `verified`, next `/ship`; verify ≠ `confirmed` → **building**, next `/verify`;
+  `validated` → `idea`, next `/project-brief`);
 - artifact rows missing in the project → add with status `—`;
 - statuses legend line.
 Then append to the decision log: `<date> | factory upgraded → <NEW short> | FACTORY.md`.

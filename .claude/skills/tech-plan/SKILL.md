@@ -26,7 +26,8 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
   4. Otherwise → **create**.
   Modes 1 and 3: if tasks.md exists → `outdated` in README.
   Modes 1–3: a change to stack, components, storage, deploy or an external API → **Gate** on the
-  changed parts before writing.
+  changed parts before writing (new runtime, package, storage, target or service → Gate; same
+  runtime with a new version floor, or a test / smoke command edit → no Gate).
 
 ## Rules
 
@@ -36,7 +37,8 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
    novel technology; every deviation → `## Deviations` with a reason.
 4. Versions, endpoints, limits, prices from docs (Context7 MCP, else official docs / npm / PyPI),
    each with a URL; unverified → `UNVERIFIED`.
-5. Every component names the feature ids it serves; no component without one; nothing out of scope.
+5. Every component names the feature ids it serves (ops components — deploy wrapper, logging — may
+   serve `deploy` / `ops`); no component without one; nothing out of scope.
 6. `## Decisions`: 2–4 real choices (provider, runtime, storage, deploy), one line each:
    `ADR-n <title>: chose X over Y — <why>`.
 7. Missing info → `NEEDS CLARIFICATION: <what>` in `## Open questions`. Reference requirements by id,
@@ -51,7 +53,10 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
    no checkboxes — riskiest-assumption test first (BUSINESS.md Riskiest is `none` → no such step), smoke test → `/verify` last. Checks only a person
    can do (playtest, real-user feedback, a riskiest assumption that code can't test) →
    `## Human checks`, never Build order.
-5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy — commands only.
+5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy, prod smoke,
+   rollback, logs — commands only. No deploy target → `Deploy: none`; Prod smoke / Rollback
+   `—`; Logs = the local log command if the plan has one, else `—`; the same in tech-overview
+   `## Run & deploy`.
    → **Finish**.
 
 ## Gate (stack & architecture)
@@ -72,7 +77,8 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
    ### Fixes applied
    - <issue #> → <change, section>   |   <issue #> → not fixed: <reason (user agreed)>
    ```
-   Not fixing an issue needs the user's OK (AskUserQuestion).
+   Issue tagged `→ PRODUCT` → `not fixed: PRODUCT (→ /project-brief)`, no OK needed. Not fixing any
+   other issue needs the user's OK (AskUserQuestion).
 3. Update AGENTS.md commands if they changed. Round verdict was PASS → keep stage **tech-approved**
    and statuses, log line, next `/tasks`; otherwise → **Finish**.
 
@@ -82,4 +88,5 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
    (`<date> | tech-overview vN: <n> ADRs — <titles> | tech-overview.md`), plus
    `<date> | stack & architecture approved by user (vN) | tech-overview.md` after the **Gate**.
 2. Show open questions; ask to confirm or correct.
-3. Next: `/tech-review`. Never start it yourself.
+3. Next: `/tech-review`; a `not fixed: PRODUCT` line → `/project-brief` (update) first. Never start
+   it yourself.

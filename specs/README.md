@@ -4,7 +4,7 @@
 
 ## Stage
 
-**idea** → briefed → tech-planned → tech-approved → tasked → building → done
+**idea** → briefed → tech-planned → tech-approved → tasked → building → verified → shipped → operating
 
 ## Artifacts
 
@@ -17,6 +17,8 @@
 | [tech-review.md](tech-review.md) | is the plan sound | — |
 | [tasks.md](tasks.md) | build steps ↔ EARS criteria | — |
 | [verify.md](verify.md) | does the code match the spec | — |
+| [ship.md](ship.md) | what is deployed, where, smoke | — |
+| [operate.md](operate.md) | metrics, errors, feedback → actions | — |
 
 Statuses: `—` not started · `draft` · `confirmed` · `skipped` · `outdated` (see `FACTORY.md`).
 

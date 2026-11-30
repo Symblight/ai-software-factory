@@ -9,23 +9,36 @@ Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 | `idea` | `factory-start` (global) | idea source | project folder, `specs/sources/`, `IDEA.md` (≤ 30) | name; then runs `project-brief` with its gate |
 | `briefed` | `/project-brief` | `IDEA.md` | `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90) | confirm `PRODUCT.md` |
 | `tech-planned` | `/tech-plan` | `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log | `tech-overview.md` (≤ 110), `AGENTS.md → Stack & commands` | user approves stack + architecture (before writing) → `/tech-review` |
-| `tech-approved` | `/tech-review` | subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `AGENTS.md` | `tech-review.md` + `## Round N` (report ≤ 25 lines) | PASS → `/tasks`; else `/tech-plan` (max 3 rounds, then user decides) |
+| `tech-approved` | `/tech-review` | subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `AGENTS.md` | `tech-review.md` + `## Round N` (report ≤ 25 lines) | PASS → `/tasks` (minors to fix → `/tech-plan` revision first, no new round); else `/tech-plan` (max 3 rounds, then user decides); issue tagged `→ PRODUCT` (spec gap) → also `/project-brief` |
 | `tasked` | `/tasks` | EARS ids of `PRODUCT.md`, `tech-overview.md → Build order, Components`, `BUSINESS.md → Assumptions` (riskiest) | `tasks.md` (≤ 3 lines per task) | confirm `tasks.md` (coverage N/N) |
 | `building` | `/build` (`/build T<n>`) | one task + the spec lines it references | code + tests, ticked task | review each task; drift → specs first |
-| `done` | `/verify` | subagent: `PRODUCT.md`, `tech-overview.md`, `tasks.md`, `AGENTS.md`, code | `verify.md` + `## Round N` (report ≤ 25 lines); FAIL → fix tasks | PASS → user marks `done`; FAIL → `/build` (FAIL in round ≥ 3 → user decides) |
+| `verified` | `/verify` | subagent: `PRODUCT.md`, `tech-overview.md`, `tasks.md`, `AGENTS.md`, code | `verify.md` + `## Round N` (report ≤ 25 lines); FAIL → fix tasks | PASS → fixes chosen → `/build`, `/verify`; none → user marks `verified` → `/ship` (not yet → `/verify` later); FAIL → `/build`; blocker no EARS id covers → `/project-brief` (spec gap); FAIL in round ≥ 3 (a `spec gap` Reset keeps the count) → user decides |
+| `shipped` | `/ship` | `AGENTS.md → Stack & commands` (Deploy, Prod smoke, Rollback, Logs); `tech-overview.md → Run & deploy` | deploy, `ship.md` + `## Round N` (≤ 15 lines) | Deploy `none` → ship `skipped`, next `/operate`; missing keys → asked (Deploy config); deploy approved before it runs; smoke fail → rollback / keep; rollback fail → restore / offline / keep; not SHIPPED → cause: config (`/ship`) / code (fix task → `/build`) / environment; SHIPPED → `/operate` |
+| `operating` | `/operate` | `AGENTS.md → Logs`; `BUSINESS.md → MVP success metrics`; `specs/sources/feedback/`; `PRODUCT.md` EARS ids; last ship / operate round timestamps | `operate.md` + `## Round N` (≤ 25 lines); fix tasks; Logs set → `AGENTS.md → Logs`, `tech-overview.md → Run & deploy` | user picks actions: fix → `/build`; new behaviour → `/project-brief`; metric miss → keep / iterate / rethink scope (`/project-brief`) |
 
 Every stage updates `specs/README.md` and suggests the next command. Line budgets are caps, not
 targets; over budget → cut prose, not facts. Round budgets cover the report only, not the
 `### Fixes applied` / `### Minor decisions` lines added under it.
 
 Scope change at any stage → `/project-brief` (update mode); if `tech-overview.md` is affected, rerun
-`/tech-plan` + `/tech-review`, then `/tasks` (update), `/build`, `/verify`. EARS-only change →
-`/tasks` (update).
+`/tech-plan` + `/tech-review`, then `/tasks` (update), `/build`, `/verify`, `/ship`. EARS-only change →
+`/tasks` (update), `/build`, `/verify`, `/ship`.
 
 Factory upgrade: inside a project, `/factory-upgrade` (global) brings skills, templates, `FACTORY.md`,
 `CLAUDE.md` and `AGENTS.md` rules to the last commit on the factory's git `origin` and appends new
 `.gitignore` lines.
-Project specs, code and `## Stack & commands` are never touched.
+Project specs and code are never touched; `## Stack & commands` only gains missing keys as `TODO`.
+
+## Auto mode (`/auto plan` · `/auto build`)
+
+Optional; the user starts it per run — never a stored flag. Runs the inner loop without a gate per
+step and stops at the first point that needs a person:
+- `plan`: `/tech-review` → not PASS → `/tech-plan` (revision) → `/tech-review` … Stops on PASS, round 3,
+  any Gate (stack, components, storage, deploy, external API), any issue not fixed or tagged `→ PRODUCT`.
+- `build`: `/build` per unticked task, each in a fresh subagent → `/verify` → FAIL → fix tasks → … Stops
+  on PASS, round 3, any Stop-and-ask or drift-guard question, ≤ 20 build runs per `/auto`.
+- Never (ends the run): stack & architecture approval, a Gate in `/tech-plan`, not fixing an issue, `## Reset`,
+  `/tasks`, `/ship`, `/operate`, `/project-brief`, commits. One decision-log line per run.
 
 ## Artifact statuses (`specs/README.md`)
 
