@@ -43,6 +43,9 @@ From the PRODUCT.md header `type: app | agent` (missing → `app`).
 2. Default stack: TypeScript/Node or Python (Python for AI / data). Rust / Go only if asked.
 3. Boring MVP: one service, SQLite or files, one deploy target, one-command local run. At most one
    novel technology; every deviation → `## Deviations` with a reason.
+   Containers: one Dockerfile only if the deploy target needs an image or (agent) a tool runs
+   untrusted code / shell and needs a sandbox — reason in `## Deviations`. Never Compose for prod,
+   Kubernetes or Helm. Local run stays one command without Docker when possible.
 4. Versions, endpoints, limits, prices from docs (Context7 MCP, else official docs / npm / PyPI),
    each with a URL; unverified → `UNVERIFIED`.
 5. Every component names the feature ids it serves (ops components — deploy wrapper, logging — may

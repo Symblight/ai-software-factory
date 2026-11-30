@@ -36,8 +36,8 @@ Checks:
 2 Packages exist; versions current.  3 Maintenance: flag key deps with no release > 12 months.
 4 Licenses fit the project goal (BUSINESS.md).  5 API rate limits / prices match official docs.
   No third-party deps → 2–4 pass without a search; no external APIs → 5 passes.
-6 Over-engineering: > 1 novel tech, > 1 service, non-SQLite/files storage, > 1 deploy target, or (agent) an
-  agent framework / vector DB / > 1 model without a reason in Deviations.
+6 Over-engineering: > 1 novel tech, > 1 service, non-SQLite/files storage, > 1 deploy target, a Dockerfile, or (agent) an
+  agent framework / vector DB / > 1 model without a reason in Deviations; Kubernetes / Helm / prod Compose.
 7 One-command local run in AGENTS.md, ≥ 1 smoke test; Deploy, Prod smoke, Rollback, Logs filled
   (or Deploy `none`); Build order starts with the
   riskiest-assumption test (or it is in Human checks, or BUSINESS.md Riskiest is none), ends with smoke (agent: + evals at threshold),
