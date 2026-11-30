@@ -7,5 +7,5 @@ _v1 · YYYY-MM-DD · from tech-overview vN_
   - Done when: TODO: command → result proving BUSINESS.md → Assumptions → Riskiest → Pass
 - [ ] T2 (step 2 · F1.1, F1.2) TODO: title
   - Files: TODO
-- [ ] TN (step N) Smoke test passes → `/verify`
-  - Done when: `TODO: smoke command` → TODO: expected result
+- [ ] TN (step N) Smoke test passes (agent: + evals at threshold) → `/verify`
+  - Done when: `TODO: smoke command` → TODO: expected result (agent: `TODO: evals command` → every E id ≥ threshold)

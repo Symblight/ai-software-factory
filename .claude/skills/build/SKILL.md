@@ -1,6 +1,6 @@
 ---
 name: build
-description: Implements the next task in specs/tasks.md (or /build T<n>) test-first, ticks it and stops for review; never codes what the specs don't cover. Use to build the project after tasks.md is confirmed.
+description: Implements the next task in specs/tasks.md (or /build T<n>) test-first (AI agent: plus eval datasets and runs), ticks it and stops for review; never codes what the specs don't cover. Use to build the project after tasks.md is confirmed.
 ---
 
 # build
@@ -25,11 +25,28 @@ One task of `specs/tasks.md` → code + tests, ticked task.
    named `T<n> …` / `test_T<n>_…`; already green (smoke / setup) → say so in Tests, not a
    test-first failure.
 4. **Implement** the minimum to pass, following tech-overview. Test command green; nothing else breaks.
-5. Tick the task.
+5. Agent task with `E<n>` ids → **Evals** below, then tick. Otherwise tick the task.
+
+## Evals (agent only)
+
+- Read each id: `grep -nF -- '- E1 '` in PRODUCT.md, plus `tech-overview.md → ## LLM`.
+- **Dataset task** → `evals/E<n>.jsonl`, ≥ M cases of the criterion's input class: `id`, `input`,
+  `expected`; typical, edge and adversarial (prompt injection, out-of-scope) cases. Expected values
+  come from the criterion and the user, never from the model's own outputs. Unknown expected value
+  → ask. Scorer and judge as in `## LLM`. Done = `Evals` command runs; record the baseline.
+- **Behaviour task** → deterministic parts and guardrails test-first with the LLM mocked (step 3);
+  prompts only in `prompts/`. Then run `Evals` for the task's ids only (real calls cost money).
+  Below threshold is fine before the last task; report it.
+- Last task: every `E<n>` ≥ threshold, else Stop and ask.
+- Never lower a threshold, drop or edit cases, or tune the prompt to specific case ids to pass —
+  that changes the spec → `/project-brief`.
 
 ## Stop and ask — never work around
 
 - T1 (riskiest assumption) fails → log line; suggest `/project-brief` (update scope).
+- Last task: an `E<n>` stays below threshold → report scores; ask: iterate prompt / model within
+  tech-overview (Recommended) / change model or design → `/tech-plan` / change the criterion →
+  `/project-brief`.
 - Tests won't go green, or an external blocker (API key, quota, access) → report, ask. Never weaken
   or skip a test. Missing `.env` keys → ask; never invent values.
 
@@ -53,10 +70,10 @@ Output exactly this, nothing else (no narration, no code dumps; titles from task
 ```
 ## Build · T<n> done · <ticked>/<total> tasks
 
-| # | Task | EARS | Status |
+| # | Task | Ids | Status |
 |---|---|---|---|
 | T1 | <title> | — | ✅ done |
-| T<n> | <title> | F1.1, F1.2 | ✅ done (now) |
+| T<n> | <title> | F1.1, F1.2, E1 | ✅ done (now) |
 | T<n+1> | <title> | F2.1 | ⏭ next |
 | T<n+2> | <title> | F2.2 | ⬜ todo |
 
@@ -64,11 +81,13 @@ Output exactly this, nothing else (no narration, no code dumps; titles from task
 | Item | Value |
 |---|---|
 | Tests | <passed>/<total> green · new: `F1.1 …`, `F1.2 …` |
+| Evals | E1 72% / 90% (baseline) · E2 95% / 90% ✅ |
 | Files | `path` (+a −d), … |
 | Spec edits | none / `tech-overview vN → vN+1: <what>` |
 
 Next: `/build` (T<n+1>) · or `/verify` when all are ticked · commit? (only if asked)
 ```
 
+App or a task without `E` ids → omit the Evals row.
 Blocked / stopped (Stop and ask, Drift guard) → same progress table, the task's status `⛔ blocked`,
 then `### Blocker` with one line: what, why, and the choice asked.
