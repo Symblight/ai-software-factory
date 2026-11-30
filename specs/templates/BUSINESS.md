@@ -28,4 +28,4 @@ TODO:
 
 ## Assumptions
 
-- Riskiest: validation.md → Riskiest assumption
+- Riskiest: TODO: assumption · Test (≤ 1 day): TODO · Pass: TODO · Kill: TODO (or `none`)

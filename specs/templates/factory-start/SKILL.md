@@ -1,6 +1,6 @@
 ---
 name: factory-start
-description: Starts a new project from an idea using the spec-factory template — reads the idea from a file, the ideas inbox, a link or chat text, copies the factory template into a new project folder, writes specs/IDEA.md, then runs idea validation and the project brief. Use when the user says "start the factory", "запусти фабрику", "new project from idea", or invokes /factory-start with an idea source.
+description: Starts a new project from an idea using the spec-factory template — reads the idea from a file, the ideas inbox, a link or chat text, copies the factory template into a new project folder, writes specs/IDEA.md, then runs the project brief. Use when the user says "start the factory", "запусти фабрику", "new project from idea", or invokes /factory-start with an idea source.
 ---
 
 # factory-start
@@ -93,20 +93,14 @@ remote repos unless the user explicitly asks.
    ```
    Commit fails (e.g. git `user.name` / `user.email` unset) → report it and continue.
 
-## 6. Validate and brief
+## 6. Brief
 
 First `cd <project>` and check with `pwd` — every `specs/` and `AGENTS.md` path below is inside it.
 Follow the project's own skills by reading `<project>/.claude/skills/<skill>/SKILL.md` (they are the
 same as the factory's, but the project copy is the one to use).
 
-1. User said "no validation" / "без валидации" → copy `specs/templates/validation.md` to
-   `specs/validation.md`, verdict `GO (skipped by user)`, `## Riskiest assumption` = `none (validation
-   skipped)`, README: `validation.md` = `skipped`,
-   stage **validated**, decision-log line. Otherwise follow `validate-idea` (including its gate).
-2. Read the verdict and `## Decisions` produced by the validate-idea gate (it handles PIVOT):
-   - **KILL** → stop. Show the reasons; the project folder stays for reference.
-   - **GO** or accepted pivot → follow `project-brief` in create mode, including its gate.
-3. Finish with a short report:
+1. Follow `project-brief` in create mode, including its gate.
+2. Finish with a short report:
    - project path (absolute);
    - ready artifacts with statuses (from `specs/README.md`);
    - open items: `grep -rn "TODO\|NEEDS CLARIFICATION\|UNVERIFIED" specs --include='*.md' --exclude-dir=templates`;

@@ -51,7 +51,7 @@ Flow: `TODO source → component → storage → output`
 
 ## Build order
 
-1. Riskiest-assumption test (validation.md → Riskiest assumption): TODO
+1. Riskiest-assumption test (BUSINESS.md → Assumptions → Riskiest): TODO
 2. TODO (F1)
 3. Smoke test passes → `/verify`
 

@@ -4,7 +4,7 @@ _v1 · YYYY-MM-DD · from tech-overview vN_
 
 - [ ] T1 (step 1 · riskiest assumption) TODO: title
   - Files: TODO
-  - Done when: TODO: command → result proving validation.md → Riskiest assumption → Pass
+  - Done when: TODO: command → result proving BUSINESS.md → Assumptions → Riskiest → Pass
 - [ ] T2 (step 2 · F1.1, F1.2) TODO: title
   - Files: TODO
 - [ ] TN (step N) Smoke test passes → `/verify`

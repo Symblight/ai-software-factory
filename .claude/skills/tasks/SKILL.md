@@ -6,8 +6,8 @@ description: Splits the approved tech-overview Build order into specs/tasks.md �
 # tasks
 
 Reads EARS ids from `specs/PRODUCT.md` (`grep -oE '^- F[0-9]+\.[0-9]+' specs/PRODUCT.md` — ids only,
-not the full file), `specs/tech-overview.md → ## Components, ## Build order`, `specs/validation.md →
-## Riskiest assumption`. Writes `specs/tasks.md` (template `specs/templates/tasks.md`).
+not the full file), `specs/tech-overview.md → ## Components, ## Build order`, `specs/BUSINESS.md →
+## Assumptions` (the `Riskiest:` line). Writes `specs/tasks.md` (template `specs/templates/tasks.md`).
 
 ## Preconditions
 

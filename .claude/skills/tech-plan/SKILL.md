@@ -6,8 +6,7 @@ description: Writes specs/tech-overview.md — the minimal tech plan (stack, com
 # tech-plan
 
 Reads `specs/PRODUCT.md` in full; from `specs/BUSINESS.md` only `## MVP success metrics`, `## Goal / monetization`,
-`## Constraints`; from `specs/validation.md` only `## Findings`, `## Riskiest assumption`,
-`## MVP scope`, `## Decisions`; from `specs/tech-review.md` only the last `## Round`; the README
+`## Constraints`, `## Assumptions`; from `specs/tech-review.md` only the last `## Round`; the README
 decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/templates/tech-overview.md`,
 ≤ 110 lines) and `AGENTS.md → ## Stack & commands`.
 
@@ -49,7 +48,7 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
 2. Look up current docs for each dependency and external API.
 3. **Gate** — the user approves stack and architecture before any file is written.
 4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: ≤ 10 milestones tagged with feature ids,
-   no checkboxes — riskiest-assumption test first (validation.md says `none` → no such step), smoke test → `/verify` last. Checks only a person
+   no checkboxes — riskiest-assumption test first (BUSINESS.md Riskiest is `none` → no such step), smoke test → `/verify` last. Checks only a person
    can do (playtest, real-user feedback, a riskiest assumption that code can't test) →
    `## Human checks`, never Build order.
 5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, smoke, deploy — commands only.

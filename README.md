@@ -1,17 +1,16 @@
 # spec-factory
 
-A lightweight spec-driven "software factory": it turns a raw idea into a validated, planned and
+A lightweight spec-driven "software factory": it turns a raw idea into a briefed, planned and
 reviewed small project (MVP in ≤ 1 week), then builds it task by task against the spec and verifies
 that the code matches it.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io) — plain `SKILL.md` files.
-No orchestrator scripts, no hooks, no CI: just ten skills and markdown artifacts in `specs/`.
+No orchestrator scripts, no hooks, no CI: just nine skills and markdown artifacts in `specs/`.
 
 ## How the factory works
 
 ```
 idea ──factory-start──▶ IDEA.md
-     ──validate-idea──▶ validation.md     1 budget-limited research subagent → GO / PIVOT / KILL
      ──project-brief──▶ BUSINESS.md (why) + PRODUCT.md (what, EARS criteria)
      ──tech-plan──────▶ tech-overview.md  (how + build order)
      ──tech-review────▶ tech-review.md    independent reviewer; ↻ tech-plan, max 3 rounds per cycle
@@ -24,8 +23,7 @@ idea ──factory-start──▶ IDEA.md
 | Stage | Skill | What happens | You decide |
 |---|---|---|---|
 | `idea` | `factory-start` | Reads the idea (file, inbox, link, text), creates the project folder, saves the source, fills `IDEA.md` | Project name |
-| `validated` | `validate-idea` | One research subagent (≤ 6 searches) checks prior art, data & APIs, ToS & risks, MVP scope → verdict | Open questions, PIVOT choice |
-| `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
+| `briefed` | `project-brief` | ≤ 5 questions, then BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria) | Confirm PRODUCT.md |
 | `tech-planned` | `tech-plan` | Minimal stack from current docs, components, APIs, data model, ADRs, build order | You approve stack + architecture before files are written |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering | PASS → `/tasks`; else fix |
 | `tasked` | `tasks` | Splits Build order into ≤ 15 tasks, each traced to EARS ids | Confirm tasks.md |
@@ -72,7 +70,7 @@ New projects are created **in the folder where you run Claude Code**, copied fro
 commit (`git archive HEAD`) — commit template changes before starting a project. Inside a monorepo
 the project becomes part of it (no nested `git init`), and the init commit includes only its files.
 
-A created project does not contain the global skills. Inside a project, use `/validate-idea` and the following stages.
+A created project does not contain the global skills. Inside a project, use `/project-brief` and the following stages.
 
 ## Guides
 
@@ -87,40 +85,27 @@ A created project does not contain the global skills. Inside a project, use `/va
    (or `/factory-start`).
 3. Confirm the project name. The factory creates `./market-scanner/`, copies the source to
    `specs/sources/`, fills `specs/IDEA.md` and moves the inbox file to `~/ideas/inbox/done/`.
-4. It runs validation and the brief right away, stopping at each gate (see guides 3–4).
+4. It runs the brief right away, stopping at its gate (see guide 3).
 5. At the end you get the project path, artifact statuses, open TODOs and the next command.
 
 Other idea sources: a file path (`.md` `.txt` `.pdf` `.docx`), a claude.ai artifact link, a Google Doc,
 a GitHub link, any URL, or plain text in the chat. Several inbox files → it asks which one.
-Say **"no validation"** to skip research (recorded as `GO (skipped by user)`).
 
 ### 2. Start without the inbox
 
 Copy the template by hand, fill `specs/IDEA.md` (Problem, For whom, Must-have, Not doing, Stack,
-Source), then run `/validate-idea` inside the project.
+Source), then run `/project-brief` inside the project.
 
-### 3. Validate the idea
-
-`/validate-idea` runs one research subagent with a fixed budget (≤ 6 web searches, ≤ 4 page fetches)
-and writes the verdict to `specs/validation.md`:
-
-- **GO** — proceed. **PIVOT** — viable after a scope/data-source change; you pick the pivot.
-  **KILL** — a blocker with no workaround, or an existing tool already does it all (then you choose:
-  adopt that tool, or build anyway — recorded as `GO (build vs adopt: <reason>)`).
-- You answer ≤ 3 open questions in one go; answers land in `## Decisions`.
-- Check the **riskiest assumption** and its 1-day test — it becomes the first build step.
-
-It is a feasibility check, not market research (no TAM, GTM or financials).
-
-### 4. Write the brief
+### 3. Write the brief
 
 `/project-brief` asks only what changes the product: user, success metric, goal, hard constraints.
 Review `specs/PRODUCT.md`: every feature has a user story and EARS criteria such as
 `WHEN volume > 3× 20-period average THE SYSTEM SHALL send a Telegram alert within 60 s`.
 Every value the agent picked itself (a threshold, format, formula) is marked `(assumed)` and asked
-at the gate. Fix vague criteria now — they become your acceptance tests. Confirm to move on.
+at the gate, as is the **riskiest assumption** and its 1-day test in `BUSINESS.md` (it becomes
+the first build step). Fix vague criteria now — they become your acceptance tests. Confirm to move on.
 
-### 5. Plan and review the tech
+### 4. Plan and review the tech
 
 ```bash
 cd market-scanner && claude
@@ -129,13 +114,13 @@ cd market-scanner && claude
 ```
 
 - **PASS** → stage `tech-approved`; for each minor issue you choose fix (a quick `/tech-plan`
-  revision, no new round) or accept; next `/tasks` (guide 6).
+  revision, no new round) or accept; next `/tasks` (guide 5).
 - Checks only a person can do (playtest, real-user feedback) go to `## Human checks` in
   tech-overview — never into build tasks; `/verify` hands them to you at the end.
 - **PASS-with-fixes / FAIL** → run `/tech-plan` (fixes only the listed issues), then `/tech-review` again.
 - After 3 rounds you choose: accept with known issues, cut scope, or start one more review cycle.
 
-### 6. Build (spec-driven)
+### 5. Build (spec-driven)
 
 The spec drives the code: every task points to EARS criteria, every criterion gets a test named after
 it, and nothing is coded that the spec doesn't cover.
@@ -153,7 +138,7 @@ it, and nothing is coded that the spec doesn't cover.
    - [ ] T3 (step 2 · F1.1, F1.2) Volume spike detector
      - Files: src/detector.ts, test/detector.test.ts
    ```
-   T1 is the riskiest-assumption test from `validation.md` (none → no such task); the last task is the smoke test.
+   T1 is the riskiest-assumption test from `BUSINESS.md → Assumptions` (none → no such task); the last task is the smoke test.
 2. **`/build`** — one task per run, in order. It writes the failing tests first
    (`test("F1.2 alerts within 60 s", …)`), then the minimum code, runs the test command from
    `AGENTS.md`, ticks the task and stops. Review the diff and commit it — one task, one commit.
@@ -175,7 +160,7 @@ Rules while building:
   `/build` asks: remove the code, record it in `tech-overview.md`, or treat it as new behaviour.
   After 3 FAIL rounds you choose: keep fixing, cut scope, or accept with known issues.
 
-### 7. Change scope later
+### 6. Change scope later
 
 Run `/project-brief` and describe the change. It edits only the affected sections, bumps the version
 (`_vN · date_`), moves removed features to Out of scope and logs the decision. If the tech plan is
@@ -188,7 +173,7 @@ During the build it also marks `tasks.md` (and `verify.md`, with a `## Reset`) `
 `/tasks` in update mode keeps finished work ticked, unticks tasks whose criteria changed and strikes
 through removed ones.
 
-### 8. Upgrade an existing project
+### 7. Upgrade an existing project
 
 Pull skill, template and rule updates from the factory repo into a project:
 
@@ -209,7 +194,7 @@ cd market-scanner && claude
 - It names the next command if the upgrade added a stage you haven't run (e.g. `/tasks` for a project
   that was already `building`), offers to commit, and asks you to restart Claude Code.
 
-### 9. Use with other agents
+### 8. Use with other agents
 
 - **Cursor** loads `.claude/skills` as is.
 - **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills)):
@@ -227,15 +212,14 @@ cd market-scanner && claude
 | `Unknown command: /factory-start` | The global skill is not installed — see Setup → step 1, then restart Claude Code |
 | "Set FACTORY_DIR …" | The installed copy still has `<PATH_TO_FACTORY>` — rerun the `sed` line from Setup in the factory folder |
 | "Run Claude Code in your projects folder" | You started it inside the factory — `cd` to where the project should be created |
-| Project skills (`/validate-idea` …) not found | Start `claude` inside the project folder, not a parent/monorepo root |
+| Project skills (`/project-brief` …) not found | Start `claude` inside the project folder, not a parent/monorepo root |
 | New project misses your latest template edits | Commit them in the factory first (projects copy the last commit) |
 | "Folder exists and is not empty" | Pick another project name |
-| `validate-idea` stops right away | `IDEA.md` has no Problem / Must-have yet — describe the idea |
-| `project-brief` refuses to start | No `validation.md`, verdict KILL, or an undecided PIVOT — run `/validate-idea` |
+| `project-brief` stops right away | `IDEA.md` has no Problem / Must-have yet — describe the idea |
 | Review loops without converging | At the 3-round gate choose "cut scope" or "accept with known issues" |
 | `/build` refuses to start | `tasks.md` missing, not confirmed, or `outdated` — run `/tasks` (after `/tech-plan` + `/tech-review` if the plan is outdated) |
 | `/build` stops with "not in the spec" | Intended: update `PRODUCT.md` via `/project-brief`, then `/tasks` (update) |
-| `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 7 |
+| `/verify` refuses to start | A spec is `outdated` after a scope change — follow guide 6 |
 | `/verify` FAIL: EARS id without a test | Test names must start with the id (`F1.2 …` / `test_F1_2_…`); run `/build` on the added fix task |
 | `Unknown command: /factory-upgrade` | Install it — Setup → step 1, then restart Claude Code |
 | `/factory-upgrade` does not see a factory change | It uses the factory's git `origin` — push the factory commit first |
@@ -248,10 +232,10 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      validate-idea, project-brief, tech-plan, tech-review, tasks, build, verify (project stages)
+.claude/skills/      project-brief, tech-plan, tech-review, tasks, build, verify (project stages)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
-specs/templates/     BUSINESS, PRODUCT, validation, tech-overview, tasks, verify
+specs/templates/     BUSINESS, PRODUCT, tech-overview, tasks, verify
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
 ```

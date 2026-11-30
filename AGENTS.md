@@ -5,7 +5,7 @@ Everything about the project lives in `specs/`. Do not rely on chat history.
 
 ## Pipeline
 
-`validate-idea` → `project-brief` → `tech-plan` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify`.
+`project-brief` → `tech-plan` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify`.
 Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/`.
 
 ## Rules

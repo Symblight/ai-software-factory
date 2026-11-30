@@ -28,7 +28,7 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Stop and ask — never work around
 
-- T1 (riskiest assumption) fails → log line; suggest `/validate-idea` (PIVOT) or `/project-brief`.
+- T1 (riskiest assumption) fails → log line; suggest `/project-brief` (update scope).
 - Tests won't go green, or an external blocker (API key, quota, access) → report, ask. Never weaken
   or skip a test. Missing `.env` keys → ask; never invent values.
 
