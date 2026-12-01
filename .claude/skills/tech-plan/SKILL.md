@@ -1,6 +1,6 @@
 ---
 name: tech-plan
-description: Writes specs/tech-overview.md — the minimal tech plan (stack, components, APIs, data model, build order, key decisions) for a confirmed PRODUCT.md, from current docs — and fills Stack & commands in AGENTS.md. Use after project-brief, or to fix tech-review issues.
+description: Writes specs/tech-overview.md — the minimal tech plan (stack, components, APIs, data model, security, build order, key decisions) for a confirmed PRODUCT.md, from current docs — draws it as Mermaid diagrams in specs/architecture.md and fills Stack & commands in AGENTS.md. Use after brief, or to fix tech-review issues.
 ---
 
 # tech-plan
@@ -8,11 +8,11 @@ description: Writes specs/tech-overview.md — the minimal tech plan (stack, com
 Reads `specs/PRODUCT.md` in full; from `specs/BUSINESS.md` only `## MVP success metrics`, `## Goal / monetization`,
 `## Constraints`, `## Assumptions`; from `specs/tech-review.md` only the last `## Round`; the README
 decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/templates/tech-overview.md`,
-≤ 110 lines; agent ≤ 130) and `AGENTS.md → ## Stack & commands`.
+≤ 115 lines; agent ≤ 135), `specs/architecture.md` (**Diagrams**) and `AGENTS.md → ## Stack & commands`.
 
 ## Preconditions
 
-- No PRODUCT.md → stop, suggest `/project-brief`. Not `confirmed` → warn, ask whether to continue.
+- No PRODUCT.md → stop, suggest `/brief`. Not `confirmed` → warn, ask whether to continue.
 - Mode — first match wins:
   1. tech-overview = `outdated` → **scope update**: change only sections hit by the decision-log
      entries since its version; bump version; **Finish**.
@@ -21,21 +21,39 @@ decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/
      either a verdict other than exactly `Verdict: PASS`, or `→ fix` lines under `### Minor decisions`
      → **revision**.
   3. tech-overview exists → ask: revise parts (Recommended) / regenerate; plus "approve as is" when
-     the README log has no `stack & architecture approved` line for its version (→ **Gate**, log,
-     next `/architecture`). Revise = targeted edit + version bump → **Finish**.
+     the README log has no approval line (**Finish**) for its version (→ **Gate**, log, next
+     `/tech-review`). Revise = targeted edit + version bump → **Finish**.
   4. Otherwise → **create**.
-  Modes 1 and 3: if tasks.md exists → `outdated` in README. Any version bump: if architecture.md
-  exists → `outdated` in README.
-  Modes 1–3: a change to stack, components, storage, deploy or an external API → **Gate** on the
-  changed parts before writing (new runtime, package, storage, target or service → Gate; same
-  runtime with a new version floor, or a test / smoke command edit → no Gate).
+  Modes 1 and 3: if tasks.md exists → `outdated` in README. Any version bump → **Diagrams**.
+  Data model changed and deploy.md has a DEPLOYED round → fill `## Data model → Migration`.
+  Modes 1–3: **Gate** before writing only for a new or removed runtime, package, storage, deploy
+  target, external service, component (agent: model). No Gate for anything else: a version floor,
+  a component's responsibility / `Serves` ids / interface, Build order, commands, security or
+  eval lines.
 
 ## Type
 
 From the PRODUCT.md header `type: app | agent` (missing → `app`).
 - **app** → delete `## LLM` from tech-overview; `Evals: none` in AGENTS.md.
-- **agent** → fill `## LLM` and follow rules 8–11; `Evals:` = one command that runs every
-  `E<n>` dataset and prints per-id pass rate vs. threshold, exit ≠ 0 below any threshold.
+- **agent** → fill `## LLM` and follow rules 10–14; `Evals:` = one command that runs every
+  `E<n>` dataset and `redteam`, prints per-id pass rate vs. threshold, cost per task and latency
+  p95, exit ≠ 0 below any threshold; it takes an id filter and a model override (named in
+  `## Interfaces`) and never needs a terminal.
+
+## Size
+
+From the PRODUCT.md header `size: small | standard` (missing → `standard`). **small** →
+- tech-overview ≤ 60 lines, ≤ 2 ADRs, Build order ≤ 5 milestones. Sections kept: `## Context`
+  (+ the Summary and Testing lines), `## Components`, `## Data model`, `## Interfaces`,
+  `## Security`, `## Run & deploy` (Deploy target `none` → only Secrets, Deploy target, Logs),
+  `## Build order`, `## Decisions`. Only if not empty / not `none`: `## Dependencies`,
+  `## External APIs`, `## Human checks`, `## Deviations`, `## Open questions`. Dropped:
+  `## Summary`, `## Testing`, `## LLM`. A reader that finds no section treats it as `none`.
+- **Gate** = the Stack question only; no **Diagrams** (architecture.md = `skipped`).
+- **Finish** differs: tech-overview = `confirmed`, tech-review = `skipped`, stage
+  **tech-approved**; summary line without the diagram counts; approval line `<date> | stack
+  approved by user (vN) | tech-overview.md`; extra log line `<date> | size small: tech-review +
+  diagrams skipped | tech-overview.md`; next `/tasks`.
 
 ## Rules
 
@@ -47,24 +65,52 @@ From the PRODUCT.md header `type: app | agent` (missing → `app`).
    untrusted code / shell and needs a sandbox — reason in `## Deviations`. Never Compose for prod,
    Kubernetes or Helm. Local run stays one command without Docker when possible.
 4. Versions, endpoints, limits, prices from docs (Context7 MCP, else official docs / npm / PyPI),
-   each with a URL; unverified → `UNVERIFIED`.
-5. Every component names the feature ids it serves (ops components — deploy wrapper, logging — may
-   serve `deploy` / `ops`); no component without one; nothing out of scope.
+   each with a URL; unverified → `UNVERIFIED`. Standard-library modules need no lookup. Runtime
+   version floor = the oldest version the plan needs: set by a dependency → its docs URL; by the
+   standard library only → name the feature, no URL (`≥ 3.11 — tomllib`), not `UNVERIFIED`.
+5. Every component names the feature ids it serves (`F1`; EARS ids `F1.2` only when a feature is
+   split across components) (ops components — deploy wrapper, logging — may serve `deploy` /
+   `ops`); no component without one; nothing out of scope.
 6. `## Decisions`: 2–4 real choices (provider, runtime, storage, deploy), one line each:
    `ADR-n <title>: chose X over Y — <why>`.
 7. Missing info → `NEEDS CLARIFICATION: <what>` in `## Open questions`. Reference requirements by id,
    never copy them. Commands live only in AGENTS.md.
+8. `## Security` (≤ 5 lines, both types): authn / authz per interface (`local only` if none),
+   sensitive data (what, where, retention), ≤ 3 threats → mitigation in a named component. A
+   mitigation that is new behaviour → `NEEDS CLARIFICATION` (→ `/brief`), never invented.
+   `Audit:` = the stack's dependency CVE scan (`npm audit --audit-level=high`, `pip-audit`); no
+   third-party deps → `none`. Each external token: the minimum scope it needs. Third-party deps →
+   a committed lockfile.
+9. Persisted data → `## Data model → Migration`: how a schema change applies on deploy and reverts
+   on rollback (`none` = no persisted data, or recreated from source). `Alert:` = one channel the
+   deploy target already has (crash email, uptime ping), else `none` — no monitoring stack.
 
 Agent only:
 
-8. Official provider SDK, one model; no agent framework (LangChain, CrewAI …) and no vector DB
-   unless a feature needs it — reason in `## Deviations`. Model id, prices, limits from the
-   provider's docs with a URL; model choice is an ADR.
-9. Prompts are files in `prompts/`, never inline strings; every call logs prompt version + model.
-10. Guardrail EARS ids are enforced in code (tool allowlist, approval step, input / output checks)
-    and tested as unit tests with the LLM mocked. Only `E<n>` go to evals.
-11. Every `E<n>` maps to a component (`Serves`) and a dataset in `## LLM → Evals`. Cost per task
-    within the BUSINESS spend limit, else `NEEDS CLARIFICATION`.
+10. Official provider SDK, one model (a model judge uses the same model unless an ADR says otherwise); no agent framework (LangChain, CrewAI …) and no vector DB
+    unless a feature needs it — reason in `## Deviations`. Model id, prices, limits, retirement
+    date from the provider's docs with a URL; model choice is an ADR and names one `fallback` model
+    — the eval baseline (`/build`) decides between them.
+11. Prompts are files in `prompts/`, never inline strings; every call logs prompt version + model.
+    Every tool has a schema (name, params, types) in code; arguments are validated before the call.
+12. Guardrail EARS ids are enforced in code (tool allowlist, approval step, input / output checks)
+    and tested as unit tests with the LLM mocked. Only `E<n>` go to evals. Red-team set
+    `evals/redteam.jsonl` (≥ 10 cases, each tagged with the guardrail id it attacks, pass = 100%)
+    runs in the `Evals` command.
+13. Every `E<n>` maps to a component (`Serves`) and a dataset in `## LLM → Evals`; a model judge
+    needs agreement ≥ 90% with user-labelled cases. Cost per task and latency p95 within the
+    BUSINESS limits, else `NEEDS CLARIFICATION`. `Rollout: canary <share> for <duration>, promote if <metric>
+    <threshold>` only if the target can split traffic without a second service and all three
+    values are known; else `all at once`.
+14. Eval runner = an ADR, a dev dependency only: a ready-made runner (e.g. promptfoo, Google ADK
+    eval) or an own script in the test framework. Own script when the user wants no third-party
+    dependency, or the datasets are small (≤ ~100 cases in all) and every judge is a rule; else
+    a ready-made one. Either way the `Evals` contract (**Type**) and the `evals/` files of
+    `/tasks` and `/build` hold (`seed` / `holdout` flags, `redteam` at 100%, judge agreement on
+    user-labelled cases): the runner reads those files; a wrapper script supplies what it lacks.
+    Runner version and each contract item it covers → its docs URL in `## LLM → Evals` (rule 4);
+    not in the docs → `UNVERIFIED`, covered by the wrapper. Cases a runner generates only add to
+    the independent author's sets, never replace them.
 
 ## Create
 
@@ -73,21 +119,27 @@ Agent only:
 2. Look up current docs for each dependency and external API (agent: the model and eval runner too).
 3. **Gate** — the user approves stack and architecture before any file is written.
 4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: ≤ 10 milestones tagged with feature ids,
-   no checkboxes — riskiest-assumption test first (BUSINESS.md Riskiest is `none` → no such step), smoke test → `/verify` last. Checks only a person
+   no checkboxes — riskiest-assumption test first if code can test it (Riskiest `none`, or a test
+   without code → no such step), smoke test → `/verify` last. Checks only a person
    can do (playtest, real-user feedback, a riskiest assumption that code can't test) →
-   `## Human checks`, never Build order. Agent: an early milestone builds the eval runner and
-   datasets and records a baseline; the last milestone is smoke + evals at threshold → `/verify`.
-5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, evals, smoke, deploy, prod smoke,
-   rollback, logs — commands only. No deploy target → `Deploy: none`; Prod smoke / Rollback
+   `## Human checks`, never Build order. Agent, in this order: (a) eval runner + datasets + red-team
+   set — no model runs; (b) the first behaviour milestone ends with the baseline of its `E<n>`
+   (model vs fallback); (c) a model judge is checked for agreement in the milestone before the
+   first run that uses it; (d) the last milestone is smoke + evals at threshold → `/verify`.
+5. Fill AGENTS.md `## Stack & commands`: runtime, install, run, test, evals, smoke, audit, deploy,
+   prod smoke, rollback, logs — commands only. No deploy target → `Deploy: none`; Prod smoke / Rollback
    `—`; Logs = the local log command if the plan has one, else `—`; the same in tech-overview
-   `## Run & deploy`.
-   → **Finish**.
+   `## Run & deploy`, whose Logs line also names where each MVP success metric is read (a command,
+   or `ask the user`). → **Finish**.
 
 ## Gate (stack & architecture)
 
 One AskUserQuestion, 2 questions, before writing (never skip, never approve for the user):
 1. **Stack** — 2–3 options (runtime + key packages + storage + deploy; agent: + model + eval
-   runner), Recommended first, each with a one-line why and cost (agent: est. LLM cost per task); `preview` = the stack line + ADR lines.
+   runner), Recommended first, each with a one-line why and cost (agent: est. LLM cost per
+   task); `preview` = the stack line + ADR lines. IDEA / PRODUCT / BUSINESS already fix the stack
+   → that one option: approve / change — never invented alternatives, no Recommended tag (a
+   hard gate, AGENTS.md rule 7 — intended).
 2. **Architecture** — approve / change; `preview` = components → feature ids, data model, external
    APIs, data flow in ≤ 15 lines.
 "Other" / change → apply, show the gate again. Approved → remember the choice for **Finish**.
@@ -101,16 +153,26 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
    ### Fixes applied
    - <issue #> → <change, section>   |   <issue #> → not fixed: <reason (user agreed)>
    ```
-   Issue tagged `→ PRODUCT` → `not fixed: PRODUCT (→ /project-brief)`, no OK needed. Not fixing any
-   other issue needs the user's OK (AskUserQuestion).
+   Issue tagged `→ PRODUCT` → `not fixed: PRODUCT (→ /brief)`, no OK needed. Not fixing any
+   other issue needs the user's OK (AskUserQuestion, no Recommended option).
 3. Update AGENTS.md commands if they changed. Round verdict was PASS → keep stage **tech-approved**
-   and statuses, log line, next `/tasks` (architecture.md exists → `/architecture` first); otherwise → **Finish**.
+   and statuses (architecture.md with an open gap or `render UNVERIFIED` → `draft`), log
+   `<date> | tech-overview vN: minor fixes <issue #s> | tech-overview.md`, next `/tasks`;
+   otherwise → **Finish**.
+
+## Diagrams
+
+After every write of tech-overview.md (all modes): follow `.claude/skills/architecture/SKILL.md →
+## Steps` — no gate of its own; architecture.md = `draft`. A gap `G<n>` the specs decide → fix
+tech-overview, redraw once; else → `## Open questions`.
 
 ## Finish
 
 1. README: stage **tech-planned**; tech-overview = `draft`; one summary log line
-   (`<date> | tech-overview vN: <n> ADRs — <titles> | tech-overview.md`), plus
-   `<date> | stack & architecture approved by user (vN) | tech-overview.md` after the **Gate**.
-2. Show open questions; ask to confirm or correct.
-3. Next: `/architecture` (diagrams), then `/tech-review`; a `not fixed: PRODUCT` line → `/project-brief` (update) first. Never start
+   (`<date> | tech-overview vN: <n> ADRs — <titles>; <k> diagrams, <g> gaps | tech-overview.md`), plus
+   the approval line `<date> | stack & architecture approved by user (vN) | tech-overview.md`
+   after the **Gate**.
+2. Show open questions, diagram gaps and how to view the diagrams (Markdown preview of
+   `specs/architecture.md`). Open questions or gaps → ask to resolve them; none → no question.
+3. Next: `/tech-review`; a `not fixed: PRODUCT` line → `/brief` (update) first. Never start
    it yourself.

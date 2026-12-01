@@ -99,7 +99,7 @@ First `cd <project>` and check with `pwd` — every `specs/` and `AGENTS.md` pat
 Follow the project's own skills by reading `<project>/.claude/skills/<skill>/SKILL.md` (they are the
 same as the factory's, but the project copy is the one to use).
 
-1. Follow `project-brief` in create mode, including its gate.
+1. Follow `brief` in create mode, including its gate.
 2. Finish with a short report:
    - project path (absolute);
    - ready artifacts with statuses (from `specs/README.md`);

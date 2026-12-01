@@ -33,20 +33,29 @@ Flow: `TODO source → component → storage → output`
 
 ## LLM
 
-- Model: TODO provider / model id (pinned) · price in / out per 1M tokens · context · rate limit · URL
+- Model: TODO provider / model id (pinned) · price in / out per 1M tokens · context · rate limit · retires: TODO date | unknown · URL · fallback: TODO model id
 - Prompts: `prompts/<name>.md` in git; prompt version logged with every call
-- Tools: TODO tool → component → limit enforced in code (allowlist, approval), not only in the prompt
-- Evals: TODO runner · datasets `evals/E<n>.jsonl` (≥ M cases each) · judge (rule / model) · E ids
+- Tools: TODO tool → component → schema (params, types) validated before the call → limit enforced in code (allowlist, approval), not only in the prompt
+- Evals: TODO runner · datasets `evals/E<n>.jsonl` (seed cases approved at `/tasks`, ≥ M each) · judge (rule / model; model judge: agreement ≥ 90% on ≥ 20 user-labelled cases) · hold-out ≥ 5 per id, written by an independent agent · E ids
+- Red-team: `evals/redteam.jsonl` ≥ 10 cases (direct / indirect injection, jailbreak, exfiltration, out-of-scope), each tagged with a guardrail id · pass = 100%
 - Tracing: per call — prompt version, model, tokens, cost, latency, tool calls, errors
-- Cost: TODO est. per task vs BUSINESS.md → Constraints (LLM spend limit)
+- Cost: TODO est. per task vs BUSINESS.md → Constraints (LLM spend limit) · Latency p95: TODO est. per task vs its limit
 
 ## Data model
 
 - TODO: entity — fields, keys
+- Migration: TODO how a schema change applies on deploy and reverts on rollback (or `none` — no persisted data)
 
 ## Interfaces
 
 - TODO: CLI commands / endpoints / message formats
+
+## Security
+
+- Entry points → authn / authz: TODO per interface (or `local only`)
+- External tokens: TODO name → minimum scope (or `none`)
+- Sensitive data: TODO what (PII, tokens) · where stored · retention (or `none`)
+- Threats → mitigation (component): TODO ≤ 3
 
 ## Run & deploy
 
@@ -56,14 +65,16 @@ Flow: `TODO source → component → storage → output`
 - Prod smoke: TODO (what it proves on the deployed target)
 - Rollback: TODO (how the previous version comes back)
 - Logs: TODO (where errors and metric data are read)
+- Alert: TODO one channel the target already has (crash email, uptime ping), or `none`
+- Rollout: all at once (agent, optional: `canary <share> for <duration>, promote if <metric> <threshold>`)
 
 ## Testing
 
-- Unit: TODO · Smoke: TODO (what it proves) · Evals: TODO (agent; LLM mocked in unit tests)
+- Unit: TODO · E2E: one per feature through the real entry point (pty for prompts) · Integration: TODO (real storage; each external API faked at its boundary) · Smoke: TODO (what it proves) · Audit: AGENTS.md → Audit · Evals: TODO (agent; LLM mocked in unit tests)
 
 ## Build order
 
-1. Riskiest-assumption test (BUSINESS.md → Assumptions → Riskiest): TODO
+1. Riskiest-assumption test (only if code can test it; else `## Human checks`): TODO
 2. TODO (F1)
 3. Smoke test passes (agent: and evals meet thresholds) → `/verify`
 

@@ -6,19 +6,21 @@ description: Deploys the verified code to the one target in tech-overview — as
 # deploy
 
 Appends `## Round N` (≤ 15 lines) to `specs/deploy.md` (template `specs/templates/deploy.md`). Reads
-`AGENTS.md → ## Stack & commands` (Deploy, Prod smoke, Rollback, Logs) and `specs/tech-overview.md →
-## Run & deploy` only. Agent (PRODUCT.md header `type: agent`; missing → app) also reads `Evals`,
+`AGENTS.md → ## Stack & commands` (Deploy, Prod smoke, Rollback, Logs), `specs/tech-overview.md →
+## Run & deploy` and the `Migration` line of `## Data model` only. Agent (PRODUCT.md header `type: agent`; missing → app) also reads `Evals`,
 `tech-overview.md → ## LLM` and the last `## Round` of `specs/verify.md`.
 
 ## Preconditions
 
 In this order:
 1. verify ≠ `confirmed` → stop, suggest `/verify`. Agent: the last verify `## Round` lacks 8 in
-   `Passed checks` → same.
+   `Passed checks` and has no `(check 8)` line under `### Accepted by user` → same.
 2. Stage not **verified** / **deployed** / **operating** → stop, suggest `/verify`.
-3. Deploy = `none` → README deploy = `skipped`, stage **deployed**, log line. Output
-   `## Deploy · skipped (Deploy = none)`, AskUserQuestion: done, next `/operate` (Recommended) /
-   add a deploy target → `/tech-plan`. Stop. Prod smoke / Rollback / Logs are not asked here.
+3. Deploy = `none` → README deploy = `skipped`, stage **deployed**, log line; append to deploy.md
+   `## Round N · <date -u +%FT%TZ> · <sha> · skipped (Deploy = none)` (operate's "since"). Output
+   `## Deploy · skipped (Deploy = none)`, open Human checks (step 3); next `/operate` (a deploy target → `/tech-plan`).
+   README `Next operate: <today + 7 days>`. `specs/changes.md` records with `Shipped: —` →
+   `Shipped: <sha> (no deploy target)`. Stop. Prod smoke / Rollback / Logs are not asked here.
 4. Deploy / Prod smoke / Rollback / Logs (agent: also Evals) missing or `TODO` → **Deploy config**
    first.
 5. Stage **deployed** / **operating** → redeploy only if the working tree has no code change since
@@ -32,7 +34,8 @@ In this order:
 For the same deploy target only (new target or service → stop, suggest `/tech-plan`). Ask the user
 for the missing / wrong values (one AskUserQuestion, Recommended from tech-overview → Run & deploy),
 never invent them. Write them to `AGENTS.md → Stack & commands` and the same lines of
-`tech-overview.md → Run & deploy` (targeted edit; version bump only if its content changed), log line
+`tech-overview.md → Run & deploy` (targeted edit; version bump only if its content changed —
+architecture.md → `FACTORY.md` Diagram rule), log line
 `<date> | deploy config: <what> | AGENTS.md`. No stage reset, tasks stay as they are.
 
 ## Steps
@@ -45,7 +48,12 @@ never invent them. Write them to `AGENTS.md → Stack & commands` and the same l
    only; never print, log or write values). Missing → stop; AskUserQuestion: I set `<names>`, next
    `/deploy` (Recommended) / cancel.
 3. **Deploy gate.** AskUserQuestion: deploy `<sha>` to `<target>` with `<Deploy command>`
-   (Recommended) / cancel. Never deploy without this answer — also never inside `/auto`.
+   / cancel — no Recommended option. Never deploy without this answer — also never inside `/auto`.
+   README `Human checks: open` → the question names them (tech-overview `## Human checks`), not
+   blocking; the user says they are done → README `Human checks: done <date>`.
+   `Migration` ≠ `none` and the tech-overview version differs from the last DEPLOYED round → the
+   question names the migration and how rollback reverts it; no revert path → say so (data backup
+   is the user's call) before the answer.
 4. **Deploy.** Run the Deploy command once. Fails → record round `FAILED`, report the key error
    line, ask; never retry on your own.
 5. **Prod smoke.** Run it. Fails → AskUserQuestion: rollback (Recommended) / keep and investigate
@@ -54,7 +62,10 @@ never invent them. Write them to `AGENTS.md → Stack & commands` and the same l
    else the first 3 per `E<n>` — vs each threshold; below any → smoke fail. Tools dry-run / fakes or
    read-only cases only, never real external writes. How to target or sample unclear → ask. Rollback
    restores sha + prompt version(s) + model id of the last DEPLOYED round together; any not restored
-   → `ROLLBACK FAILED`.
+   → `ROLLBACK FAILED`. `Rollout: canary` → deploy to the canary share, Prod smoke + eval sample
+   there, wait the Rollout duration, read its metric; then AskUserQuestion with the metric vs.
+   its threshold: promote to all / roll back — no Recommended option.
+   Any type: a migration ran → Rollback also reverts it; not reverted → `ROLLBACK FAILED`.
 6. **Time.** `ts = date -u +%FT%TZ` at the end (after the last Prod smoke; operate reads logs after it).
 
 ## Record
@@ -65,6 +76,7 @@ Result: DEPLOYED | FAILED | ROLLED BACK | ROLLBACK FAILED | KEPT (investigating)
 - Target: <target / URL>
 - Deploy: ok | <error line>
 - Prod smoke: pass | fail — <key output line>
+- Changes: T<n>, … (tasks ticked since the last DEPLOYED round) · migration: none | <what>
 - Release: prompts <name vN, …> · model <id>   (agent only)
 - Eval sample: E1 3/3 ✅ · E2 1/3 ❌ (threshold N%) · …   (agent only)
 - Rollback: not used | used → smoke pass | fail
@@ -91,9 +103,11 @@ Output exactly:
 
 App omits the agent-only rows.
 
-- DEPLOYED → README stage **deployed**, deploy = `confirmed`, log `<date> | deployed <sha> → <target> | deploy.md`.
-  AskUserQuestion: done, next `/operate` once real users or runs have produced data (Recommended) /
-  roll back now (run Rollback, round → ROLLED BACK).
+- DEPLOYED → README stage **deployed**, deploy = `confirmed`, log `<date> | deployed <sha> → <target> | deploy.md`;
+  local tag `git tag deploy-<N> <sha>` (the rollback point and release name; pushed only if the user asks).
+  `specs/changes.md` records with `Shipped: —` → `Shipped: deploy-<N> · <sha>`.
+  README `Next operate: <today + 7 days>`. No question: next `/operate` once real users or runs
+  have produced data; the user may ask to roll back now (run Rollback, round → ROLLED BACK).
 - Other results → deploy = `draft`; log line. ROLLBACK FAILED (broken release live) → first
   AskUserQuestion: restore the last DEPLOYED sha by hand (Recommended) / take the target offline /
   keep it live. Then AskUserQuestion, cause (Recommended = best fit to the key error line):

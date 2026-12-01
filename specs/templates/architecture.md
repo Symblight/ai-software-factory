@@ -2,7 +2,7 @@
 
 _v1 · YYYY-MM-DD · from tech-overview v1_
 
-View of [tech-overview.md](tech-overview.md) — no facts of its own. Regenerate with `/architecture`.
+View of [tech-overview.md](tech-overview.md) — no facts of its own. Drawn by `/tech-plan`; redraw with `/architecture`.
 
 ## Context
 

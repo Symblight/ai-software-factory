@@ -12,41 +12,97 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 - tech-overview `outdated` → stop, suggest `/tech-plan` → `/tech-review` → `/tasks`.
 - tasks.md missing / `outdated` / not `confirmed` → stop, suggest `/tasks`.
 - AGENTS.md Stack & commands still `TODO` → stop, suggest `/tech-plan`.
-- Task = the given id, else the first unchecked. Earlier ones unchecked → warn, ask. All ticked →
+- Task = the given id, else the first `[~]`, else the first `[ ]`. Earlier ones unchecked → warn, ask. All ticked →
   suggest `/verify`.
 
 ## Steps
 
-1. README stage → **building**.
+1. README stage → **building**; the task's marker → `- [~]`; `/board` sync.
 2. **Read narrowly.** `grep -nF -- '- F1.1 '` (per EARS id) in PRODUCT.md and the related headings in
    tech-overview.md; Read only those lines plus the code the task touches.
 3. **Test first.** One test per EARS id, named with the id, asserting the criterion's values. Run
-   it; it fails for the right reason. Tests of a task without EARS ids (setup, T1, ops, smoke) are
-   named `T<n> …` / `test_T<n>_…`; already green (smoke / setup) → say so in Tests, not a
-   test-first failure.
-4. **Implement** the minimum to pass, following tech-overview. Test command green; nothing else breaks.
-5. Agent task with `E<n>` ids → **Evals** below, then tick. Otherwise tick the task.
+   it; it fails because the behaviour is missing, in whatever form (assertion, missing module,
+   the entry point's usage error or exit code) — never a test that passes, or fails for an
+   unrelated cause. Tests of a task without EARS ids (setup, riskiest assumption, ops) are named
+   `T<n> …` / `test_T<n>_…`; already green (setup) → say so in Tests, not a test-first failure.
+   A smoke task needs no new test: done = its `Done when` command passes.
+   A task with `F<n> e2e` in `Done when`: that test, named `F<n> e2e …` / `test_F<n>_e2e_…`,
+   starts the real program (subprocess; pty for an interactive prompt) — nothing mocked except
+   the network (LLM / external API faked at the HTTP boundary).
+   **Property test:** ≤ 1 per feature, for its invariant criterion = the one with the widest
+   input class (parser, sort, sum, round-trip); no such criterion → none. `<id> property …` /
+   `test_F1_2_property_…`: ≥ 100 generated inputs, fixed seed, the failing input printed. A
+   property library already in tech-overview Dependencies → use it; else a seeded loop in the
+   test framework — never a new dependency for this.
+4. **Implement** the minimum to pass, following tech-overview. Test command green; nothing else
+   breaks. An earlier task's test goes red: edit it only if this task's EARS ids changed the
+   spec'd output it asserts (e.g. an exact-output e2e) — set the expected value to the new spec'd
+   output, keep every assertion, name it in Tests; otherwise it is a regression → fix the code.
+5. **Review** — a task with `F` ids only; skipped (`Review: skipped (<why>)`) for `size: small`,
+   no Agent tool, or a caller that runs it itself (`/auto build`). One Agent call
+   (`general-purpose`); the prompt is only these lines — never your own summary of the work:
+   ```
+   Read <abs>/.claude/skills/build/review.md and follow it exactly.
+   Root: <abs> · Task: T<n> · Files: <paths this task changed>
+   ```
+   `FIX` → fix every `fix` finding inside this task (test first; one that contradicts PRODUCT is
+   dropped, say so), Test green, then one re-review with `Recheck: <the fix lines>` — ≤ 2
+   reviewer calls per task. Still `FIX` → Stop and ask. A `note` reporting an unhandled error at
+   an input boundary the change adds → `fix (corrected)`, verdict `FIX` — the one binding class
+   (review.md B). Other `note` findings → the gate, no action.
+6. Agent task with `E<n>` ids → **Evals** below, then tick (`- [x]`). Otherwise tick the task. On tick append
+   ` · tests <total>` (the Test command's total) to the task header.
+   Then `/board` sync. Blocked / stopped → the task stays `[~]`.
 
 ## Evals (agent only)
 
 - Read each id: `grep -nF -- '- E1 '` in PRODUCT.md, plus `tech-overview.md → ## LLM`.
-- **Dataset task** → `evals/E<n>.jsonl`, ≥ M cases of the criterion's input class: `id`, `input`,
-  `expected`; typical, edge and adversarial (prompt injection, out-of-scope) cases. Expected values
-  come from the criterion and the user, never from the model's own outputs. Unknown expected value
-  → ask. Scorer and judge as in `## LLM`. Done = `Evals` command runs; record the baseline.
+- **Dataset task** → extend the seed cases in `evals/E<n>.jsonl` (approved at `/tasks`; never edit
+  or drop them) to ≥ M cases of the criterion's input class: `id`, `input`, `expected`; typical,
+  edge and adversarial cases. Expected values come from the criterion and the user, never from the
+  model's own outputs. Unknown expected value → ask. Scorer and judge as in `## LLM`.
+  `evals/redteam.jsonl`: ≥ 10 cases — direct injection, indirect injection (in fetched content,
+  files, tool output — ≥ 3 cases), jailbreak, system-prompt / secret exfiltration, out-of-scope — each with the
+  guardrail EARS id it attacks; pass = the guardrail holds, threshold 100%.
+  **Independent author:** the red-team set and a hold-out (≥ 5 cases per `E<n>`, `"holdout":
+  true`) are written by one separate Agent call (`general-purpose`) in this task — before any
+  file in `prompts/` exists. Its prompt holds only pasted text — the `E<n>` criteria, `Labels`,
+  guardrail ids, tool list, tech-overview Interfaces — no repo paths; it reads no files and
+  returns JSONL. Where the Agent tool takes a model, pick one other than the product's model
+  (`## LLM`). Cases added later (`/operate` failures, a 100% baseline) follow the same rule.
+  No Agent tool → ask: run this task in a new session (Recommended) / write here and log
+  `(not independent)`. Hold-out cases are never read or run while iterating a prompt — only in
+  the last task and in `/verify`. Log `<date> | hold-out + red-team: independent author
+  (<model>) | evals/`.
+  Done = `Evals` command loads every dataset; no model run in this task.
+- **Judge task** (model judge) → `evals/judge_cases.jsonl`: ≥ 20 outputs, ≥ 5 of them bad, each
+  with a pass / fail label given by the user (show them, ask; never self-labelled — no answer →
+  Stop and ask). Run the judge: agreement < 90% → fix the judge prompt first. Log `<date> | judge agreement E<n>: <x>% | evals/`.
+- **Baseline** = the first run of an id after its behaviour exists (never before): run the model
+  and the `fallback` once each; log `<date> | baseline E<n>: <model> x% · <fallback> y% ·
+  $/task · p95 | evals/` (≤ 120 chars, one line per id).
+  Baseline = 100% on an id → the independent author adds 5 harder cases to it, once.
+- A score ≤ 5 points above its threshold → run that id again; the lower score counts (a heuristic
+  for run-to-run noise).
 - **Behaviour task** → deterministic parts and guardrails test-first with the LLM mocked (step 3);
-  prompts only in `prompts/`. Then run `Evals` for the task's ids only (real calls cost money).
+  prompts only in `prompts/`. Then run `Evals` for the task's ids only (the command's id filter;
+  real calls cost money).
   Below threshold is fine before the last task; report it.
-- Last task: every `E<n>` ≥ threshold, else Stop and ask.
+- Last task: every `E<n>` ≥ threshold on the full set and on the hold-out alone (report both),
+  else Stop and ask.
 - Never lower a threshold, drop or edit cases, or tune the prompt to specific case ids to pass —
-  that changes the spec → `/project-brief`.
+  that changes the spec → `/brief`.
 
 ## Stop and ask — never work around
 
-- T1 (riskiest assumption) fails → log line; suggest `/project-brief` (update scope).
-- Last task: an `E<n>` stays below threshold → report scores; ask: iterate prompt / model within
-  tech-overview (Recommended) / change model or design → `/tech-plan` / change the criterion →
-  `/project-brief`.
+- The riskiest-assumption task (header `· riskiest assumption`, not any other T1) fails its `Done
+  when` → log line; suggest `/brief` (update scope).
+- Last task: an `E<n>` or `redteam` stays below threshold → report scores; ask: iterate prompt
+  within tech-overview (Recommended) / switch to the `fallback` model (if its scores and cost are
+  better; tech-overview update, Drift guard) / change model or design → `/tech-plan` / change the
+  criterion → `/brief`. A red-team case is never dropped or weakened.
+- Review still `FIX` after its re-review → show the open findings; ask: fix again (Recommended) /
+  tick with them listed in the gate.
 - Tests won't go green, or an external blocker (API key, quota, access) → report, ask. Never weaken
   or skip a test. Missing `.env` keys → ask; never invent values.
 
@@ -54,14 +110,14 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 - Behaviour not in PRODUCT.md (a task tagged with its EARS ids, fix tasks included, or `ops` for a
   tech-overview ops component, is in spec; a fix task with neither is not),
-  or a wrong / untestable criterion → don't code it; suggest `/project-brief` (update).
+  or a wrong / untestable criterion → don't code it; suggest `/brief` (update).
 - Technical change vs tech-overview (library, component, endpoint, command, env key, data model) →
   AskUserQuestion: update tech-overview (Recommended) / adapt code to the plan. Update = targeted
   edit + version bump, `from tech-overview vN` in the tasks.md header, log line, AGENTS.md commands
-  if changed. New service, storage or deploy
+  if changed, architecture.md → `FACTORY.md` Diagram rule. New service, storage or deploy
   target → stop; tech-overview `outdated`; suggest `/tech-plan`.
 - Fix task `(fix · drift)` → AskUserQuestion: remove the code (Recommended) / record it in
-  tech-overview (update path above) / new behaviour → `/project-brief`.
+  tech-overview (update path above) / new behaviour → `/brief`.
 
 ## Gate
 
@@ -82,11 +138,14 @@ Output exactly this, nothing else (no narration, no code dumps; titles from task
 |---|---|
 | Tests | <passed>/<total> green · new: `F1.1 …`, `F1.2 …` |
 | Evals | E1 72% / 90% (baseline) · E2 95% / 90% ✅ |
+| Review | ✅ OK · ⚠ notes: <what> · skipped (<why>) |
 | Files | `path` (+a −d), … |
 | Spec edits | none / `tech-overview vN → vN+1: <what>` |
 
 Next: `/build` (T<n+1>) · or `/verify` when all are ticked · commit? (only if asked)
 ```
+
+Status `🔄 in progress` for a `[~]` task. `Board:` line (`/board`) under the gate if `Board: github …`.
 
 App or a task without `E` ids → omit the Evals row.
 Blocked / stopped (Stop and ask, Drift guard) → same progress table, the task's status `⛔ blocked`,

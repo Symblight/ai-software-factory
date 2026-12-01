@@ -49,7 +49,7 @@ Changelog for the gate: `git -C "$FACTORY_DIR" log --oneline -10 "$NEW" -- .`.
 
 | Files | Owner | Upgrade |
 |---|---|---|
-| `.claude/skills/**`, `FACTORY.md`, `CLAUDE.md`, `specs/templates/**` | factory | compare (step 3) |
+| `.claude/skills/**`, `.claude/hooks/**`, `.claude/settings.json`, `FACTORY.md`, `CLAUDE.md`, `specs/templates/**` | factory | compare (step 3) |
 | `AGENTS.md` | both | compare everything **except** `## Stack & commands`: its lines stay the project's; keys missing vs the new template are appended as `<key>: TODO`; `Evals` → `TODO` only if `specs/PRODUCT.md` header has `type: agent`, else (no `type:`, `type: app`, no PRODUCT.md) `none` |
 | `.gitignore` | both | append lines missing from the new version; never remove lines |
 | `specs/README.md` | project | migrate structure only (step 4) |
@@ -86,7 +86,7 @@ Apply only after every question has an answer.
 Keep the project's name, one-liner, statuses and decision log. From the new template only:
 - the stage line: new stage names, the project's current stage stays **bold** (renamed stages:
   `done` → `verified`, next `/deploy`; verify ≠ `confirmed` → **building**, next `/verify`;
-  `validated` → `idea`, next `/project-brief`; `shipped` → `deployed`);
+  `validated` → `idea`, next `/brief`; `shipped` → `deployed`);
 - `specs/ship.md` exists → `git mv specs/ship.md specs/deploy.md`, heading `# Ship` → `# Deploy`, `## Ship ·`
   → `## Deploy ·`, `SHIPPED` → `DEPLOYED`; README row `ship.md` → `deploy.md`, status kept;
 - artifact rows missing in the project → add with status `—`;
@@ -103,7 +103,7 @@ Then append to the decision log: `<date> | factory upgraded → <NEW short> | FA
    kept files, the next command. Plus, when they apply:
    - `Evals: TODO` appended → "`/tech-plan` must fill `Evals`".
    - PRODUCT.md header has no `type:` → "PRODUCT.md has no type — treated as `app`; if it is an
-     agent, `/project-brief` (update) sets `type: agent`".
+     agent, `/brief` (update) sets `type: agent`".
    AskUserQuestion: commit the upgrade (Recommended) / leave
    uncommitted. Commit only the project's paths:
    `git add -A . && git commit -qm "chore: upgrade factory → <NEW short>" -- .`

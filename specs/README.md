@@ -6,6 +6,10 @@
 
 **idea** → briefed → tech-planned → tech-approved → tasked → building → verified → deployed → operating
 
+- Metrics: review rounds 0 · verify rounds 0 · fix tasks 0 / 0
+- Next operate: —
+- Human checks: —
+
 ## Artifacts
 
 | Artifact | Answers | Status |

@@ -6,40 +6,147 @@ Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 
 | Phase | Commands | Ends at (gate) |
 |---|---|---|
-| 1. Plan (specs: what + how) | `factory-start`, `/project-brief`, `/tech-plan`, `/architecture`, `/tech-review`, `/tasks` | `tasks.md` confirmed; inner loop `/auto plan` |
-| 2. Build (code + proof) | `/build`, `/verify` | `/verify` PASS + user marks `verified`; inner loop `/auto build` |
+| 1. Plan (specs: what + how) | `factory-start`, `/brief`, `/tech-plan`, `/tech-review`, `/tasks` | `tasks.md` confirmed; inner loop `/auto plan` |
+| 2. Build (code + proof) | `/build`, `/verify` | `/verify` PASS, nothing left to fix → `verified`; inner loop `/auto build` |
 | 3. Run (release + feedback) | `/deploy`, `/operate` ↻ | each operate round feeds a track below |
 
-Cross-cutting, not a phase: `/auto`, `factory-upgrade`.
+Cross-cutting, not a phase: `/auto`, `factory-upgrade`, `/board` (tasks.md as a CLI kanban table;
+optional one-way GitHub Projects mirror after each stage that changes tasks.md or verify),
+`/architecture` (redraw / view the diagrams; `/tech-plan` draws them after every write).
+
+One pipeline, two profiles: `type: app` = SDLC; `type: agent` = ADLC = the same stages plus the
+agent-only lines. Shared by both: security (`## Security`, review check 12, verify check 9,
+`Audit`), migration, release tag + changes, alert, maintenance in `/operate`.
 
 Tracks — every track changes specs before code.
 
 | Track | Plan | Build | Run |
 |---|---|---|---|
-| New project | `factory-start` → `/project-brief` → `/tech-plan` → `/architecture` ⇄ `/tech-review` → `/tasks` | `/build` ⇄ `/verify` | `/deploy` → `/operate` |
-| Feature | `/project-brief` (update) → stack / components / data model affected? yes → `/tech-plan` → `/architecture` ⇄ `/tech-review`; EARS-only → skip → `/tasks` (update) | same | same |
-| Bug | `/tasks fix "<bug>"` — EARS id covers it (code wrong) → fix task `(fix · bug · <EARS ids>)`, regression test named with that id; no EARS id (spec gap) → `/project-brief` (update) first, then `/tasks fix` | `/build T<n>` ⇄ `/verify` | `/deploy` → `/operate` |
+| New project | `factory-start` → `/brief` → `/tech-plan` ⇄ `/tech-review` → `/tasks` | `/build` ⇄ `/verify` | `/deploy` → `/operate` |
+| Feature | `/brief` (update) → stack / components / data model affected? yes → `/tech-plan` ⇄ `/tech-review`; EARS-only → skip → `/tasks` (update) | same | same |
+| Small (`size: small`: app, ≤ 3 features, no network, no other people's data) | `/brief` → `/tech-plan` (≤ 60 lines, stack gate only) → `/tasks` (≤ 8) — no `/tech-review`, no diagrams | `/build` ⇄ `/verify` (max 2 rounds) | same |
+| Bug | `/tasks fix "<bug>"` — EARS id covers it (code wrong) → fix task `(fix · bug · <EARS ids>)`, regression test named with that id; no EARS id (spec gap) → `/brief` (update) first, then `/tasks fix` | `/build T<n>` ⇄ `/verify` | `/deploy` → `/operate` |
 
 Bugs also arrive as fix tasks from `/verify` FAIL, `/deploy`, `/operate` — they skip Plan.
+Code drifted from the spec, no verify round wanted → `/tasks gap` appends `(fix · gap · <ids>)`
+tasks for EARS ids without a task or a test; it never changes an existing task.
+A `scope change` after the MVP is built (stage ≥ `verified`) → one record `C<n>` in
+`specs/changes.md` (≤ 6 lines: why, ADDED / CHANGED / REMOVED ids, tasks, release): `/brief` opens it (a
+later spec gap adds its ids), `/tasks` adds the tasks, `/deploy` closes it. History only — PRODUCT.md is the spec.
 
 ## Stages
 
-| Stage after | Command | Reads | Writes (line budget) | Gate (human) |
-|---|---|---|---|---|
-| `idea` | `factory-start` (global) | idea source | project folder, `specs/sources/`, `IDEA.md` (≤ 30) | name; then runs `project-brief` with its gate |
-| `briefed` | `/project-brief` | `IDEA.md` | `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90; type `app` \| `agent` — agent adds guardrails + `E<n>` evals) | confirm `PRODUCT.md` (type, features, evals) |
-| `tech-planned` | `/tech-plan` | `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log | `tech-overview.md` (≤ 110; agent ≤ 130 with `## LLM`), `AGENTS.md → Stack & commands` (agent: `Evals`) | user approves stack + architecture (before writing) → `/tech-review` |
-| (`tech-planned`) | `/architecture` | `tech-overview.md`; `PRODUCT.md` header, features, `## Agent behavior` | `architecture.md` (≤ 100; agent ≤ 130) — Mermaid view of tech-overview, no own facts; gaps → `/tech-plan` | confirm diagrams → `/tech-review`; gaps / plan change → `/tech-plan`, then `/architecture` |
-| `tech-approved` | `/tech-review` | subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `architecture.md`, `AGENTS.md` | `tech-review.md` + `## Round N` (report ≤ 25 lines) | PASS → `/tasks` (minors to fix → `/tech-plan` revision first, no new round); else `/tech-plan` (max 3 rounds, then user decides); issue tagged `→ PRODUCT` (spec gap) → also `/project-brief` |
-| `tasked` | `/tasks` (`/tasks fix "<bug>"`) | EARS ids (agent: + `E<n>`) of `PRODUCT.md`, `tech-overview.md → Build order, Components`, `BUSINESS.md → Assumptions` (riskiest) | `tasks.md` (≤ 3 lines per task) | confirm `tasks.md` (coverage N/N; agent: evals N/N); fix mode: confirm fix task → `/build T<n>`; spec gap → `/project-brief` first |
-| `building` | `/build` (`/build T<n>`) | one task + the spec lines it references | code + tests, ticked task | review each task; drift → specs first |
-| `verified` | `/verify` | subagent: `PRODUCT.md`, `tech-overview.md`, `tasks.md`, `AGENTS.md`, code | `verify.md` + `## Round N` (report ≤ 25 lines; agent: + evals at threshold, prompt injection); FAIL → fix tasks | PASS → fixes chosen → `/build`, `/verify`; none → user marks `verified` → `/deploy` (not yet → `/verify` later); FAIL → `/build`; blocker no EARS id covers → `/project-brief` (spec gap); FAIL in round ≥ 3 (a `spec gap` Reset keeps the count) → user decides |
-| `deployed` | `/deploy` | `AGENTS.md → Stack & commands` (Deploy, Prod smoke, Rollback, Logs; agent: + Evals); `tech-overview.md → Run & deploy` (agent: + `## LLM`, last verify round) | deploy, `deploy.md` + `## Round N` (≤ 15 lines) | Deploy `none` → deploy `skipped`, next `/operate`; missing keys → asked (Deploy config); deploy approved before it runs; agent: check 8 passed, prod smoke + eval sample (no real external writes), release = sha + prompts + model; smoke fail → rollback / keep (agent: restores all three); rollback fail → restore / offline / keep; not DEPLOYED → cause: config (`/deploy`) / code (fix task → `/build`) / environment; DEPLOYED → `/operate` |
-| `operating` | `/operate` | `AGENTS.md → Logs`; `BUSINESS.md → MVP success metrics`; `specs/sources/feedback/`; `PRODUCT.md` EARS ids; last deploy / operate round timestamps (agent: + Evals, `## LLM`, last release + eval scores) | `operate.md` + `## Round N` (≤ 25 lines; agent: + quality, cost/task, latency, eval drift); fix tasks; Logs set → `AGENTS.md → Logs`, `tech-overview.md → Run & deploy` | user picks actions: fix → `/build`; new behaviour → `/project-brief`; metric miss → keep / iterate / rethink scope (`/project-brief`); agent: model changed → re-run Evals (full / sample asked), drop → fix task; eval gap → cases (expected from user) or `/project-brief`; cost over → keep / `/tech-plan` / `/project-brief` |
+### `idea` — `factory-start` (global)
 
-Every stage updates `specs/README.md` and suggests the next command. Line budgets are caps, not
-targets; over budget → cut prose, not facts. Round budgets cover the report only, not the
-`### Fixes applied` / `### Minor decisions` lines added under it.
+- Reads: idea source
+- Writes (line budget): project folder, `specs/sources/`, `IDEA.md` (≤ 30)
+- Gate (human): name; then runs `brief` with its gate
+
+### `briefed` — `/brief`
+
+- Reads: `IDEA.md`
+- Writes (line budget): `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90; type `app` | `agent`, size `small`
+  | `standard` — agent adds guardrails + `E<n>` evals with label definitions, spend + latency
+  limits; access criteria if reachable over a network; `Screens` for a UI); spec check before
+  the gate: testable, no contradiction / duplicate, error criterion per feature and input, stable ids
+- Gate (human): `(assumed)` values in one list question (accept all / change by number); confirm
+  `PRODUCT.md` (type, features, evals); riskiest test without code → run now or later, answer logged
+
+### `tech-planned` — `/tech-plan`
+
+- Reads: `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log
+- Writes (line budget): `tech-overview.md` (≤ 115; agent ≤ 135 with `## LLM`; `size: small` ≤ 60, fewer
+  sections, no diagrams, no `/tech-review`; `## Security`, `Migration`), `architecture.md` (≤ 100; agent ≤ 150 —
+  Mermaid view, no own facts, redrawn on every write), `AGENTS.md → Stack & commands` (`Audit`;
+  agent: `Evals` — eval runner, ready-made or own script, is an ADR and meets the same contract)
+- Gate (human): user approves stack + architecture (before writing; `size: small`: stack only; one
+  option if the specs fix the stack); open questions + diagram gaps asked only if any →
+  `/tech-review` (`size: small` → `/tasks`)
+
+### `tech-approved` — `/tech-review`
+
+- Reads: subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `architecture.md`, `AGENTS.md`
+- Writes (line budget): `tech-review.md` + `## Round N` (report ≤ 25 lines)
+- Gate (human): PASS (confirms `architecture.md` too) → `/tasks` (minors to fix → `/tech-plan`
+  revision first, no new round); else `/tech-plan` (max 2 rounds — round 2 only rechecks round 1;
+  then the user decides); every issue cites a section + evidence, ≤ 3 minors; issue tagged `→
+  PRODUCT` (spec gap) → also `/brief`
+
+### `tasked` — `/tasks` (`/tasks fix "<bug>"`, `/tasks gap`)
+
+- Reads: EARS ids (agent: + `E<n>`) of `PRODUCT.md`, `tech-overview.md → Build order, Components`,
+  `BUSINESS.md → Assumptions` (riskiest)
+- Writes (line budget): `tasks.md` (≤ 3 lines per task); agent: 5 seed cases per `E<n>` in `evals/`
+- Gate (human): app with coverage N/N → `confirmed`, no question; agent: confirm evals N/N + seed
+  cases (expected values from the user); fix mode: confirm fix task → `/build T<n>`; spec gap →
+  `/brief` first; gap mode: tasks appended, no question → `/build`
+
+### `building` — `/build` (`/build T<n>`)
+
+- Reads: one task + the spec lines it references
+- Writes (line budget): code + tests, ticked task; one e2e test per feature (`F<n> e2e …`) through
+  the real entry point; ≤ 1 property test per feature (`<id> property …`, its widest-input
+  criterion), no new dependency; a fresh subagent reviews a task with `F` ids before it is accepted
+  (`/build`: before the tick; `/auto build`: before the commit — `.claude/skills/build/review.md`:
+  spec compliance, then code quality; report ≤ 8 lines; `fix` findings fixed in the task, an
+  unhandled error at a new input boundary always `fix`; ≤ 2 reviewer calls per task; `size: small` → no review);
+  agent: datasets grown from seeds, hold-out + `evals/redteam.jsonl` by an independent agent,
+  judge agreement on ≥ 20 user-labelled cases, baseline (model vs fallback)
+- Gate (human): no question; `· tests <n>` on the ticked task; drift → specs first; review still
+  `FIX` after its one re-review → asked
+
+### `verified` — `/verify`
+
+- Reads: subagent: `PRODUCT.md`, `tech-overview.md`, `tasks.md`, `AGENTS.md`, code
+- Writes (line budget): `verify.md` + `## Round N` (report ≤ 25 lines; check 7 hostile-input sweep
+  in round 1 only, listed classes only (off-list → minor at most), its probes listed on a `Probes:` line; later rounds
+  recheck, a ✅ probe is final unless its boundary's code changed — a new finding keeps its severity as `(late)`: blocker /
+  major → the user decides, minor → like any minor; test count never drops; check 9 security: audit, secrets, access,
+  lockfile, token scope; a missing property test → minor; agent: + evals at threshold, red team 100%, cost, latency p95); FAIL → fix tasks
+- Gate (human): PASS → fixes chosen → `/build`, `/verify`; none → `verified`, no question (`## Human
+  checks` never block: README `Human checks: open`, named again at the `/deploy` gate) → `/deploy`;
+  FAIL → `/build`; check-7 inputs no criterion covers → no fix task, `/brief` (spec gap; covered
+  inputs of the same issue → one fix task); FAIL in round ≥ 3 (`size: small`: 2) (a `spec gap` Reset
+  keeps the count) → user decides (accept → `### Accepted by user`, which `/deploy` honours; never
+  a committed secret or a successful injection)
+
+### `deployed` — `/deploy`
+
+- Reads: `AGENTS.md → Stack & commands` (Deploy, Prod smoke, Rollback, Logs; agent: + Evals);
+  `tech-overview.md → Run & deploy`, `Migration` (agent: + `## LLM`, last verify round)
+- Writes (line budget): deploy, `deploy.md` + `## Round N` (≤ 15 lines; changes since the last
+  release), local tag `deploy-<N>`; open `changes.md` records → `Shipped:`
+- Gate (human): Deploy `none` → deploy `skipped` (round written), next `/operate`; missing keys →
+  asked (Deploy config); deploy approved before it runs, no Recommended option (migration + its
+  revert named); agent: check 8 passed or accepted, optional canary (share, duration, metric +
+  threshold) → promote asked, prod smoke + eval sample (no real external writes), release = sha +
+  prompts + model; smoke fail → rollback / keep (agent: restores all three); rollback fail → restore
+  / offline / keep; not DEPLOYED → cause: config (`/deploy`) / code (fix task → `/build`) /
+  environment; DEPLOYED → `/operate`, README `Next operate: <date>`
+
+### `operating` — `/operate`
+
+- Reads: `AGENTS.md → Logs`; `BUSINESS.md → MVP success metrics`; `specs/sources/feedback/`;
+  `PRODUCT.md` EARS ids; last deploy / operate round timestamps (agent: + Evals, `## LLM`, last
+  release + eval scores)
+- Writes (line budget): `operate.md` + `## Round N` (≤ 25 lines; audit CVEs; agent: + quality,
+  cost/task, latency vs limit, eval sample every round, model retirement); fix tasks; Logs set →
+  `AGENTS.md → Logs`, `tech-overview.md → Run & deploy`
+- Gate (human): user picks actions: core feature down → rollback first; fix → `/build`; CVE → fix
+  task; deferred actions → log line; new behaviour → `/brief`; metric miss → keep / iterate /
+  rethink scope (`/brief`); agent: model changed → re-run Evals (full / sample asked), drop → fix
+  task; eval gap → cases (expected from user) or `/brief`; cost over → keep / `/tech-plan` /
+  `/brief`
+
+Every stage updates `specs/README.md` and suggests the next command. **Diagram rule:** a tech-overview version
+bump outside `/tech-plan` (brief update, build drift guard, deploy config, operate Logs) → `architecture.md` =
+`outdated` only if it changes Components, Interfaces, Data model or External APIs (`/architecture` or the next
+`/tech-plan` / `/tech-review` redraws it), else only its `from tech-overview vN` header is updated; `skipped`
+stays `skipped`. Line budgets are caps, not targets; over budget → cut prose, not facts. Questions and gates:
+`AGENTS.md` rule 7; line length: rule 5. A `spec gap` `## Reset` keeps a round count; `scope change` and
+`new cycle` restart it. Round budgets cover the report only, not the `###` sections added under it; the subagent
+brief (`.claude/skills/<stage>/brief.md`) states the limits, a report still over is recorded whole (`· over
+budget`), never cut.
 
 Factory upgrade: inside a project, `/factory-upgrade` (global) brings skills, templates, `FACTORY.md`,
 `CLAUDE.md` and `AGENTS.md` rules to the last commit on the factory's git `origin` and appends new
@@ -50,18 +157,22 @@ Project specs and code are never touched; `## Stack & commands` only gains missi
 
 Optional; the user starts it per run — never a stored flag. Runs the inner loop without a gate per
 step and stops at the first point that needs a person:
-- `plan`: `/tech-review` → not PASS → `/tech-plan` (revision) → `/architecture` (if it exists, no gate) →
-  `/tech-review` … Stops on PASS, round 3,
+- `plan`: `/tech-review` → not PASS → `/tech-plan` (revision, redraws the diagrams) →
+  `/tech-review` … Stops on PASS, round 2, a new diagram gap,
   any Gate (stack, components, storage, deploy, external API), any issue not fixed or tagged `→ PRODUCT`.
-- `build`: `/build` per unticked task, each in a fresh subagent → `/verify` → FAIL → fix tasks → … Stops
-  on PASS, round 3, any Stop-and-ask or drift-guard question, ≤ 20 build runs per `/auto`.
+- `build`: on a local branch `auto/<date>`; `/build` per unticked task, each in a fresh subagent;
+  after each `DONE` the main thread runs `Test` and the task review itself (`FIX` → one more
+  build run, one re-review, else stop) and commits the task → `/verify` (round
+  committed) → FAIL → fix tasks → … A rerun reuses its `auto/…` branch. Minors of a FAIL round are
+  deferred to the next stop gate. Stops on PASS, the round limit, a spec gap, a `(late)`
+  blocker / major, any Stop-and-ask or drift-guard question, ≤ 20 build runs per `/auto`.
 - Never (ends the run): stack & architecture approval, a Gate in `/tech-plan`, not fixing an issue, `## Reset`,
-  `/tasks`, `/deploy`, `/operate`, `/project-brief`, commits. One decision-log line per run.
+  `/tasks`, `/deploy`, `/operate`, `/brief`, push, merge, commits outside the `auto/…` branch. One decision-log line per run.
 
 ## Artifact statuses (`specs/README.md`)
 
-`—` not started · `draft` written, not confirmed · `confirmed` approved by the user · `skipped` skipped by the user · `outdated` needs rerun after a scope change
+`—` not started · `draft` written, not confirmed · `confirmed` approved by the user, or written with no open decision (rule 7) · `skipped` skipped by the user · `outdated` needs rerun after a scope change
 
 ## What to fill in by hand
 
-Only `specs/IDEA.md`, if you do not use `factory-start`. Then run `/project-brief`.
+Only `specs/IDEA.md`, if you do not use `factory-start`. Then run `/brief`.

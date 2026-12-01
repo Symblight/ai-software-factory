@@ -24,7 +24,8 @@ TODO:
 
 ## Constraints
 
-- Budget: TODO · Timeline: TODO · ToS / legal: TODO · Data: TODO
+- Budget: TODO · Timeline: TODO · Platform: TODO · ToS / legal: TODO · Data: TODO
+- Agent only: LLM spend limit: TODO · Latency p95 per task: TODO · Inputs may go to a model provider: TODO yes | no
 
 ## Assumptions
 

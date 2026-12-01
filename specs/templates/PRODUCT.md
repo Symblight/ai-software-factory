@@ -1,6 +1,6 @@
 # Product — what
 
-_v1 · YYYY-MM-DD · type: app | agent_
+_v1 · YYYY-MM-DD · type: app | agent · size: small | standard_
 
 > One-liner: TODO
 
@@ -22,10 +22,13 @@ As a <user>, I want <action>, so that <value>.
 ### Evals
 
 - E1 ≥ <N>% of <M> cases <input class> → <expected outcome> · judge: rule | LLM
+- Labels: TODO <label> = <one-line definition> (every label or outcome an eval scores)
 
 ## Main scenario
 
 1. TODO:
+
+- Screens (UI only, else omit): TODO screen — actions · empty / loading / error state
 
 ## Out of scope
 
