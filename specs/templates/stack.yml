@@ -1,0 +1,12 @@
+# Stack choices — the input of /tech-plan. Copy to specs/stack.yml, or let /tech-plan create it.
+# TODO = /tech-plan asks you · auto = /tech-plan takes its Recommended option, no question
+# any other value = decided, no question. The plan itself is specs/tech-overview.md.
+interface: TODO       # cli | web | api | bot | service | library
+language: TODO        # ts | js-jsdoc | python | go | rust | <other>
+storage: TODO         # none | files | sqlite | postgres | <other>
+data_access: TODO     # none | raw-sql | query-builder | orm
+architecture: TODO    # single-module | layered | hexagonal
+distribution: TODO    # none (local run) | registry (npm, PyPI, crates.io) | binary | server
+configs: TODO         # config stubs /build creates — list of: lint, format, editorconfig; or none
+containers: none      # only on request: none | dockerfile | compose (app + storage, local run)
+notes: ""             # packages you want or forbid, other wishes

@@ -6,7 +6,7 @@ Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 
 | Phase | Commands | Ends at (gate) |
 |---|---|---|
-| 1. Plan (specs: what + how) | `factory-start`, `/brief`, `/tech-plan`, `/tech-review`, `/backlog` | `tasks.md` confirmed; inner loop `/auto plan` |
+| 1. Plan (specs: what + how) | `factory-start`, `/discovery` (optional), `/brief`, `/tech-plan`, `/tech-review`, `/backlog` | `tasks.md` confirmed; inner loop `/auto plan` |
 | 2. Build (code + proof) | `/build`, `/verify` | `/verify` PASS, nothing left to fix → `verified`; inner loop `/auto build` |
 | 3. Run (release + feedback) | `/deploy`, `/operate` ↻ | each operate round feeds a track below |
 
@@ -46,9 +46,16 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 - `factory-start init [<name> | .]`: template only — no idea, no `brief`. Idea files go to
   `specs/sources/`, then `/brief`
 
+### `idea` — `/discovery` (optional)
+
+- Reads: `IDEA.md`, idea files in `specs/sources/`
+- Writes (line budget): `specs/sources/discovery.md` (≤ 60), `IDEA.md` (≤ 30); stage stays `idea`
+- Business interview, ≤ 10 topics, only the open ones; no technical decision. No gate → `/brief`
+
 ### `briefed` — `/brief`
 
-- Reads: `IDEA.md`; empty → fills it first from the idea files in `specs/sources/`
+- Reads: `IDEA.md`; empty → fills it first from the idea files in `specs/sources/`;
+  `specs/sources/discovery.md` if present
 - Writes (line budget): `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90; type `app` | `agent`, size `small`
   | `standard` — agent adds guardrails + `E<n>` evals with label definitions, spend + latency
   limits; access criteria if reachable over a network; `Screens` for a UI); spec check before
@@ -58,13 +65,15 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 
 ### `tech-planned` — `/tech-plan`
 
-- Reads: `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log
-- Writes (line budget): `tech-overview.md` (≤ 115; agent ≤ 135 with `## LLM`; `size: small` ≤ 60, fewer
+- Reads: `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log;
+  `stack.yml` — the user's stack choices (`TODO` key → asked, `auto` → Recommended; missing → created)
+- Writes (line budget): `stack.yml` (answers), `tech-overview.md` (≤ 115; agent ≤ 135 with `## LLM`; `size: small` ≤ 60, fewer
   sections, no diagrams, no `/tech-review`; `## Security`, `Migration`), `architecture.md` (≤ 100; agent ≤ 150 —
   Mermaid view, no own facts, redrawn on every write), `AGENTS.md → Stack & commands` (`Audit`;
   agent: `Evals` — eval runner, ready-made or own script, is an ADR and meets the same contract)
-- Gate (human): user approves stack + architecture (before writing; `size: small`: stack only; one
-  option if the specs fix the stack); open questions + diagram gaps asked only if any →
+- Gate (human): stack interview (language, storage, data access, layout, distribution, configs;
+  containers only on request), then the user approves stack + architecture (before writing;
+  `size: small`: language + storage, stack only); open questions + diagram gaps asked only if any →
   `/tech-review` (`size: small` → `/backlog`)
 
 ### `tech-approved` — `/tech-review`

@@ -8,7 +8,7 @@ TODO: ≤ 3 lines — what, on what, where it runs.
 
 ## Context
 
-- Product type: app | agent (PRODUCT.md) · Runtime: TODO · Storage: TODO · Interface: TODO (CLI / bot / web / service) · Scale: TODO
+- Product type: app | agent (PRODUCT.md) · Runtime: TODO · Storage: TODO · Interface: TODO (CLI / bot / web / service) · Layout: TODO (stack.yml) · Scale: TODO
 - Constraints: BUSINESS.md → Constraints
 
 ## Dependencies
@@ -62,6 +62,7 @@ Flow: `TODO source → component → storage → output`
 - Commands: AGENTS.md → Stack & commands
 - Secrets (`.env` keys, never committed): TODO
 - Deploy target: TODO (one, or `none` for a local tool)
+- Scaffold: TODO files from `specs/stack.yml` configs / containers (lint config, Dockerfile, `compose.yaml`), or `none`
 - Prod smoke: TODO (what it proves on the deployed target)
 - Rollback: TODO (how the previous version comes back)
 - Logs: TODO (where errors and metric data are read)

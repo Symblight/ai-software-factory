@@ -173,6 +173,7 @@ Do not run `tech-plan` yourself.
 5. Report: project path (absolute); existing folder → files added, merged and kept; next:
    - put the idea file(s) (`.md` `.txt` `.pdf` `.docx`) into `<project>/specs/sources/`, or fill
      `specs/IDEA.md` by hand;
-   - run `claude` in `<project>` (restart it if that is the current folder), then `/brief`.
+   - run `claude` in `<project>` (restart it if that is the current folder), then `/brief`;
+   - no idea file, or a raw idea → `/discovery` first (optional business interview).
 
 Do not run `brief` yourself.

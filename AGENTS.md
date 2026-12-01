@@ -5,9 +5,9 @@ Everything about the project lives in `specs/`. Do not rely on chat history.
 
 ## Pipeline
 
-`factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` → `build` ⇄ `verify` → `deploy` →
+`factory-start` → (`discovery`) → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` → `build` ⇄ `verify` → `deploy` →
 `operate` ↻. `tech-plan` also draws `architecture.md`. `size: small` skips `tech-review` and the diagrams. Inner loops (⇄) can run in `/auto`.
-Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/`.
+`discovery` is optional. Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/`.
 
 ## Rules
 
@@ -15,7 +15,7 @@ Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/
    `.claude/hooks/test-on-stop.sh` runs `Test` when code changed and blocks a stop on red tests.
 2. **specs/ is the memory.** An agent must understand the project by reading only `specs/`.
 3. **One fact, one place.** BUSINESS = why, PRODUCT = what, tech-overview = how (architecture.md = its
-   diagrams, no own facts), AGENTS.md = commands.
+   diagrams, no own facts), AGENTS.md = commands. `specs/stack.yml` = input of `/tech-plan` only.
    Reference (`PRODUCT.md → F2`), never copy.
 4. **Never invent requirements.** Missing input → `TODO:` / `NEEDS CLARIFICATION`; unverified facts →
    `UNVERIFIED`; facts from the web carry a URL.

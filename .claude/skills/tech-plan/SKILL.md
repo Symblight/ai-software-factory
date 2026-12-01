@@ -1,14 +1,14 @@
 ---
 name: tech-plan
-description: Writes specs/tech-overview.md — the minimal tech plan (stack, components, APIs, data model, security, build order, key decisions) for a confirmed PRODUCT.md, from current docs — draws it as Mermaid diagrams in specs/architecture.md and fills Stack & commands in AGENTS.md. Use after brief, or to fix tech-review issues.
+description: Writes specs/tech-overview.md — the minimal tech plan (asks the stack choices — language, storage, data access, architecture — into specs/stack.yml; stack, components, APIs, data model, security, build order, key decisions) for a confirmed PRODUCT.md, from current docs — draws it as Mermaid diagrams in specs/architecture.md and fills Stack & commands in AGENTS.md. Use after brief, or to fix tech-review issues.
 ---
 
 # tech-plan
 
 Reads `specs/PRODUCT.md` in full; from `specs/BUSINESS.md` only `## MVP success metrics`, `## Goal / monetization`,
 `## Constraints`, `## Assumptions`; from `specs/tech-review.md` only the last `## Round`; the README
-decision log in modes 1 and 3. Writes `specs/tech-overview.md` (template `specs/templates/tech-overview.md`,
-≤ 115 lines; agent ≤ 135), `specs/architecture.md` (**Diagrams**) and `AGENTS.md → ## Stack & commands`.
+decision log in modes 1 and 3; `specs/stack.yml` (**Stack interview**). Writes `specs/tech-overview.md` (template `specs/templates/tech-overview.md`,
+≤ 115 lines; agent ≤ 135), `specs/stack.yml`, `specs/architecture.md` (**Diagrams**) and `AGENTS.md → ## Stack & commands`.
 
 ## Preconditions
 
@@ -50,6 +50,7 @@ From the PRODUCT.md header `size: small | standard` (missing → `standard`). **
   `## External APIs`, `## Human checks`, `## Deviations`, `## Open questions`. Dropped:
   `## Summary`, `## Testing`, `## LLM`. A reader that finds no section treats it as `none`.
 - **Gate** = the Stack question only; no **Diagrams** (architecture.md = `skipped`).
+- **Stack interview** asks only `language` and `storage`; the other `TODO` keys = `auto`.
 - **Finish** differs: tech-overview = `confirmed`, tech-review = `skipped`, stage
   **tech-approved**; summary line without the diagram counts; approval line `<date> | stack
   approved by user (vN) | tech-overview.md`; extra log line `<date> | size small: tech-review +
@@ -58,12 +59,16 @@ From the PRODUCT.md header `size: small | standard` (missing → `standard`). **
 ## Rules
 
 1. Constraints first: fill `## Context` before choosing tools.
-2. Default stack: TypeScript/Node or Python (Python for AI / data). Rust / Go only if asked.
+2. The stack is the user's: `specs/stack.yml` decides (**Stack interview**). The Recommended
+   option, and the value of an `auto` key, is the boring default: TypeScript/Node or Python (Python
+   for AI / data), storage and layout per rule 3.
 3. Boring MVP: one service, SQLite or files, one deploy target, one-command local run. At most one
-   novel technology; every deviation → `## Deviations` with a reason.
-   Containers: one Dockerfile only if the deploy target needs an image or (agent) a tool runs
-   untrusted code / shell and needs a sandbox — reason in `## Deviations`. Never Compose for prod,
-   Kubernetes or Helm. Local run stays one command without Docker when possible.
+   novel technology; every deviation → `## Deviations` with a reason; a value the user set in
+   stack.yml → reason `user choice (stack.yml)`.
+   Containers: none unless stack.yml `containers` asks for them (`dockerfile`: one Dockerfile;
+   `compose`: + one `compose.yaml` — app + storage, local run only), or the deploy target needs an
+   image, or (agent) a tool runs untrusted code / shell and needs a sandbox — reason in
+   `## Deviations`. Never Compose for prod, Kubernetes or Helm. Local run stays one command.
 4. Versions, endpoints, limits, prices from docs (Context7 MCP, else official docs / npm / PyPI),
    each with a URL; unverified → `UNVERIFIED`. Standard-library modules need no lookup. Runtime
    version floor = the oldest version the plan needs: set by a dependency → its docs URL; by the
@@ -112,12 +117,38 @@ Agent only:
     not in the docs → `UNVERIFIED`, covered by the wrapper. Cases a runner generates only add to
     the independent author's sets, never replace them.
 
+## Stack interview
+
+`specs/stack.yml` = the user's stack choices; missing → copy `specs/templates/stack.yml`. Later
+stages never read it — the plan in tech-overview is what holds.
+
+1. Fill every `TODO` key the specs fix (IDEA `## Stack`, PRODUCT, BUSINESS `## Constraints`) —
+   `interface` nearly always. Never change a value the user set.
+2. Ask each key still `TODO`, in file order (AskUserQuestion, ≤ 4 questions per call, ≤ 4 options
+   + Other): the options that fit the `interface` and the earlier answers, Recommended first
+   (rules 2–3), a one-line trade-off each — e.g. CLI `language`: TypeScript / Python / Go / Rust,
+   Other → JavaScript + JSDoc …. Skip a key an answer settles: `storage: none` → `data_access:
+   none`; `interface: library` → `distribution: registry | none`.
+   `containers` is never asked: it stays `none` unless the user set it or asks for containers.
+3. Write the answers to stack.yml; unanswered → `auto`. `auto` → the Recommended option, named at
+   the **Gate**.
+4. Into the plan: `language` / `storage` → `## Context`; `data_access` → `## Dependencies` + an
+   ADR; `architecture` → `## Context` Layout, and Components follow it (`layered`: interface →
+   core → storage; `hexagonal`: core + ports + one adapter per external system; `single-module`:
+   no layer split); `distribution` → `## Run & deploy`. `configs` / `containers` not `none` →
+   `## Run & deploy → Scaffold` names each file, a `Scaffold` component serves `ops`, and it is
+   Build order step 1 (after a riskiest-assumption step). Never CI workflows (AGENTS.md rule 1).
+
+Modes 1–3: a stack.yml key changed since the plan's version (the user edited it, or asks e.g.
+for containers → set the key) → apply steps 3–4 for that key; **Gate**.
+
 ## Create
 
-1. Ask (AskUserQuestion, ≤ 3) only what `specs/` can't decide (language, deploy target, paid API budget;
-   agent: model provider, LLM spend limit if BUSINESS lacks it).
+1. **Stack interview.** Then ask (AskUserQuestion, ≤ 3) only what `specs/` still can't decide
+   (deploy target, paid API budget; agent: model provider, LLM spend limit if BUSINESS lacks it).
 2. Look up current docs for each dependency and external API (agent: the model and eval runner too).
-3. **Gate** — the user approves stack and architecture before any file is written.
+3. **Gate** — the user approves stack and architecture before any file is written (stack.yml,
+   the user's own answers, is the one exception).
 4. Write tech-overview.md `_v1 · <date>_`. `## Build order`: ≤ 10 milestones tagged with feature ids,
    no checkboxes — riskiest-assumption test first if code can test it (Riskiest `none`, or a test
    without code → no such step), smoke test → `/verify` last. Checks only a person
@@ -135,11 +166,12 @@ Agent only:
 ## Gate (stack & architecture)
 
 One AskUserQuestion, 2 questions, before writing (never skip, never approve for the user):
-1. **Stack** — 2–3 options (runtime + key packages + storage + deploy; agent: + model + eval
-   runner), Recommended first, each with a one-line why and cost (agent: est. LLM cost per
-   task); `preview` = the stack line + ADR lines. IDEA / PRODUCT / BUSINESS already fix the stack
-   → that one option: approve / change — never invented alternatives, no Recommended tag (a
-   hard gate, AGENTS.md rule 7 — intended).
+1. **Stack** — the one stack built from stack.yml (runtime + key packages + storage + data
+   access + layout + deploy + configs / containers; agent: + model + eval runner) with a one-line
+   why and cost (agent: est. LLM cost per task): approve / change — never invented alternatives,
+   no Recommended tag (a hard gate, AGENTS.md rule 7 — intended); `preview` = the stack line + ADR
+   lines. A key package with a real alternative (CLI parser, ORM, test runner) → name both in its
+   ADR line. Change → update stack.yml too.
 2. **Architecture** — approve / change; `preview` = components → feature ids, data model, external
    APIs, data flow in ≤ 15 lines.
 "Other" / change → apply, show the gate again. Approved → remember the choice for **Finish**.

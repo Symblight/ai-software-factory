@@ -44,7 +44,8 @@ Only when the precondition sends here. Idea files = `*.md *.txt *.pdf *.docx` di
 
 ## Create mode
 
-1. Ask ≤ 5 questions (AskUserQuestion, ≤ 4 per call), only what `specs/` doesn't answer and that
+1. Read `specs/sources/discovery.md` if it exists — its answers are answered, never asked again.
+   Ask ≤ 5 questions (AskUserQuestion, ≤ 4 per call), only what `specs/` doesn't answer and that
    changes the product: type (app / agent — skip if IDEA is clear; LLM, agent, chat, assistant →
    agent Recommended); primary user + context; MVP success metric (number + timeframe); goal /
    monetization (IDEA silent → Recommended `personal tool, none`); hard constraints (budget,

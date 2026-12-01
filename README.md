@@ -6,13 +6,14 @@ from the spec and checks that the code matches the spec.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io). Each skill is a plain
 `SKILL.md` file. There are no orchestrator scripts and no CI. There is one hook: it runs the tests
-when the code changed and blocks a stop on red tests. The factory has thirteen skills and keeps all
+when the code changed and blocks a stop on red tests. The factory has fourteen skills and keeps all
 project knowledge as markdown files in `specs/`.
 
 ## How the factory works
 
 ```
 idea ──factory-start──▶ IDEA.md
+     ──discovery──────▶ sources/discovery.md  optional business interview, no tech decisions → IDEA.md
      ──brief──────────▶ BUSINESS.md (why) + PRODUCT.md (what, EARS criteria)
      ──tech-plan──────▶ tech-overview.md  (how + security + build order) + architecture.md (Mermaid diagrams of the plan)
      ──tech-review────▶ tech-review.md    independent reviewer; ↻ tech-plan, max 2 rounds per cycle
@@ -28,8 +29,9 @@ idea ──factory-start──▶ IDEA.md
 | Stage | Skill | What the skill does | What you decide |
 |---|---|---|---|
 | `idea` | `factory-start` | Reads the idea (file, inbox, link or text). Creates the project folder, saves the source and fills `IDEA.md`. `factory-start init` only adds the template; the idea comes later (guide 2). | The project name and the location: a new folder or the current folder |
+| `idea` | `discovery` (optional) | Asks about the business side only: problem, users, value, success metric, constraints, riskiest assumption. Saves the answers in `specs/sources/discovery.md` and fills `IDEA.md`. | Your answers |
 | `briefed` | `brief` | Fills an empty `IDEA.md` from the files in `specs/sources/`. Asks ≤ 5 questions. Writes BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria). Sets the type and the size. Checks the criteria before the gate. | Confirm `PRODUCT.md` |
-| `tech-planned` | `tech-plan` | Selects a minimal stack from current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture before it writes files |
+| `tech-planned` | `tech-plan` | Asks you for the stack choices (language, storage, data access, architecture) and saves them in `specs/stack.yml`. Finds the versions in current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture before it writes files |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | PASS → `/backlog`. Other result → fix. A `small` project skips this stage |
 | `tasked` | `backlog` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Nothing for an app with full coverage. Agent: confirm the seed cases |
 | `building` | `build` | Builds one task per run. It writes tests named after EARS ids first, then the code. A fresh subagent reviews the task. It stops on spec drift. | Nothing, unless the build stops with a question |
@@ -49,7 +51,7 @@ data migration, the release tag and maintenance are the same steps for the two t
 
 | Phase | Skills | SDLC steps | ADLC additions (`type: agent`) | Ends at |
 |---|---|---|---|---|
-| **1. Plan:** specs, what + how | `factory-start`, `brief`, `tech-plan`, `tech-review`, `backlog` · `/auto plan` | requirements (access criteria, screens for a UI, spec check), design + diagrams, threat model, data migration, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, spend + latency limits, `## LLM` (model + fallback, cost), agent loop + trust boundary, injection review, seed eval cases you approve | `tasks.md` confirmed |
+| **1. Plan:** specs, what + how | `factory-start`, `discovery` (optional), `brief`, `tech-plan`, `tech-review`, `backlog` · `/auto plan` | requirements (access criteria, screens for a UI, spec check), design + diagrams, threat model, data migration, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, spend + latency limits, `## LLM` (model + fallback, cost), agent loop + trust boundary, injection review, seed eval cases you approve | `tasks.md` confirmed |
 | **2. Build:** code + proof | `build`, `verify` · `/auto build` | implementation, e2e and property tests, task review, dependency audit, secret and access checks | datasets grown from the seed cases, hold-out and red-team sets from an independent agent, model-judge agreement on ≥ 20 cases you label, baseline (model against fallback), evals at threshold, red-team set at 100%, cost and latency checks | `/verify` PASS with no open issue |
 | **3. Run:** release + feedback ↻ | `deploy`, `operate` | deployment (migration, tag `deploy-<N>`, changes), operations (alert, rollback first), maintenance (CVE audit) | release = sha + prompts + model, optional canary, prod eval sample, eval sample in each operate round, cost per task, latency, model retirement | Each `/operate` round starts a track below |
 
@@ -128,6 +130,8 @@ A new project does not contain the global skills. In a project, start with `/bri
 |---|---|
 | Build a new project (app or agent) from start to end | 1 (or 2), 3, 4, 5, 6. Use 7 to run the inner loops faster. |
 | Add the factory to a folder that already has files | 2, then 3, 4, 5, 6 |
+| Find the business requirements before you have an idea file | 2, then `/discovery` in 3 |
+| Select the stack: language, database, architecture, containers | 4 |
 | Add or change a feature | 8 |
 | Fix a bug | 9 |
 
@@ -171,6 +175,7 @@ Use this guide when the idea is not ready, or when the folder already has files.
 3. Put the idea file into `specs/sources/` (`.md` `.txt` `.pdf` `.docx`; more than one file is
    possible). As an alternative, fill `specs/IDEA.md` manually (Problem, For whom, Must-have, Not
    doing, Stack, Source).
+   If you have no idea file, or the idea is not clear, use `/discovery` (guide 3).
 4. Run `claude` in the project folder and type `/brief`. If `IDEA.md` is empty, the brief fills it
    from the files in `specs/sources/`. Then it continues as in guide 3.
 
@@ -190,8 +195,24 @@ no commit. Examine the added files and commit them.
 
 ### 3. Write the brief
 
-`/brief` asks only questions that change the product: user, success metric, goal and hard
-constraints.
+**Optional: discovery first.** Use `/discovery` when you have no idea file, or when the idea is not
+clear. It is an interview about the business side only. It makes no technical decisions: the
+language, the storage and the architecture are topics of `/tech-plan` (guide 4).
+
+```
+/discovery      # asks only the topics that the idea files do not answer
+/brief
+```
+
+- Topics: problem, user, how users solve the problem today, value, must-haves, what is out of the
+  MVP, success metric, goal, constraints, riskiest assumption.
+- Each question has options and a Recommended option. You can also type your own answer.
+- Result: `specs/sources/discovery.md` with your answers, and a filled `specs/IDEA.md`.
+- `/brief` reads the answers and does not ask the same questions again.
+- You can stop and run `/discovery` again later. It continues with the open topics.
+
+**The brief.** `/brief` asks only questions that change the product: user, success metric, goal and
+hard constraints.
 
 Review `specs/PRODUCT.md`. Each feature has a user story and EARS criteria. Example:
 `WHEN volume > 3× 20-period average THE SYSTEM SHALL send a Telegram alert within 60 s`.
@@ -223,8 +244,32 @@ cd market-scanner && claude
 /tech-review    # independent check, adds "## Round N" to specs/tech-review.md
 ```
 
-A `small` project has no `/tech-review` and no diagrams. `/tech-plan` asks only about the stack,
-then the next command is `/backlog`.
+A `small` project has no `/tech-review` and no diagrams. `/tech-plan` asks only about the language,
+the storage and the stack, then the next command is `/backlog`.
+
+**Stack choices.** Before the gate, `/tech-plan` asks one question for each open stack choice. Each
+question has a Recommended option. The answers go into `specs/stack.yml`:
+
+| Key | Options | Example of the question |
+|---|---|---|
+| `interface` | `cli`, `web`, `api`, `bot`, `service`, `library` | Usually known from `PRODUCT.md`, not asked |
+| `language` | `ts`, `js-jsdoc`, `python`, `go`, `rust`, other | CLI: TypeScript, Python, Go or Rust? |
+| `storage` | `none`, `files`, `sqlite`, `postgres`, other | Does the product need a database? |
+| `data_access` | `none`, `raw-sql`, `query-builder`, `orm` | How does the code talk to the database? |
+| `architecture` | `single-module`, `layered`, `hexagonal` | How is the code split into layers? |
+| `distribution` | `none`, `registry`, `binary`, `server` | How do users get the product? |
+| `configs` | `none`, or a list of `lint`, `format`, `editorconfig` | Which config files does `/build` create? |
+| `containers` | `none`, `dockerfile`, `compose` | Not asked. The default is `none` |
+
+- To skip the questions, copy the template and fill it before `/tech-plan`:
+  `cp specs/templates/stack.yml specs/stack.yml`. A key with a value is not asked. A key with `auto`
+  gets the Recommended option.
+- **Containers** are made only on your request. Set `containers: dockerfile` or `containers: compose`
+  in `specs/stack.yml`, or tell `/tech-plan` that you want containers. `compose` gives one
+  `compose.yaml` with the app and the storage for a local run.
+- The config files and the container files are a `Scaffold` task. It is the first task that `/build`
+  makes. The factory makes no CI workflows.
+- To change a choice later, edit `specs/stack.yml` and run `/tech-plan` again.
 
 - **PASS** → stage `tech-approved`. For each minor issue, you select one of two options:
   - fix: a quick `/tech-plan` revision, with no new round.
@@ -504,15 +549,16 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           phases, tracks, stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      brief, tech-plan, tech-review, backlog, build, verify, deploy, operate
-                     (project stages), auto (inner loops), architecture (diagrams), board (task table)
+.claude/skills/      discovery (optional), brief, tech-plan, tech-review, backlog, build, verify,
+                     deploy, operate (project stages), auto (inner loops), architecture (diagrams), board (task table)
                      subagent briefs: verify/brief.md, tech-review/brief.md, build/review.md
 .claude/hooks/       test-on-stop.sh — the one hook (runs the tests on stop)
 .claude/settings.json  registers the hook
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
 specs/sources/       idea files and feedback (originals; created by factory-start)
-specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, deploy, operate
+specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, deploy, operate,
+                     stack.yml (stack choices → specs/stack.yml, the input of /tech-plan)
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
 ```
