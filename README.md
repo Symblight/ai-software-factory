@@ -33,7 +33,7 @@ idea ──factory-start──▶ IDEA.md
 | `briefed` | `brief` | Fills an empty `IDEA.md` from the files in `specs/sources/`. Asks ≤ 5 questions. Writes BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria). Sets the type and the size. Checks the criteria before the gate. | Confirm `PRODUCT.md` |
 | `tech-planned` | `tech-plan` | Asks you for the stack choices (language, storage, data access, architecture) and saves them in `specs/stack.yml`. Finds the versions in current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture before it writes files |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | PASS → `/backlog`. Other result → fix. A `small` project skips this stage |
-| `tasked` | `backlog` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Nothing for an app with full coverage. Agent: confirm the seed cases |
+| `tasked` | `backlog` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Where the task board is: local or GitHub Projects (asked one time). Agent: confirm the seed cases |
 | `building` | `build` | Builds one task per run. It writes tests named after EARS ids first, then the code. A fresh subagent reviews the task. It stops on spec drift. | Nothing, unless the build stops with a question |
 | `verified` | `verify` | A fresh subagent runs tests, smoke and the dependency audit, maps every EARS id to a passing test, finds drift and committed secrets, and tries each protected interface without credentials. | Fix or accept each issue. A PASS with no open issue sets `verified` |
 | `deployed` | `deploy` | Deploys the committed, verified code to the one target. Runs prod smoke and offers a rollback if it fails. Records the changes and adds a local tag `deploy-<N>`. | Approve each deploy |
@@ -56,7 +56,8 @@ data migration, the release tag and maintenance are the same steps for the two t
 | **3. Run:** release + feedback ↻ | `deploy`, `operate` | deployment (migration, tag `deploy-<N>`, changes), operations (alert, rollback first), maintenance (CVE audit) | release = sha + prompts + model, optional canary, prod eval sample, eval sample in each operate round, cost per task, latency, model retirement | Each `/operate` round starts a track below |
 
 Cross-cutting skills (not in a phase): `/auto`, `factory-upgrade`, `board` (`/board`: tasks as a
-Todo / In progress / Testing / Ready table; optional one-way mirror to GitHub Projects),
+Todo / In progress / Testing / Ready table; `/backlog` asks where the board is: local, or with a
+one-way mirror to GitHub Projects),
 `architecture` (`/architecture`: draw the diagrams again or show them).
 
 ### Tracks: the type of work
@@ -310,6 +311,16 @@ id in the name. The skills do not write code that the spec does not cover.
    ```
    T1 is the riskiest-assumption test from `BUSINESS.md → Assumptions`. If there is no riskiest
    assumption, there is no T1 of this type. The last task is the smoke test.
+
+   **Task board.** The board is mandatory. `specs/tasks.md` holds the task statuses, and `/board`
+   shows them as a kanban table: Todo, In progress, Testing, Ready. The first `/backlog` asks where
+   the board is. You cannot skip this question:
+   - **local**: `specs/tasks.md` and `/board` in the terminal.
+   - **GitHub Projects**: the same board, copied one way to a GitHub project after each stage that
+     changes a task. You select the project. `gh` must have the `project` scope
+     (`gh auth refresh -s project`).
+
+   The answer is the `Board:` line in `AGENTS.md`. To change it, edit that line.
 2. **`/build`.** It does one task per run, in order:
    1. It writes the failing tests first, for example `test("F1.2 alerts within 60 s", …)`.
    2. It writes the minimum code.

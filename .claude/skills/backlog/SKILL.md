@@ -88,7 +88,26 @@ Reads ids from `specs/PRODUCT.md` (`grep -oE '^- (F[0-9]+\.[0-9]+|E[0-9]+)' spec
    Changed (update mode only): <+ added, ~ changed, − removed, ↺ unticked> · or omit
    Needs clarification: <items> · or omit
    ```
-3. Confirmed → `/board` sync (`## Called from a stage`). Next: `/build`. Never start it yourself.
+3. Confirmed → **Board location**, then `/board`: location decided in this run → the full CLI
+   table (`board → ## 1`); else the sync (`## Called from a stage`). Next: `/build`. Never start
+   it yourself.
+
+## Board location
+
+The task board is mandatory: `specs/tasks.md` is its data, `/board` its kanban view. Where it
+lives is asked once and is never skipped or answered for the user.
+
+- Decided = `AGENTS.md → Stack & commands → Board` is `local` or `github <owner> <number>` → no
+  question. Anything else (`TODO`, missing, `none`, the old default `none (or …)`) → ask.
+- AskUserQuestion "Where does the kanban board live?": local — `specs/tasks.md` + `/board` in
+  the terminal (Recommended) / GitHub Projects — the same board, mirrored one-way after every
+  stage that changes a task.
+- GitHub → the project: `gh project list --owner @me --format json` → ≤ 4 boards as options,
+  Other = `<owner> <number>`. `gh` missing, not authed or no `project` scope
+  (`gh auth refresh -s project`) → say so; ask again: local (Recommended) / retry.
+- Write the line `- Board: local` or `- Board: github <owner> <number>`; log
+  `<date> | task board: <local | github owner/number> | AGENTS.md`.
+- Fix and gap modes: the same check before their `/board` sync.
 
 ## Fix mode (`/backlog fix "<bug>"`)
 

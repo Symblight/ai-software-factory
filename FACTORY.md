@@ -10,8 +10,9 @@ Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 | 2. Build (code + proof) | `/build`, `/verify` | `/verify` PASS, nothing left to fix → `verified`; inner loop `/auto build` |
 | 3. Run (release + feedback) | `/deploy`, `/operate` ↻ | each operate round feeds a track below |
 
-Cross-cutting, not a phase: `/auto`, `factory-upgrade`, `/board` (tasks.md as a CLI kanban table;
-optional one-way GitHub Projects mirror after each stage that changes tasks.md or verify),
+Cross-cutting, not a phase: `/auto`, `factory-upgrade`, `/board` (tasks.md as a CLI kanban table —
+mandatory; `/backlog` asks where it lives: local, or + a one-way GitHub Projects mirror after each
+stage that changes tasks.md or verify),
 `/architecture` (redraw / view the diagrams; `/tech-plan` draws them after every write).
 
 One pipeline, two profiles: `type: app` = SDLC; `type: agent` = ADLC = the same stages plus the
@@ -89,8 +90,9 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 
 - Reads: EARS ids (agent: + `E<n>`) of `PRODUCT.md`, `tech-overview.md → Build order, Components`,
   `BUSINESS.md → Assumptions` (riskiest)
-- Writes (line budget): `tasks.md` (≤ 3 lines per task); agent: 5 seed cases per `E<n>` in `evals/`
-- Gate (human): app with coverage N/N → `confirmed`, no question; agent: confirm evals N/N + seed
+- Writes (line budget): `tasks.md` (≤ 3 lines per task); agent: 5 seed cases per `E<n>` in `evals/`;
+  `AGENTS.md → Board` (asked once, never skipped: `local` | `github <owner> <number>`)
+- Gate (human): board location, asked once; app with coverage N/N → `confirmed`, no question; agent: confirm evals N/N + seed
   cases (expected values from the user); fix mode: confirm fix task → `/build T<n>`; spec gap →
   `/brief` first; gap mode: tasks appended, no question → `/build`
 

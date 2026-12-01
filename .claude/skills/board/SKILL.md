@@ -42,9 +42,9 @@ Then step 2 if a GitHub board is set (its line goes under the table).
 
 ## 2. GitHub sync (optional)
 
-`AGENTS.md → Stack & commands → Board`: `none`, `TODO` or missing → skip silently when called from a
-stage (print nothing) (manual `/board` with
-`TODO` / missing adds: "GitHub sync: set `Board:` in AGENTS.md — `none` or `github <owner> <number>`").
+`AGENTS.md → Stack & commands → Board`: `local` (or the older `none`), `TODO` or missing → skip
+silently when called from a stage (print nothing) (manual `/board` with `TODO` / missing adds:
+"Board location not set — `/backlog` asks it: `local` or `github <owner> <number>`").
 `github <owner> <number>` (`O` = login or `@me`, `N` = number) →
 
 1. `gh project view N --owner O --format json` → project `id`.

@@ -50,7 +50,8 @@ Everything about the project lives in `specs/`. Do not rely on chat history.
     never push / merge.
 13. **Tool fallbacks.** No AskUserQuestion → plain-text numbered options, Recommended first. No
     subagents → do the work yourself and say so in the artifact.
-14. **Task board.** `specs/tasks.md` is the only task status. `/board` shows it as a CLI table; with
+14. **Task board.** Mandatory: `specs/tasks.md` is the only task status, `/board` shows it as a CLI
+    kanban table, and `/backlog` asks once where the board lives (`Board: local | github …`). With
     `Board: github …` every stage that changes tasks.md or verify status ends with the `/board` sync
     (one-way mirror, never read back).
 
@@ -69,4 +70,4 @@ TODO: filled in by `/tech-plan`.
 - Prod smoke: TODO
 - Rollback: TODO
 - Logs: TODO
-- Board: none (or `github <owner> <project-number>` — one-way mirror, `/board`)
+- Board: TODO (`/backlog` asks: `local`, or `github <owner> <project-number>` — one-way mirror, `/board`)
