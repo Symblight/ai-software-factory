@@ -16,7 +16,7 @@ idea ──factory-start──▶ IDEA.md
      ──brief──────────▶ BUSINESS.md (why) + PRODUCT.md (what, EARS criteria)
      ──tech-plan──────▶ tech-overview.md  (how + security + build order) + architecture.md (Mermaid diagrams of the plan)
      ──tech-review────▶ tech-review.md    independent reviewer; ↻ tech-plan, max 2 rounds per cycle
-     ──tasks──────────▶ tasks.md          build order → traced tasks (task ↔ EARS ids)
+     ──backlog────────▶ tasks.md          build order → traced tasks (task ↔ EARS ids)
      ──build──────────▶ code + tests      one task per run, test first, task review, drift guard
      ──verify─────────▶ verify.md         independent check: EARS ↔ tests, smoke, drift, security; ↻ build
      ──deploy─────────▶ deploy.md         deploy (asked first), prod smoke, rollback
@@ -65,7 +65,7 @@ In every track, the specs change before the code (`FACTORY.md → Phases & track
 |---|---|---|---|---|
 | **New project** | `factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–7 |
 | **New feature** | `brief` (update) → if the stack changes: `tech-plan` ⇄ `tech-review` → `backlog` (update) | `build` ⇄ `verify` | `deploy` → `operate` | 8 |
-| **Bug fix** | `tasks fix "<bug>"` (spec gap → `brief` first) | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 9 |
+| **Bug fix** | `backlog fix "<bug>"` (spec gap → `brief` first) | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 9 |
 | **Small project** (`size: small`) | `brief` → `tech-plan` (short plan, stack gate only) → `backlog`. No `tech-review`, no diagrams | `build` ⇄ `verify` (max 2 rounds) | `deploy` → `operate` | 1–7 |
 
 `/brief` sets `size: small` for an app with ≤ 3 features that has no network access and stores no
@@ -212,11 +212,11 @@ The spec controls the code. Each task points to EARS criteria. Each criterion ge
 id in the name. The skills do not write code that the spec does not cover.
 
 ```bash
-/backlog          # specs/tasks.md: build order → tasks, each with EARS ids and files
+/backlog        # specs/tasks.md: build order → tasks, each with EARS ids and files
 /build          # next task: tests named F1.2 … first, then code; ticks the task; repeat per task
 /build T4       # a specific task
 /backlog fix "<bug>"  # bug → fix task with its EARS id (spec gap → /brief first), guide 9
-/backlog gap      # adds tasks for EARS ids that have no task or no test; changes no existing task
+/backlog gap    # adds tasks for EARS ids that have no task or no test; changes no existing task
 /verify         # independent check → specs/verify.md; FAIL adds fix tasks → /build again
 ```
 
@@ -331,7 +331,7 @@ The spec changes first, then the code. This guide applies at all stages, also af
 /brief  # describe the feature: new F<n> + EARS criteria (agent: + guardrails, E<n> evals)
 /tech-plan      # only if stack / components / APIs / data model change
 /tech-review    # only if tech-plan ran
-/backlog          # update mode: new tasks for the new EARS ids
+/backlog        # update mode: new tasks for the new EARS ids
 /build          # per new task (or /auto build)
 /verify
 /deploy
@@ -413,6 +413,12 @@ cd market-scanner && claude
   - `validated` → `idea`. The next command is `/brief`.
   - `done` → `verified`. The next command is `/verify` if verify is not `confirmed`, else `/deploy`.
   - `shipped` → `deployed`. `specs/ship.md` becomes `specs/deploy.md`, with its rounds and status.
+- Renamed commands:
+  - `/project-brief` → `/brief`.
+  - `/tasks` → `/backlog`. The file `specs/tasks.md` keeps its name.
+
+  The upgrade shows the folder of the old skill as an extra file. Select delete. If you keep the
+  folder, the project has the old command and the new command.
 - If the upgrade added a stage that you did not run, it tells you the command. For example, it
   tells you `/backlog` for a project that was already `building`.
 - At the end, it offers to commit and asks you to restart Claude Code.
@@ -436,6 +442,7 @@ cd market-scanner && claude
 | "Set FACTORY_DIR …" | The installed copy still has `<PATH_TO_FACTORY>`. Run the `sed` line from Setup again in the factory folder. |
 | "Run Claude Code in your projects folder" | You started it in the factory folder. Go (`cd`) to the folder for the new project. |
 | `/factory-upgrade` says "run it inside a project" | You started it in the factory folder. Go (`cd`) to a project folder. |
+| `/tasks` or `/project-brief` is not found, or `/tasks` shows background tasks | The commands have new names: `/backlog` and `/brief`. Claude Code has its own `/tasks` command. |
 | Project skills (`/brief` …) not found | Start `claude` in the project folder, not in a parent folder or monorepo root. |
 | A new project does not have your latest template edits | Commit the edits in the factory first. A new project copies the last commit. |
 | "Folder exists and is not empty" | Select a different project name. |
