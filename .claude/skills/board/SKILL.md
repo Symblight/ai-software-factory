@@ -20,7 +20,7 @@ Read tasks.md headers only: `grep -nE '^- \[[ x~]\] ' specs/tasks.md`; verify st
 | `- [x]` | not `confirmed` | Testing |
 | `- [x]` | `confirmed` | Ready |
 
-No `specs/tasks.md` → "no tasks yet — run `/tasks`", stop.
+No `specs/tasks.md` → "no tasks yet — run `/backlog`", stop.
 
 ## 1. CLI table (`/board`, default)
 

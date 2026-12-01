@@ -57,7 +57,7 @@ Show the verdict and issues.
   `<date> | tech plan approved (round N) | tech-review.md`. Minors listed → ask per minor (≤ 4 per
   AskUserQuestion, more → numbered list): fix (Recommended for a code / deploy defect or a
   `→ PRODUCT` minor) / accept (Recommended for every other minor); append under the round `### Minor decisions` with `- <issue #> → fix | accept`. Any fix →
-  next `/tech-plan` (revision of those only, no new review round), then `/tasks`; else next `/tasks`.
+  next `/tech-plan` (revision of those only, no new review round), then `/backlog`; else next `/backlog`.
   A `→ PRODUCT` minor marked fix → `/brief` (update) instead of `/tech-plan`.
 - **Not PASS** → stage stays **tech-planned**, tech-review = `draft`. N < 2 → next `/tech-plan`
   (revision), then `/tech-review`. Any `→ PRODUCT` issue (spec gap) → next `/tech-plan` (revision of

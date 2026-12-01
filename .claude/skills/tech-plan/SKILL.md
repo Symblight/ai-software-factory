@@ -53,7 +53,7 @@ From the PRODUCT.md header `size: small | standard` (missing → `standard`). **
 - **Finish** differs: tech-overview = `confirmed`, tech-review = `skipped`, stage
   **tech-approved**; summary line without the diagram counts; approval line `<date> | stack
   approved by user (vN) | tech-overview.md`; extra log line `<date> | size small: tech-review +
-  diagrams skipped | tech-overview.md`; next `/tasks`.
+  diagrams skipped | tech-overview.md`; next `/backlog`.
 
 ## Rules
 
@@ -106,7 +106,7 @@ Agent only:
     eval) or an own script in the test framework. Own script when the user wants no third-party
     dependency, or the datasets are small (≤ ~100 cases in all) and every judge is a rule; else
     a ready-made one. Either way the `Evals` contract (**Type**) and the `evals/` files of
-    `/tasks` and `/build` hold (`seed` / `holdout` flags, `redteam` at 100%, judge agreement on
+    `/backlog` and `/build` hold (`seed` / `holdout` flags, `redteam` at 100%, judge agreement on
     user-labelled cases): the runner reads those files; a wrapper script supplies what it lacks.
     Runner version and each contract item it covers → its docs URL in `## LLM → Evals` (rule 4);
     not in the docs → `UNVERIFIED`, covered by the wrapper. Cases a runner generates only add to
@@ -157,7 +157,7 @@ One AskUserQuestion, 2 questions, before writing (never skip, never approve for 
    other issue needs the user's OK (AskUserQuestion, no Recommended option).
 3. Update AGENTS.md commands if they changed. Round verdict was PASS → keep stage **tech-approved**
    and statuses (architecture.md with an open gap or `render UNVERIFIED` → `draft`), log
-   `<date> | tech-overview vN: minor fixes <issue #s> | tech-overview.md`, next `/tasks`;
+   `<date> | tech-overview vN: minor fixes <issue #s> | tech-overview.md`, next `/backlog`;
    otherwise → **Finish**.
 
 ## Diagrams

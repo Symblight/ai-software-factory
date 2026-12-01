@@ -88,7 +88,7 @@ change that breaks a `small` condition → `standard`, handled as the tech-overv
    A spec-gap fix (step 4) → its ids go on the ADDED / CHANGED line of the open record
    (`Shipped: —`); none open → a new record only if the README log has a `verified (round` line.
    ≤ 6 lines per record: ids and deltas, never criterion text. PRODUCT.md stays the only current
-   spec — changes.md is history, never read to learn behaviour. `/tasks` (update) fills
+   spec — changes.md is history, never read to learn behaviour. `/backlog` (update) fills
    `Tasks:`, `/deploy` fills `Shipped:` (closes the record); read only records with `Shipped: —`.
 4. Downstream (only for files that exist):
    - **Spec-gap fix** — the last tech-review round has a `→ PRODUCT` issue not yet in `### Fixes
@@ -97,10 +97,10 @@ change that breaks a `small` condition → `standard`, handled as the tech-overv
      and keeps that file's round count. Any other change is a `scope change`.
    - tech-overview affected (features, data, constraints, APIs) → `tech-overview.md`, `tech-review.md`,
      `tasks.md` = `outdated`; append `## Reset · <date> · scope change: <what>` (or the spec-gap
-     line) to tech-review.md; stage → **briefed**; next `/tech-plan` → `/tech-review` → `/tasks`.
+     line) to tech-review.md; stage → **briefed**; next `/tech-plan` → `/tech-review` → `/backlog`.
    - Type changed (app ↔ agent) → the tech-overview-affected case.
    - Only EARS criteria or evals changed → `tasks.md` = `outdated`; stage **verified** / **deployed** /
-     **operating** → **tasked**, else unchanged; next `/tasks` (update). tech-overview, targeted
+     **operating** → **tasked**, else unchanged; next `/backlog` (update). tech-overview, targeted
      edit + bump `_vN+1_` only when needed: an id no Components "Serves" entry covers → add it; a
      new flag / option / input of an existing interface → its `## Interfaces` line. A new
      component needed → the tech-overview-affected case instead.

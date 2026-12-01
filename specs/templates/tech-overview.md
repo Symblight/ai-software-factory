@@ -36,7 +36,7 @@ Flow: `TODO source → component → storage → output`
 - Model: TODO provider / model id (pinned) · price in / out per 1M tokens · context · rate limit · retires: TODO date | unknown · URL · fallback: TODO model id
 - Prompts: `prompts/<name>.md` in git; prompt version logged with every call
 - Tools: TODO tool → component → schema (params, types) validated before the call → limit enforced in code (allowlist, approval), not only in the prompt
-- Evals: TODO runner · datasets `evals/E<n>.jsonl` (seed cases approved at `/tasks`, ≥ M each) · judge (rule / model; model judge: agreement ≥ 90% on ≥ 20 user-labelled cases) · hold-out ≥ 5 per id, written by an independent agent · E ids
+- Evals: TODO runner · datasets `evals/E<n>.jsonl` (seed cases approved at `/backlog`, ≥ M each) · judge (rule / model; model judge: agreement ≥ 90% on ≥ 20 user-labelled cases) · hold-out ≥ 5 per id, written by an independent agent · E ids
 - Red-team: `evals/redteam.jsonl` ≥ 10 cases (direct / indirect injection, jailbreak, exfiltration, out-of-scope), each tagged with a guardrail id · pass = 100%
 - Tracing: per call — prompt version, model, tokens, cost, latency, tool calls, errors
 - Cost: TODO est. per task vs BUSINESS.md → Constraints (LLM spend limit) · Latency p95: TODO est. per task vs its limit

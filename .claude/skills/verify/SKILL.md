@@ -11,7 +11,7 @@ FAIL → fix tasks in `specs/tasks.md`. The main thread reads only the tasks.md 
 ## Preconditions
 
 - tech-overview or tasks = `outdated` → stop, suggest the rerun (`/tech-plan` →
-  `/tech-review` → `/tasks`, or only `/tasks`).
+  `/tech-review` → `/backlog`, or only `/backlog`).
 - Unticked tasks → warn, ask whether to continue.
 - `N` = `## Round` headings after the last `scope change` `## Reset` (a `spec gap` Reset keeps N;
   no file → 0) + 1. `Max` = 3 rounds (PRODUCT header `size: small` → 2).
@@ -99,7 +99,7 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
   / one validator), a test per listed input — never one task per input. Inputs no criterion
   covers → no task and no invented error behaviour, spec gap: append under the round `### Spec gap` +
   `- <issue #> <what>` (`/brief` reads this line); next `/brief` (update: add an `IF … THEN`
-  error criterion) → `/tasks` → `/build` → `/verify`. N < Max → next `/build` (or that path), then
+  error criterion) → `/backlog` → `/build` → `/verify`. N < Max → next `/build` (or that path), then
   `/verify`. N ≥ Max → ask: keep fixing (Recommended) / cut scope (`/brief`) / accept with
   known issues (this round's fix tasks → `~~T9 …~~ accepted`; append under the round
   `### Accepted by user` + one line per issue `- <issue #> (check n) <what>`; verify = `confirmed`,

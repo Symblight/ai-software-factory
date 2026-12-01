@@ -9,8 +9,8 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Preconditions
 
-- tech-overview `outdated` → stop, suggest `/tech-plan` → `/tech-review` → `/tasks`.
-- tasks.md missing / `outdated` / not `confirmed` → stop, suggest `/tasks`.
+- tech-overview `outdated` → stop, suggest `/tech-plan` → `/tech-review` → `/backlog`.
+- tasks.md missing / `outdated` / not `confirmed` → stop, suggest `/backlog`.
 - AGENTS.md Stack & commands still `TODO` → stop, suggest `/tech-plan`.
 - Task = the given id, else the first `[~]`, else the first `[ ]`. Earlier ones unchecked → warn, ask. All ticked →
   suggest `/verify`.
@@ -57,7 +57,7 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 ## Evals (agent only)
 
 - Read each id: `grep -nF -- '- E1 '` in PRODUCT.md, plus `tech-overview.md → ## LLM`.
-- **Dataset task** → extend the seed cases in `evals/E<n>.jsonl` (approved at `/tasks`; never edit
+- **Dataset task** → extend the seed cases in `evals/E<n>.jsonl` (approved at `/backlog`; never edit
   or drop them) to ≥ M cases of the criterion's input class: `id`, `input`, `expected`; typical,
   edge and adversarial cases. Expected values come from the criterion and the user, never from the
   model's own outputs. Unknown expected value → ask. Scorer and judge as in `## LLM`.

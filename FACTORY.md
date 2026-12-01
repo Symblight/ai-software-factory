@@ -6,7 +6,7 @@ Source of truth for factory commands. Skills and `AGENTS.md` must match it.
 
 | Phase | Commands | Ends at (gate) |
 |---|---|---|
-| 1. Plan (specs: what + how) | `factory-start`, `/brief`, `/tech-plan`, `/tech-review`, `/tasks` | `tasks.md` confirmed; inner loop `/auto plan` |
+| 1. Plan (specs: what + how) | `factory-start`, `/brief`, `/tech-plan`, `/tech-review`, `/backlog` | `tasks.md` confirmed; inner loop `/auto plan` |
 | 2. Build (code + proof) | `/build`, `/verify` | `/verify` PASS, nothing left to fix → `verified`; inner loop `/auto build` |
 | 3. Run (release + feedback) | `/deploy`, `/operate` ↻ | each operate round feeds a track below |
 
@@ -22,17 +22,17 @@ Tracks — every track changes specs before code.
 
 | Track | Plan | Build | Run |
 |---|---|---|---|
-| New project | `factory-start` → `/brief` → `/tech-plan` ⇄ `/tech-review` → `/tasks` | `/build` ⇄ `/verify` | `/deploy` → `/operate` |
-| Feature | `/brief` (update) → stack / components / data model affected? yes → `/tech-plan` ⇄ `/tech-review`; EARS-only → skip → `/tasks` (update) | same | same |
-| Small (`size: small`: app, ≤ 3 features, no network, no other people's data) | `/brief` → `/tech-plan` (≤ 60 lines, stack gate only) → `/tasks` (≤ 8) — no `/tech-review`, no diagrams | `/build` ⇄ `/verify` (max 2 rounds) | same |
-| Bug | `/tasks fix "<bug>"` — EARS id covers it (code wrong) → fix task `(fix · bug · <EARS ids>)`, regression test named with that id; no EARS id (spec gap) → `/brief` (update) first, then `/tasks fix` | `/build T<n>` ⇄ `/verify` | `/deploy` → `/operate` |
+| New project | `factory-start` → `/brief` → `/tech-plan` ⇄ `/tech-review` → `/backlog` | `/build` ⇄ `/verify` | `/deploy` → `/operate` |
+| Feature | `/brief` (update) → stack / components / data model affected? yes → `/tech-plan` ⇄ `/tech-review`; EARS-only → skip → `/backlog` (update) | same | same |
+| Small (`size: small`: app, ≤ 3 features, no network, no other people's data) | `/brief` → `/tech-plan` (≤ 60 lines, stack gate only) → `/backlog` (≤ 8) — no `/tech-review`, no diagrams | `/build` ⇄ `/verify` (max 2 rounds) | same |
+| Bug | `/backlog fix "<bug>"` — EARS id covers it (code wrong) → fix task `(fix · bug · <EARS ids>)`, regression test named with that id; no EARS id (spec gap) → `/brief` (update) first, then `/backlog fix` | `/build T<n>` ⇄ `/verify` | `/deploy` → `/operate` |
 
 Bugs also arrive as fix tasks from `/verify` FAIL, `/deploy`, `/operate` — they skip Plan.
-Code drifted from the spec, no verify round wanted → `/tasks gap` appends `(fix · gap · <ids>)`
+Code drifted from the spec, no verify round wanted → `/backlog gap` appends `(fix · gap · <ids>)`
 tasks for EARS ids without a task or a test; it never changes an existing task.
 A `scope change` after the MVP is built (stage ≥ `verified`) → one record `C<n>` in
 `specs/changes.md` (≤ 6 lines: why, ADDED / CHANGED / REMOVED ids, tasks, release): `/brief` opens it (a
-later spec gap adds its ids), `/tasks` adds the tasks, `/deploy` closes it. History only — PRODUCT.md is the spec.
+later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. History only — PRODUCT.md is the spec.
 
 ## Stages
 
@@ -61,18 +61,18 @@ later spec gap adds its ids), `/tasks` adds the tasks, `/deploy` closes it. Hist
   agent: `Evals` — eval runner, ready-made or own script, is an ADR and meets the same contract)
 - Gate (human): user approves stack + architecture (before writing; `size: small`: stack only; one
   option if the specs fix the stack); open questions + diagram gaps asked only if any →
-  `/tech-review` (`size: small` → `/tasks`)
+  `/tech-review` (`size: small` → `/backlog`)
 
 ### `tech-approved` — `/tech-review`
 
 - Reads: subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `architecture.md`, `AGENTS.md`
 - Writes (line budget): `tech-review.md` + `## Round N` (report ≤ 25 lines)
-- Gate (human): PASS (confirms `architecture.md` too) → `/tasks` (minors to fix → `/tech-plan`
+- Gate (human): PASS (confirms `architecture.md` too) → `/backlog` (minors to fix → `/tech-plan`
   revision first, no new round); else `/tech-plan` (max 2 rounds — round 2 only rechecks round 1;
   then the user decides); every issue cites a section + evidence, ≤ 3 minors; issue tagged `→
   PRODUCT` (spec gap) → also `/brief`
 
-### `tasked` — `/tasks` (`/tasks fix "<bug>"`, `/tasks gap`)
+### `tasked` — `/backlog` (`/backlog fix "<bug>"`, `/backlog gap`)
 
 - Reads: EARS ids (agent: + `E<n>`) of `PRODUCT.md`, `tech-overview.md → Build order, Components`,
   `BUSINESS.md → Assumptions` (riskiest)
@@ -167,7 +167,7 @@ step and stops at the first point that needs a person:
   deferred to the next stop gate. Stops on PASS, the round limit, a spec gap, a `(late)`
   blocker / major, any Stop-and-ask or drift-guard question, ≤ 20 build runs per `/auto`.
 - Never (ends the run): stack & architecture approval, a Gate in `/tech-plan`, not fixing an issue, `## Reset`,
-  `/tasks`, `/deploy`, `/operate`, `/brief`, push, merge, commits outside the `auto/…` branch. One decision-log line per run.
+  `/backlog`, `/deploy`, `/operate`, `/brief`, push, merge, commits outside the `auto/…` branch. One decision-log line per run.
 
 ## Artifact statuses (`specs/README.md`)
 

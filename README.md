@@ -30,8 +30,8 @@ idea ──factory-start──▶ IDEA.md
 | `idea` | `factory-start` | Reads the idea (file, inbox, link or text). Creates the project folder, saves the source and fills `IDEA.md`. | The project name |
 | `briefed` | `brief` | Asks ≤ 5 questions. Writes BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria). Sets the type and the size. Checks the criteria before the gate. | Confirm `PRODUCT.md` |
 | `tech-planned` | `tech-plan` | Selects a minimal stack from current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture before it writes files |
-| `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | PASS → `/tasks`. Other result → fix. A `small` project skips this stage |
-| `tasked` | `tasks` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Nothing for an app with full coverage. Agent: confirm the seed cases |
+| `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | PASS → `/backlog`. Other result → fix. A `small` project skips this stage |
+| `tasked` | `backlog` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Nothing for an app with full coverage. Agent: confirm the seed cases |
 | `building` | `build` | Builds one task per run. It writes tests named after EARS ids first, then the code. A fresh subagent reviews the task. It stops on spec drift. | Nothing, unless the build stops with a question |
 | `verified` | `verify` | A fresh subagent runs tests, smoke and the dependency audit, maps every EARS id to a passing test, finds drift and committed secrets, and tries each protected interface without credentials. | Fix or accept each issue. A PASS with no open issue sets `verified` |
 | `deployed` | `deploy` | Deploys the committed, verified code to the one target. Runs prod smoke and offers a rollback if it fails. Records the changes and adds a local tag `deploy-<N>`. | Approve each deploy |
@@ -49,7 +49,7 @@ data migration, the release tag and maintenance are the same steps for the two t
 
 | Phase | Skills | SDLC steps | ADLC additions (`type: agent`) | Ends at |
 |---|---|---|---|---|
-| **1. Plan:** specs, what + how | `factory-start`, `brief`, `tech-plan`, `tech-review`, `tasks` · `/auto plan` | requirements (access criteria, screens for a UI, spec check), design + diagrams, threat model, data migration, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, spend + latency limits, `## LLM` (model + fallback, cost), agent loop + trust boundary, injection review, seed eval cases you approve | `tasks.md` confirmed |
+| **1. Plan:** specs, what + how | `factory-start`, `brief`, `tech-plan`, `tech-review`, `backlog` · `/auto plan` | requirements (access criteria, screens for a UI, spec check), design + diagrams, threat model, data migration, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, spend + latency limits, `## LLM` (model + fallback, cost), agent loop + trust boundary, injection review, seed eval cases you approve | `tasks.md` confirmed |
 | **2. Build:** code + proof | `build`, `verify` · `/auto build` | implementation, e2e and property tests, task review, dependency audit, secret and access checks | datasets grown from the seed cases, hold-out and red-team sets from an independent agent, model-judge agreement on ≥ 20 cases you label, baseline (model against fallback), evals at threshold, red-team set at 100%, cost and latency checks | `/verify` PASS with no open issue |
 | **3. Run:** release + feedback ↻ | `deploy`, `operate` | deployment (migration, tag `deploy-<N>`, changes), operations (alert, rollback first), maintenance (CVE audit) | release = sha + prompts + model, optional canary, prod eval sample, eval sample in each operate round, cost per task, latency, model retirement | Each `/operate` round starts a track below |
 
@@ -63,10 +63,10 @@ In every track, the specs change before the code (`FACTORY.md → Phases & track
 
 | Track | Plan | Build | Run | Guide |
 |---|---|---|---|---|
-| **New project** | `factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `tasks` | `build` ⇄ `verify` | `deploy` → `operate` | 1–7 |
-| **New feature** | `brief` (update) → if the stack changes: `tech-plan` ⇄ `tech-review` → `tasks` (update) | `build` ⇄ `verify` | `deploy` → `operate` | 8 |
+| **New project** | `factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–7 |
+| **New feature** | `brief` (update) → if the stack changes: `tech-plan` ⇄ `tech-review` → `backlog` (update) | `build` ⇄ `verify` | `deploy` → `operate` | 8 |
 | **Bug fix** | `tasks fix "<bug>"` (spec gap → `brief` first) | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 9 |
-| **Small project** (`size: small`) | `brief` → `tech-plan` (short plan, stack gate only) → `tasks`. No `tech-review`, no diagrams | `build` ⇄ `verify` (max 2 rounds) | `deploy` → `operate` | 1–7 |
+| **Small project** (`size: small`) | `brief` → `tech-plan` (short plan, stack gate only) → `backlog`. No `tech-review`, no diagrams | `build` ⇄ `verify` (max 2 rounds) | `deploy` → `operate` | 1–7 |
 
 `/brief` sets `size: small` for an app with ≤ 3 features that has no network access and stores no
 data of other people. You can change the size at the brief gate.
@@ -188,13 +188,13 @@ cd market-scanner && claude
 ```
 
 A `small` project has no `/tech-review` and no diagrams. `/tech-plan` asks only about the stack,
-then the next command is `/tasks`.
+then the next command is `/backlog`.
 
 - **PASS** → stage `tech-approved`. For each minor issue, you select one of two options:
   - fix: a quick `/tech-plan` revision, with no new round.
   - accept.
 
-  Then run `/tasks` (guide 5).
+  Then run `/backlog` (guide 5).
 - Some checks need a person, for example a playtest or real-user feedback. These checks go to
   `## Human checks` in tech-overview. They never become build tasks. `/verify` gives them to you at
   the end. They do not block a deploy.
@@ -212,15 +212,15 @@ The spec controls the code. Each task points to EARS criteria. Each criterion ge
 id in the name. The skills do not write code that the spec does not cover.
 
 ```bash
-/tasks          # specs/tasks.md: build order → tasks, each with EARS ids and files
+/backlog          # specs/tasks.md: build order → tasks, each with EARS ids and files
 /build          # next task: tests named F1.2 … first, then code; ticks the task; repeat per task
 /build T4       # a specific task
-/tasks fix "<bug>"  # bug → fix task with its EARS id (spec gap → /brief first), guide 9
-/tasks gap      # adds tasks for EARS ids that have no task or no test; changes no existing task
+/backlog fix "<bug>"  # bug → fix task with its EARS id (spec gap → /brief first), guide 9
+/backlog gap      # adds tasks for EARS ids that have no task or no test; changes no existing task
 /verify         # independent check → specs/verify.md; FAIL adds fix tasks → /build again
 ```
 
-1. **`/tasks`.** Review `specs/tasks.md`. Each EARS id must be in a task header. The gate shows the
+1. **`/backlog`.** Review `specs/tasks.md`. Each EARS id must be in a task header. The gate shows the
    coverage as `N/N`. An app with full coverage needs no confirmation. For an agent, you confirm
    the seed eval cases. Example task:
    ```markdown
@@ -271,7 +271,7 @@ Rules during the build:
   - record the change in `tech-overview.md`.
   - treat it as new behaviour.
 - A hostile-input blocker that no criterion covers is a spec gap. Run `/brief` (add an
-  `IF … THEN` criterion) → `/tasks` → `/build` → `/verify`.
+  `IF … THEN` criterion) → `/backlog` → `/build` → `/verify`.
 - After 3 FAIL rounds (2 for a `small` project), you select one option: continue the fixes, cut scope, or accept with known
   issues. Spec-gap fixes do not reset the round count.
 
@@ -331,7 +331,7 @@ The spec changes first, then the code. This guide applies at all stages, also af
 /brief  # describe the feature: new F<n> + EARS criteria (agent: + guardrails, E<n> evals)
 /tech-plan      # only if stack / components / APIs / data model change
 /tech-review    # only if tech-plan ran
-/tasks          # update mode: new tasks for the new EARS ids
+/backlog          # update mode: new tasks for the new EARS ids
 /build          # per new task (or /auto build)
 /verify
 /deploy
@@ -342,10 +342,10 @@ The spec changes first, then the code. This guide applies at all stages, also af
    new criteria. They are the acceptance tests of the feature.
 2. **Select the path:**
    - **The tech plan changes** (new library, component, endpoint, storage or external API). The
-     skill marks `tech-overview.md` as `outdated`. Run `/tech-plan` → `/tech-review`, then `/tasks`.
+     skill marks `tech-overview.md` as `outdated`. Run `/tech-plan` → `/tech-review`, then `/backlog`.
    - **Only EARS criteria change** (a new criterion on existing components, or a changed threshold).
-     Go directly to `/tasks`.
-3. **`/tasks`** (update mode) does these steps:
+     Go directly to `/backlog`.
+3. **`/backlog`** (update mode) does these steps:
    - It adds tasks for the new ids.
    - It keeps finished tasks ticked.
    - It unticks tasks whose criteria changed.
@@ -355,7 +355,7 @@ The spec changes first, then the code. This guide applies at all stages, also af
    `## Reset`) as `outdated`.
 
    A scope change after the MVP is verified gets one record in `specs/changes.md`: the reason, the
-   added, changed and removed ids, the tasks and the release. `/brief` opens the record, `/tasks`
+   added, changed and removed ids, the tasks and the release. `/brief` opens the record, `/backlog`
    adds the tasks and `/deploy` closes it. `PRODUCT.md` stays the only current spec.
 4. **`/build` → `/verify` → `/deploy`**, as in guides 5 and 6.
 
@@ -364,18 +364,18 @@ The spec changes first, then the code. This guide applies at all stages, also af
 Each fix has the EARS id that it restores. A regression test with that id in its name proves the fix.
 
 ```bash
-/tasks fix "total is not rounded on the invoice page"
-/build T12      # the fix task from /tasks fix: failing test F2.3 … first, then the fix
+/backlog fix "total is not rounded on the invoice page"
+/build T12      # the fix task from /backlog fix: failing test F2.3 … first, then the fix
 /verify
 /deploy
 ```
 
-1. **`/tasks fix "<bug>"`** finds the EARS lines that match the bug. It asks you to select the case:
+1. **`/backlog fix "<bug>"`** finds the EARS lines that match the bug. It asks you to select the case:
    - **The code is wrong.** An id covers the behaviour (`F2.3` says "rounded"). The skill adds
      `- [ ] T12 (fix · bug · F2.3) Round invoice total`. The task is done when a test `F2.3 …`
      fails before the fix and passes after the fix.
    - **Spec gap.** No id covers the behaviour (for example, no criterion says what empty input does).
-     The skill writes nothing. Run `/brief` to add the criterion, then run `/tasks fix` again.
+     The skill writes nothing. Run `/brief` to add the criterion, then run `/backlog fix` again.
    - **Not a bug, or out of scope.** The skill writes nothing.
    - **Agent quality bug** (a wrong answer, not a crash). The skill adds `(fix · bug · E<n>)`. You
      give the expected output. It becomes a case in `evals/E<n>.jsonl`. The evals must stay at
@@ -385,7 +385,7 @@ Each fix has the EARS id that it restores. A regression test with that id in its
 3. **`/verify` → `/deploy`.** A fix task sets verify back to `draft`. Thus `/verify` checks the fix
    again before the deploy.
 
-Other skills also add fix tasks, without `/tasks fix`: `/verify` FAIL, a failed `/deploy` with a code
+Other skills also add fix tasks, without `/backlog fix`: `/verify` FAIL, a failed `/deploy` with a code
 cause, and `/operate` (errors in logs, feedback). For these tasks, go directly to `/build`.
 
 ### 10. Upgrade an existing project
@@ -414,7 +414,7 @@ cd market-scanner && claude
   - `done` → `verified`. The next command is `/verify` if verify is not `confirmed`, else `/deploy`.
   - `shipped` → `deployed`. `specs/ship.md` becomes `specs/deploy.md`, with its rounds and status.
 - If the upgrade added a stage that you did not run, it tells you the command. For example, it
-  tells you `/tasks` for a project that was already `building`.
+  tells you `/backlog` for a project that was already `building`.
 - At the end, it offers to commit and asks you to restart Claude Code.
 
 ### 11. Use with other agents
@@ -443,9 +443,9 @@ cd market-scanner && claude
 | The diagram syntax check fails (`/tech-plan`, `/architecture`) | The check uses `npx --no-install @mermaid-js/mermaid-cli`. It never installs the package. If the package is not installed, the skill marks the diagrams `render UNVERIFIED`. Install Node.js and the package to get the check, or let the skill fix the diagram and check again. |
 | The review does not converge | At the round-limit gate, select "cut scope" or "accept with known issues". |
 | Claude Code does not stop and reports failed tests | This is the hook `.claude/hooks/test-on-stop.sh`. It runs the `Test` command from `AGENTS.md` when code changed. Fix the code. The hook blocks a stop only one time. |
-| `/build` does not start | `tasks.md` is missing, not confirmed, or `outdated`. Run `/tasks`. If the plan is `outdated`, run `/tech-plan` and `/tech-review` first. If Stack & commands is still `TODO`, run `/tech-plan`. |
-| `/build` stops with "not in the spec" | This is correct behaviour. For a feature, update `PRODUCT.md` with `/brief`, then run `/tasks` (update). For a bug, run `/brief`, then `/tasks fix "<bug>"` (guide 9). |
-| `/tasks fix` stops | `specs/tasks.md` does not exist. Run `/tasks` first. |
+| `/build` does not start | `tasks.md` is missing, not confirmed, or `outdated`. Run `/backlog`. If the plan is `outdated`, run `/tech-plan` and `/tech-review` first. If Stack & commands is still `TODO`, run `/tech-plan`. |
+| `/build` stops with "not in the spec" | This is correct behaviour. For a feature, update `PRODUCT.md` with `/brief`, then run `/backlog` (update). For a bug, run `/brief`, then `/backlog fix "<bug>"` (guide 9). |
+| `/backlog fix` stops | `specs/tasks.md` does not exist. Run `/backlog` first. |
 | `/verify` does not start | A spec is `outdated` after a scope change. Do guide 8. |
 | `/verify` FAIL: EARS id without a test | The test name must start with the id (`F1.2 …` or `test_F1_2_…`). Run `/build` on the new fix task. |
 | `/factory-upgrade` does not see a factory change | It uses the git `origin` of the factory. Push the factory commit first. |
@@ -460,7 +460,7 @@ AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
 FACTORY.md           phases, tracks, stage → command → input → output → gate (source of truth)
 .gitignore           secrets (.env), deps, local DBs
-.claude/skills/      brief, tech-plan, tech-review, tasks, build, verify, deploy, operate
+.claude/skills/      brief, tech-plan, tech-review, backlog, build, verify, deploy, operate
                      (project stages), auto (inner loops), architecture (diagrams), board (task table)
                      subagent briefs: verify/brief.md, tech-review/brief.md, build/review.md
 .claude/hooks/       test-on-stop.sh — the one hook (runs the tests on stop)

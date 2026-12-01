@@ -5,7 +5,7 @@ Everything about the project lives in `specs/`. Do not rely on chat history.
 
 ## Pipeline
 
-`factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `tasks` → `build` ⇄ `verify` → `deploy` →
+`factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` → `build` ⇄ `verify` → `deploy` →
 `operate` ↻. `tech-plan` also draws `architecture.md`. `size: small` skips `tech-review` and the diagrams. Inner loops (⇄) can run in `/auto`.
 Stages, inputs, outputs, gates: `FACTORY.md`. Empty templates: `specs/templates/`.
 

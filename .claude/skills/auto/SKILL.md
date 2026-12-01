@@ -13,19 +13,19 @@ a verify FAIL round): deferred — recorded under the round, asked at the stop g
 
 ## Never in auto
 
-Stack & architecture approval, a Gate in `/tech-plan`, not fixing an issue, `## Reset`, `/tasks`,
+Stack & architecture approval, a Gate in `/tech-plan`, not fixing an issue, `## Reset`, `/backlog`,
 `/deploy`, `/operate`, `/brief`, push, merge, commits outside the `auto/…` branch. These end
 the run.
 
 ## `/auto plan`
 
-Precondition: PRODUCT header `size: small` → nothing to run; stop, next `/tasks`. Else `stack &
+Precondition: PRODUCT header `size: small` → nothing to run; stop, next `/backlog`. Else `stack &
 architecture approved by user` in the README decision log; missing → stop, suggest `/tech-plan`.
 
 Loop:
 1. Last tech-review round missing, or it is not PASS and has `### Fixes applied` → run
-   `/tech-review`. PASS with `### Fixes applied` (minor fixes) → stop, next `/tasks`.
-2. Verdict PASS → stop at its PASS gate (minors asked as usual; next `/tasks`).
+   `/tech-review`. PASS with `### Fixes applied` (minor fixes) → stop, next `/backlog`.
+2. Verdict PASS → stop at its PASS gate (minors asked as usual; next `/backlog`).
 3. Not PASS and round < 2 → `/tech-plan` (revision). It would Gate or not fix an issue → stop: show
    that question; the user's answer goes to `/tech-plan`, which writes the revision as usual; then
    the user reruns `/auto plan` to continue. Round has a `→ PRODUCT` issue → stop after the
