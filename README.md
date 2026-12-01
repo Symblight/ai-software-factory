@@ -27,8 +27,8 @@ idea ──factory-start──▶ IDEA.md
 
 | Stage | Skill | What the skill does | What you decide |
 |---|---|---|---|
-| `idea` | `factory-start` | Reads the idea (file, inbox, link or text). Creates the project folder, saves the source and fills `IDEA.md`. | The project name |
-| `briefed` | `brief` | Asks ≤ 5 questions. Writes BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria). Sets the type and the size. Checks the criteria before the gate. | Confirm `PRODUCT.md` |
+| `idea` | `factory-start` | Reads the idea (file, inbox, link or text). Creates the project folder, saves the source and fills `IDEA.md`. `factory-start init` only adds the template; the idea comes later (guide 2). | The project name and the location: a new folder or the current folder |
+| `briefed` | `brief` | Fills an empty `IDEA.md` from the files in `specs/sources/`. Asks ≤ 5 questions. Writes BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria). Sets the type and the size. Checks the criteria before the gate. | Confirm `PRODUCT.md` |
 | `tech-planned` | `tech-plan` | Selects a minimal stack from current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture before it writes files |
 | `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | PASS → `/backlog`. Other result → fix. A `small` project skips this stage |
 | `tasked` | `backlog` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Nothing for an app with full coverage. Agent: confirm the seed cases |
@@ -114,7 +114,8 @@ data of other people. You can change the size at the brief gate.
    ```
    To use a different inbox, edit `IDEAS_INBOX` in `~/.claude/skills/factory-start/SKILL.md`.
 
-`factory-start` creates the new project **in the folder where you run Claude Code**. It copies the
+`factory-start` creates the new project in a new subfolder of the folder where you run Claude Code,
+or **in that folder itself** (guide 1). It copies the
 last local commit of the factory (`git archive HEAD`). Thus you must commit template changes before
 you start a project. In a monorepo, the project becomes part of the monorepo. It does no nested
 `git init`, and the first commit contains only the project files.
@@ -126,6 +127,7 @@ A new project does not contain the global skills. In a project, start with `/bri
 | Task | Guides |
 |---|---|
 | Build a new project (app or agent) from start to end | 1 (or 2), 3, 4, 5, 6. Use 7 to run the inner loops faster. |
+| Add the factory to a folder that already has files | 2, then 3, 4, 5, 6 |
 | Add or change a feature | 8 |
 | Fix a bug | 9 |
 
@@ -143,14 +145,48 @@ A new project does not contain the global skills. In a project, start with `/bri
 4. It starts the brief immediately and stops at the brief gate (see guide 3).
 5. At the end, it shows the project path, the artifact statuses, the open TODOs and the next command.
 
+**To use the current folder, not a new subfolder:** add `.` to the command, or say "here". You can
+also select "this folder" when the factory asks for the name.
+```
+/factory-start . ~/ideas/market-scanner.md
+```
+The folder can have files. The factory then adds only the files that are missing (see the table in
+guide 2) and makes no commit.
+
 Other idea sources: a file path (`.md` `.txt` `.pdf` `.docx`), a claude.ai artifact link, a Google
 Doc, a GitHub link, a URL, or plain text in the chat. If the inbox has more than one file, the skill
 asks which one to use.
 
-### 2. Start without the inbox
+### 2. Start with the template only (starter kit)
 
-Copy the template manually. Fill `specs/IDEA.md` (Problem, For whom, Must-have, Not doing, Stack,
-Source). Then run `/brief` in the project.
+Use this guide when the idea is not ready, or when the folder already has files.
+
+1. Go to your projects folder and run `claude`. Then type one of these commands:
+   ```
+   /factory-start init my-project     # a new folder ./my-project/
+   /factory-start init .              # the current folder, which can have files
+   ```
+2. The factory adds the template: `specs/`, `.claude/`, `FACTORY.md`, `AGENTS.md`, `CLAUDE.md`. It
+   does not read an idea and it does not start the brief.
+3. Put the idea file into `specs/sources/` (`.md` `.txt` `.pdf` `.docx`; more than one file is
+   possible). As an alternative, fill `specs/IDEA.md` manually (Problem, For whom, Must-have, Not
+   doing, Stack, Source).
+4. Run `claude` in the project folder and type `/brief`. If `IDEA.md` is empty, the brief fills it
+   from the files in `specs/sources/`. Then it continues as in guide 3.
+
+In a folder that already has files, the factory adds only the files that are missing. This is the
+same for `/factory-start . <idea>` (guide 1):
+
+| The folder already has | What the factory does |
+|---|---|
+| `specs/README.md` | Stops. The folder is a factory project. Use `/factory-upgrade`. |
+| `README.md`, code and other files | Keeps them. |
+| `.gitignore` | Adds the lines that are missing. |
+| `CLAUDE.md` | Adds the line `@AGENTS.md`. |
+| `AGENTS.md`, `.claude/settings.json` | Asks you: merge or stop. |
+
+In a new folder, the factory makes the first commit. In a folder that already has files, it makes
+no commit. Examine the added files and commit them.
 
 ### 3. Write the brief
 
@@ -446,7 +482,8 @@ cd market-scanner && claude
 | Project skills (`/brief` …) not found | Start `claude` in the project folder, not in a parent folder or monorepo root. |
 | A new project does not have your latest template edits | Commit the edits in the factory first. A new project copies the last commit. |
 | "Folder exists and is not empty" | Select a different project name. |
-| `brief` stops immediately | `IDEA.md` has no Problem or Must-have. Describe the idea. |
+| `brief` stops immediately | `IDEA.md` has no Problem or Must-have, and `specs/sources/` has no idea file. Put the idea file into `specs/sources/`, or describe the idea. |
+| `factory-start` makes a subfolder, but you want the current folder | Add `.` to the command: `/factory-start . <idea>` or `/factory-start init .` |
 | The diagram syntax check fails (`/tech-plan`, `/architecture`) | The check uses `npx --no-install @mermaid-js/mermaid-cli`. It never installs the package. If the package is not installed, the skill marks the diagrams `render UNVERIFIED`. Install Node.js and the package to get the check, or let the skill fix the diagram and check again. |
 | The review does not converge | At the round-limit gate, select "cut scope" or "accept with known issues". |
 | Claude Code does not stop and reports failed tests | This is the hook `.claude/hooks/test-on-stop.sh`. It runs the `Test` command from `AGENTS.md` when code changed. Fix the code. The hook blocks a stop only one time. |
@@ -474,6 +511,7 @@ FACTORY.md           phases, tracks, stage → command → input → output → 
 .claude/settings.json  registers the hook
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
+specs/sources/       idea files and feedback (originals; created by factory-start)
 specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, deploy, operate
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)

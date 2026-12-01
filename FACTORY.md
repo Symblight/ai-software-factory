@@ -41,10 +41,14 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 - Reads: idea source
 - Writes (line budget): project folder, `specs/sources/`, `IDEA.md` (≤ 30)
 - Gate (human): name; then runs `brief` with its gate
+- Location: a new subfolder (default) or the current folder (`.` / "here"); a folder with files
+  gets only the missing files, nothing is overwritten
+- `factory-start init [<name> | .]`: template only — no idea, no `brief`. Idea files go to
+  `specs/sources/`, then `/brief`
 
 ### `briefed` — `/brief`
 
-- Reads: `IDEA.md`
+- Reads: `IDEA.md`; empty → fills it first from the idea files in `specs/sources/`
 - Writes (line budget): `BUSINESS.md` (≤ 40), `PRODUCT.md` (≤ 90; type `app` | `agent`, size `small`
   | `standard` — agent adds guardrails + `E<n>` evals with label definitions, spend + latency
   limits; access criteria if reachable over a network; `Screens` for a UI); spec check before
@@ -175,4 +179,5 @@ step and stops at the first point that needs a person:
 
 ## What to fill in by hand
 
-Only `specs/IDEA.md`, if you do not use `factory-start`. Then run `/brief`.
+Nothing with `factory-start <idea>`. After `factory-start init`: put the idea file(s) into
+`specs/sources/` (or fill `specs/IDEA.md`), then run `/brief`.

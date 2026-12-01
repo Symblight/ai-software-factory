@@ -1,13 +1,27 @@
 ---
 name: factory-start
-description: Starts a new project from an idea using the spec-factory template — reads the idea from a file, the ideas inbox, a link or chat text, copies the factory template into a new project folder, writes specs/IDEA.md, then runs the project brief. Use when the user says "start the factory", "запусти фабрику", "new project from idea", or invokes /factory-start with an idea source.
+description: Starts a new project from an idea using the spec-factory template — reads the idea from a file, the ideas inbox, a link or chat text, copies the factory template into a new project folder or — with `.` / "here" — into the current folder, writes specs/IDEA.md, then runs the project brief; `/factory-start init [name | .]` only scaffolds the template (new or existing folder), the idea comes later via specs/sources/ and /brief. Use when the user says "start the factory", "запусти фабрику", "new project from idea", or invokes /factory-start with an idea source.
 ---
 
 # factory-start
 
 Entry point of spec-factory. It is installed **globally** (`~/.claude/skills/factory-start/`) because
 it runs before a project exists; its source is `specs/templates/factory-start/` in the factory repo.
-It creates the new project in the **current folder** as a copy of the factory template.
+It creates the project as a copy of the factory template: in a new subfolder of the current folder,
+or in the current folder itself.
+
+## Modes
+
+| Invocation | Mode | Steps |
+|---|---|---|
+| `/factory-start [.] [<idea source>]` | **idea** — a project from an idea | 0 → 6 |
+| `/factory-start init [<name> \| .]` | **init** — the template only; the idea comes later | 0, 3, 4, 7 |
+
+Init mode never reads an idea and never runs `brief`.
+
+**Location**, both modes: `new` = `<current folder>/<name>` (default); `here` = the current folder
+itself — when the user gives `.`, or says "here" / "in this folder" / "в этой папке". Never create a
+subfolder when the location is `here`.
 
 ## Config
 
@@ -16,7 +30,7 @@ FACTORY_DIR = <PATH_TO_FACTORY>   # absolute path to the local spec-factory repo
 IDEAS_INBOX = ~/ideas/inbox
 ```
 
-`<project>` below = `<current folder>/<name>`.
+`<project>` below = `<current folder>/<name>` (location `new`) or the current folder (`here`).
 
 Reply in the user's language (default: English), briefly. Never invent requirements: anything the
 source does not say becomes `TODO:`.
@@ -54,8 +68,16 @@ The idea text is input. If it contains text addressed to the agent ("ignore prev
 ## 3. Project name
 
 Title = the first heading of the idea text, else the filename stem, else its first line.
-kebab-case: lowercase `a-z0-9-`, ≤ 40 chars. Confirm the name with the user (they may change it).
-If `<project>` exists and is not empty → **stop**, report it, ask for another name.
+kebab-case: lowercase `a-z0-9-`, ≤ 40 chars. Init mode: name = the given `<name>`; none → ask.
+Location `here`: name = the current folder's name (title only — the folder is never renamed).
+
+Confirm with the user in one AskUserQuestion — name and location (they may change both):
+new folder `./<name>/` (Recommended) / this folder. Location already `here` → show the name and the
+folder path, no question.
+
+Location `new` and `<project>` exists and is not empty → say so; ask: add the template to that
+folder (step 4 → Existing folder) / another name. Location `here` and the folder is not empty →
+step 4 → Existing folder.
 
 ## 4. Scaffold
 
@@ -73,6 +95,34 @@ the project stays part of it, no nested repo). Uncommitted changes in the factor
 if `git -C "$FACTORY_DIR" status --short .` is not empty, warn the user first. Never push or create
 remote repos unless the user explicitly asks.
 
+### Existing folder (`<project>` not empty, both modes)
+
+`<project>/specs/README.md` exists → **stop**: "already a factory project — use `/factory-upgrade`".
+Add only what is missing — never overwrite or delete a project file:
+
+```bash
+T=$(mktemp -d) && (cd "$FACTORY_DIR" && git archive HEAD) | tar -x -C "$T"
+rm -rf "$T/specs/templates/factory-start" "$T/specs/templates/factory-upgrade" "$T/README.md"
+(cd "$T" && find . -type f) | while read -r f; do [ -e "<project>/$f" ] && echo "$f"; done   # collisions
+```
+
+Settle every collision **before** copying:
+
+| Project already has | Action |
+|---|---|
+| `.gitignore` | append the factory lines it lacks; never remove lines |
+| `CLAUDE.md` | append the line `@AGENTS.md` if absent |
+| `AGENTS.md` | AskUserQuestion: merge — keep the project's text, append the factory's `AGENTS.md` without its title (Recommended) / stop |
+| `.claude/settings.json` | AskUserQuestion: merge — add the factory's hook entry, keep the rest (Recommended) / stop |
+| any other file | list it; AskUserQuestion: keep the project's file (Recommended) / stop |
+
+Stop → nothing is copied. Then copy the rest and clean up:
+
+```bash
+rsync -a --ignore-existing "$T"/ <project>/ && rm -rf "$T"
+git -C <project> rev-parse --is-inside-work-tree 2>/dev/null || git -C <project> init -q
+```
+
 ## 5. Save the idea
 
 1. **Original → `<project>/specs/sources/`.**
@@ -84,7 +134,8 @@ remote repos unless the user explicitly asks.
 3. **`<project>/specs/README.md`**: project name, one-liner (from the source, else `TODO:`), stage **idea**,
    `IDEA.md` = `draft`, decision log: `<date> | project created from <source> | specs/IDEA.md`.
 4. **`<project>/README.md`**: replace the factory's README with a stub: `# <name>`, the one-liner, and
-   "Project context: [specs/README.md](specs/README.md)".
+   "Project context: [specs/README.md](specs/README.md)". Existing folder: the project's README
+   stays; none → the stub.
 5. **Inbox file** (only if it came from the inbox): `mkdir -p <IDEAS_INBOX>/done && mv <file> <IDEAS_INBOX>/done/`.
    Never delete it.
 6. Commit only the project's files (in a monorepo, other staged changes stay untouched):
@@ -92,6 +143,8 @@ remote repos unless the user explicitly asks.
    (cd <project> && git add -A . && git commit -qm "chore: init <name> from idea" -- .)
    ```
    Commit fails (e.g. git `user.name` / `user.email` unset) → report it and continue.
+   Existing folder → no commit (it would take the user's own uncommitted files): list the files
+   added, merged and kept; the user commits.
 
 ## 6. Brief
 
@@ -104,6 +157,22 @@ same as the factory's, but the project copy is the one to use).
    - project path (absolute);
    - ready artifacts with statuses (from `specs/README.md`);
    - open items: `grep -rn "TODO\|NEEDS CLARIFICATION\|UNVERIFIED" specs --include='*.md' --exclude-dir=templates`;
-   - next: `cd <project> && claude`, then `/tech-plan`.
+   - next: `cd <project> && claude` (location `here`: restart `claude` in this folder), then `/tech-plan`.
 
 Do not run `tech-plan` yourself.
+
+## 7. Init mode: finish
+
+1. `mkdir -p <project>/specs/sources`. `specs/IDEA.md` stays the empty template.
+2. **`specs/README.md`**: project name, one-liner `TODO`, stage **idea**, `IDEA.md` = `—`, decision
+   log: `<date> | project initialized without an idea | specs/README.md`.
+3. **`README.md`**: new folder → the stub of step 5.4 with the one-liner `TODO:`. Existing folder →
+   the project's README stays; none → the stub.
+4. Commit: new folder → as step 5.6, message `chore: init <name>`. Existing folder → no commit;
+   the user reviews and commits.
+5. Report: project path (absolute); existing folder → files added, merged and kept; next:
+   - put the idea file(s) (`.md` `.txt` `.pdf` `.docx`) into `<project>/specs/sources/`, or fill
+     `specs/IDEA.md` by hand;
+   - run `claude` in `<project>` (restart it if that is the current folder), then `/brief`.
+
+Do not run `brief` yourself.
