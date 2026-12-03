@@ -19,11 +19,13 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 1. README stage → **building**; the task's marker → `- [~]`; `/board` sync.
 2. **Read narrowly.** `grep -nF -- '- F1.1 '` (per EARS id) in PRODUCT.md and the related headings in
-   tech-overview.md; Read only those lines plus the code the task touches.
+   tech-overview.md; Read only those lines, `tasks.md → ## Notes` (if any) and the code the task
+   touches.
 3. **Test first.** One test per EARS id, named with the id, asserting the criterion's values. Run
    it; it fails because the behaviour is missing, in whatever form (assertion, missing module,
    the entry point's usage error or exit code) — never a test that passes, or fails for an
-   unrelated cause. Tests of a task without EARS ids (setup, riskiest assumption, ops) are named
+   unrelated cause. **Red evidence:** keep each new test's failing line from that run for the
+   gate's `Red first` row — no line, no proof the test came first. Tests of a task without EARS ids (setup, riskiest assumption, ops) are named
    `T<n> …` / `test_T<n>_…`; already green (setup) → say so in Tests, not a test-first failure.
    A smoke task needs no new test: done = its `Done when` command passes.
    A task with `F<n> e2e` in `Done when`: that test, named `F<n> e2e …` / `test_F<n>_e2e_…`,
@@ -38,8 +40,10 @@ One task of `specs/tasks.md` → code + tests, ticked task.
    breaks. An earlier task's test goes red: edit it only if this task's EARS ids changed the
    spec'd output it asserts (e.g. an exact-output e2e) — set the expected value to the new spec'd
    output, keep every assertion, name it in Tests; otherwise it is a regression → fix the code.
+   **Attempt limit:** one test still red after 3 attempts (attempt = a code change + a Test run)
+   → Stop and ask; never a 4th.
 5. **Review** — a task with `F` ids only; skipped (`Review: skipped (<why>)`) for `size: small`,
-   no Agent tool, or a caller that runs it itself (`/auto build`). One Agent call
+   no Agent tool, or a caller that runs it and the tick itself (`/auto build`: steps 5 and 7). One Agent call
    (`general-purpose`); the prompt is only these lines — never your own summary of the work:
    ```
    Read <abs>/.claude/skills/build/review.md and follow it exactly.
@@ -50,9 +54,13 @@ One task of `specs/tasks.md` → code + tests, ticked task.
    reviewer calls per task. Still `FIX` → Stop and ask. A `note` reporting an unhandled error at
    an input boundary the change adds → `fix (corrected)`, verdict `FIX` — the one binding class
    (review.md B). Other `note` findings → the gate, no action.
-6. Agent task with `E<n>` ids → **Evals** below, then tick (`- [x]`). Otherwise tick the task. On tick append
-   ` · tests <total>` (the Test command's total) to the task header.
-   Then `/board` sync. Blocked / stopped → the task stays `[~]`.
+6. Agent task with `E<n>` ids → **Evals** below.
+   **Note** (optional, ≤ 1 per task): a fact a later task's builder needs that neither the specs
+   nor a quick `grep` of the code gives (test helper, fixture, gotcha) → `- T<n>: <fact>` under
+   `## Notes` at the end of tasks.md. ≤ 10 lines in all — at the cap replace the stalest. Never a
+   product or technical decision — those go through the Drift guard.
+7. **Tick** — only after steps 4–6 pass: `- [x]`, append ` · tests <total>` (the Test command's
+   total) to the task header, then `/board` sync. Blocked / stopped → the task stays `[~]`.
 
 ## Evals (agent only)
 
@@ -103,8 +111,9 @@ One task of `specs/tasks.md` → code + tests, ticked task.
   criterion → `/brief`. A red-team case is never dropped or weakened.
 - Review still `FIX` after its re-review → show the open findings; ask: fix again (Recommended) /
   tick with them listed in the gate.
-- Tests won't go green, or an external blocker (API key, quota, access) → report, ask. Never weaken
-  or skip a test. Missing `.env` keys → ask; never invent values.
+- Tests won't go green (step 4 attempt limit), or an external blocker (API key, quota, access) →
+  report what was tried, ask. Never weaken or skip a test. Missing `.env` keys → ask; never
+  invent values.
 
 ## Drift guard — specs change before code
 
@@ -137,6 +146,7 @@ Output exactly this, nothing else (no narration, no code dumps; titles from task
 | Item | Value |
 |---|---|
 | Tests | <passed>/<total> green · new: `F1.1 …`, `F1.2 …` |
+| Red first | `F1.1` <its failing line, ≤ 60 chars> · `F1.2` … |
 | Evals | E1 72% / 90% (baseline) · E2 95% / 90% ✅ |
 | Review | ✅ OK · ⚠ notes: <what> · skipped (<why>) |
 | Files | `path` (+a −d), … |
@@ -147,6 +157,7 @@ Next: `/build` (T<n+1>) · or `/verify` when all are ticked · commit? (only if 
 
 Status `🔄 in progress` for a `[~]` task. `Board:` line (`/board`) under the gate if `Board: github …`.
 
-App or a task without `E` ids → omit the Evals row.
+App or a task without `E` ids → omit the Evals row. No new test (smoke, already-green setup) →
+`Red first` = `— (<why>)`.
 Blocked / stopped (Stop and ask, Drift guard) → same progress table, the task's status `⛔ blocked`,
 then `### Blocker` with one line: what, why, and the choice asked.

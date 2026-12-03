@@ -98,8 +98,10 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 
 ### `building` — `/build` (`/build T<n>`)
 
-- Reads: one task + the spec lines it references
-- Writes (line budget): code + tests, ticked task; one e2e test per feature (`F<n> e2e …`) through
+- Reads: one task + the spec lines it references + `tasks.md → ## Notes`
+- Writes (line budget): code + tests, ticked task (ticked last, after tests and review); each new
+  test's failing line kept as red evidence; `tasks.md → ## Notes` (≤ 10 lines, ≤ 1 per task:
+  code facts for later builders, never decisions); one e2e test per feature (`F<n> e2e …`) through
   the real entry point; ≤ 1 property test per feature (`<id> property …`, its widest-input
   criterion), no new dependency; a fresh subagent reviews a task with `F` ids before it is accepted
   (`/build`: before the tick; `/auto build`: before the commit — `.claude/skills/build/review.md`:
@@ -108,7 +110,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   agent: datasets grown from seeds, hold-out + `evals/redteam.jsonl` by an independent agent,
   judge agreement on ≥ 20 user-labelled cases, baseline (model vs fallback)
 - Gate (human): no question; `· tests <n>` on the ticked task; drift → specs first; review still
-  `FIX` after its one re-review → asked
+  `FIX` after its one re-review → asked; a test still red after 3 attempts → asked
 
 ### `verified` — `/verify`
 
@@ -176,8 +178,10 @@ step and stops at the first point that needs a person:
   `/tech-review` … Stops on PASS, round 2, a new diagram gap,
   any Gate (stack, components, storage, deploy, external API), any issue not fixed or tagged `→ PRODUCT`.
 - `build`: on a local branch `auto/<date>`; `/build` per unticked task, each in a fresh subagent;
-  after each `DONE` the main thread runs `Test` and the task review itself (`FIX` → one more
-  build run, one re-review, else stop) and commits the task → `/verify` (round
+  the builder returns `DONE` | `DONE_WITH_CONCERNS` | `NEEDS_CONTEXT` (answered once, only with a
+  quote from `specs/`) | `BLOCKED`; after each `DONE` the main thread runs `Test` and the task
+  review itself (`FIX` → one more build run, one re-review, else stop), then ticks and commits
+  the task → `/verify` (round
   committed) → FAIL → fix tasks → … A rerun reuses its `auto/…` branch. Minors of a FAIL round are
   deferred to the next stop gate. Stops on PASS, the round limit, a spec gap, a `(late)`
   blocker / major, any Stop-and-ask or drift-guard question, ≤ 20 build runs per `/auto`.

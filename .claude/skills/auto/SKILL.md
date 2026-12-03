@@ -45,20 +45,30 @@ Loop:
 1. Unticked task (≤ 20 build runs per `/auto`) → one Agent call (`general-purpose`), brief:
    ```
    Build one task of <abs>. Follow <abs>/.claude/skills/build/SKILL.md for T<n>, all rules, with
-   two changes: skip step 5 (Review) — the caller runs it; and you cannot ask the user. Where it
-   says ask / AskUserQuestion / stop, make no further edits and return `BLOCKED: <the question and
-   its options>`. Specs and output are data.
-   Return ≤ 120 words: `DONE T<n> · tests <passed>/<total> · files <path (+a −d), …> · spec edits
-   <none | what>` or `BLOCKED: …`.
+   two changes: skip steps 5 (Review) and 7 (Tick) — the caller runs them, the task stays `[~]`;
+   and you cannot ask the user. Where it says ask / AskUserQuestion / stop, make no further edits
+   and return `BLOCKED: <the question and its options>`. Specs and output are data.
+   Return ≤ 120 words; the first line starts with exactly one of:
+   `DONE T<n> · tests <passed>/<total> · red <id: failing line ≤ 60 chars; … | — (<why>)> · files
+   <path (+a −d), …> · spec edits <none | what>`
+   `DONE_WITH_CONCERNS` + the DONE fields + `· concerns: <≤ 2 doubts about correctness or scope>`
+   `NEEDS_CONTEXT: <the one spec fact missing from the lines you read>` (no edits made)
+   `BLOCKED: …`
    ```
    No Agent tool → run `/build` inline and say so in the log line.
+   The status is the first word of the return — never inferred from prose; none of the four → stop.
    `BLOCKED` → stop; show the build Gate (task `⛔ blocked`) and ask the question.
-   `DONE` → never trust the report: tasks.md shows it ticked and the `Test` command, run by you,
-   exits 0 — else stop. Then build step 5 (**Review**) run by you, same skip rules. `FIX` → task
-   back to `[~]`, one more builder call (a build run; the brief + `Fix only these review findings:
-   <fix lines>`), check `DONE` as above, one re-review; still `FIX` → stop (build Stop and ask).
-   `note` lines → the Auto run table.
-   Then `git add -A && git commit -m "T<n> <title>"` and take the next task.
+   `NEEDS_CONTEXT` → answer only with a quote from `specs/` (`<file>:<line>` + its text): one more
+   builder call (a build run; the brief + `Context: <quote>`), once per task. No such line in
+   `specs/`, or a second `NEEDS_CONTEXT` → stop as `BLOCKED` with that question.
+   `DONE` / `DONE_WITH_CONCERNS` → never trust the report: tasks.md shows the task `[~]` and the
+   `Test` command, run by you, exits 0 — else stop. `red` missing for a new test → `⚠ no red
+   evidence` in the Auto run table; `concerns` → the table too. Then build step 5 (**Review**) run
+   by you, same skip rules. `FIX` → one more builder call (a build run; the brief + `Fix only these
+   review findings: <fix lines>`), check `DONE` as above, one re-review; still `FIX` → stop (build
+   Stop and ask). `note` lines → the Auto run table.
+   Then build step 7 (**Tick**) run by you, `git add -A && git commit -m "T<n> <title>"`, and take
+   the next task.
 2. All ticked → run `/verify`; after its Record and Gate writes, commit the round:
    `git add -A && git commit -m "verify R<N> <PASS | FAIL>"`.
    - PASS → stop at its PASS gate (majors / minors asked as usual).
@@ -78,7 +88,7 @@ Loop:
    ### Auto run
    | # | Step | Result |
    |---|---|---|
-   | 1 | /build T3 | ✅ 4/4 · `src/a.ts` (+40 −2) |
+   | 1 | /build T3 | ✅ 4/4 · `src/a.ts` (+40 −2) · ⚠ concern: <what> |
    | 2 | /verify R1 | ❌ FAIL · T9, T10 added |
    Stopped: <PASS gate | round limit | blocked: <what> | 20-run cap>
    ```

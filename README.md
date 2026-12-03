@@ -322,13 +322,16 @@ id in the name. The skills do not write code that the spec does not cover.
 
    The answer is the `Board:` line in `AGENTS.md`. To change it, edit that line.
 2. **`/build`.** It does one task per run, in order:
-   1. It writes the failing tests first, for example `test("F1.2 alerts within 60 s", …)`.
+   1. It writes the failing tests first, for example `test("F1.2 alerts within 60 s", …)`. The
+      report shows the failing line of each new test (`Red first`).
    2. It writes the minimum code.
-   3. It runs the test command from `AGENTS.md`.
+   3. It runs the test command from `AGENTS.md`. If one test is still red after 3 attempts, it
+      stops and asks you.
    4. A fresh subagent reviews the task: first against the spec, then for code quality. An
       unhandled error at a new input is always fixed in the same task. A `small` project has no
       task review.
-   5. It ticks the task and stops.
+   5. It ticks the task and stops. It can add one line to `## Notes` in `tasks.md`: a code fact
+      that the next tasks need (max 10 lines in total).
 
    Each feature gets one e2e test (`F1 e2e …`) that starts the real program. A feature with a
    wide input class (a parser, a sort, a sum) also gets one property test with generated inputs.
@@ -412,7 +415,8 @@ task, a drift question, a stack change, or 20 build runs. Minor issues of a FAIL
 that stop. `FACTORY.md → Auto mode` lists what `/auto` never does.
 
 `/auto build` works on a local branch `auto/<date>`. After each task it runs the tests and the task
-review itself, then it commits the task. It also commits each verify round. It never pushes and
+review itself, then it ticks and commits the task. If a builder needs a spec fact, the main thread
+answers one time with a quote from `specs/`. If there is no such line, the run stops. It also commits each verify round. It never pushes and
 never merges. You review the branch at the end and merge it yourself.
 
 ### 8. Add or change a feature (spec-driven)
