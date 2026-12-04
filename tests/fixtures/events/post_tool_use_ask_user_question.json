@@ -1,0 +1,61 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/project/.transcript.jsonl",
+  "cwd": "/project",
+  "scratchpad_dir": "/project/.scratchpad",
+  "prompt_id": "prompt-0",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "Approve the gate?",
+        "header": "Gate",
+        "options": [
+          {
+            "label": "Approve",
+            "description": "as shown"
+          },
+          {
+            "label": "Change",
+            "description": "say what"
+          }
+        ],
+        "multiSelect": false
+      }
+    ],
+    "answers": {
+      "Approve the gate?": "Approve"
+    },
+    "annotations": {}
+  },
+  "tool_response": {
+    "questions": [
+      {
+        "question": "Approve the gate?",
+        "header": "Gate",
+        "options": [
+          {
+            "label": "Approve",
+            "description": "as shown"
+          },
+          {
+            "label": "Change",
+            "description": "say what"
+          }
+        ],
+        "multiSelect": false
+      }
+    ],
+    "answers": {
+      "Approve the gate?": "Approve"
+    },
+    "annotations": {}
+  },
+  "tool_use_id": "toolu_0",
+  "duration_ms": 1
+}

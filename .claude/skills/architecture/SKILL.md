@@ -13,7 +13,7 @@ and `## Agent behavior` (agent).
 
 ## Preconditions
 
-- No tech-overview.md → stop, suggest `/tech-plan`.
+- No tech-overview.md → stop.
 - Standalone, architecture.md header `from tech-overview vN` = the current tech-overview version
   → show how to view it; regenerate only if the user asks. Otherwise (missing, older source) → generate.
 - Always regenerate the whole file (it is derived; history is in git). Version `vN+1`.
@@ -69,8 +69,8 @@ One `mermaid` block per section; a section whose source is empty → `- none (<w
 
 Run `## Steps`, then show the section list, `## Gaps`, and how to view: GitHub / VS Code / JetBrains
 Markdown preview render Mermaid; the SVGs from step 3 are in `<temp dir>` (`open <file>.svg` on
-macOS). No stage change; status `draft` (→ `confirmed` with the next `/tech-review` PASS; stage
+macOS). No stage change; status `draft` (→ `confirmed` by a `/tech-review` PASS; stage
 already **tech-approved** or later → `confirmed` if `## Gaps` is `- none`).
 - Only layout, grouping or labels change here. A change to components, flows, storage or APIs, or
-  an open gap, is a plan change → next `/tech-plan` (revise parts with the `G<n>` lines).
+  an open gap, is a plan change, not made here (`blueprint.json → stages.architecture.to`; the `G<n>` lines are its input).
 - Never start the next stage yourself.

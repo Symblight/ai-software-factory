@@ -12,12 +12,12 @@ the rules in `## 2. Record`.
 
 ## Preconditions
 
-- No tech-overview.md → stop, suggest `/tech-plan`.
+- No tech-overview.md → stop.
 - PRODUCT header `size: small` → not a stage of this project (tech-review = `skipped` by
   `/tech-plan`); run only because the user invoked it.
 - No `stack & architecture approved by user` line (`size: small`: `stack approved by user`) in
-  the `specs/README.md` decision log (grep) → stop: not approved; suggest `/tech-plan` (approve
-  as is).
+  the `specs/README.md` decision log (grep) → stop: the hard gate stack & architecture is not
+  approved — only the user approves it (the `tech-plan` gate, or typed `/approve stack`).
 - architecture.md missing, `outdated`, or its header `from tech-overview vM` ≠ the tech-overview
   version → redraw first: `.claude/skills/architecture/SKILL.md → ## Steps` (no gate).
 - `N` = `## Round` headings after the last `scope change` or `new cycle` `## Reset` (a `spec gap`
@@ -56,21 +56,16 @@ Show the verdict and issues.
 - **PASS** → README: stage **tech-approved**, tech-overview, architecture and tech-review = `confirmed`, log
   `<date> | tech plan approved (round N) | tech-review.md`. Minors listed → ask per minor (≤ 4 per
   AskUserQuestion, more → numbered list): fix (Recommended for a code / deploy defect or a
-  `→ PRODUCT` minor) / accept (Recommended for every other minor); append under the round `### Minor decisions` with `- <issue #> → fix | accept`. Any fix →
-  next `/tech-plan` (revision of those only, no new review round), then `/backlog`; else next `/backlog`.
-  A `→ PRODUCT` minor marked fix → `/brief` (update) instead of `/tech-plan`.
-- **Not PASS** → stage stays **tech-planned**, tech-review = `draft`. N < 2 → next `/tech-plan`
-  (revision), then `/tech-review`. Any `→ PRODUCT` issue (spec gap) → next `/tech-plan` (revision of
-  the rest), then `/brief` (update; it appends a `spec gap` `## Reset`, which keeps N), then its
-  next command / `/tech-review`. N = 2 → gate below.
+  `→ PRODUCT` minor) / accept (Recommended for every other minor); append under the round `### Minor decisions` with `- <issue #> → fix | accept`.
+- **Not PASS** → stage stays **tech-planned**, tech-review = `draft`. N = 2 → gate below.
 
 ### Gate after 2 rounds
 
 AskUserQuestion (no Recommended option):
 - Accept with known issues → statuses as PASS; accepted issues in the log.
-- Cut scope → `/brief` (update; appends a Reset), then `/tech-plan`, `/tech-review`.
-- One more cycle → append `## Reset · <date> · new cycle approved by user`, then `/tech-plan`.
+- Cut scope → no status change.
+- One more cycle → append `## Reset · <date> · new cycle approved by user`.
 
 README `Metrics:` line → set `review rounds <n>` — every `## Round` heading in tech-review.md,
 Resets ignored (line missing → add it under `## Stage`).
-Log the choice. Never start the next stage yourself.
+Log the choice. Next: the transition in `blueprint.json → stages.tech-review.to` whose `when` holds — name its command; never start it yourself.
