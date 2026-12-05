@@ -1,5 +1,5 @@
 // @ts-check
-// `factory.mjs ticket next | take <id> | set <id> <status>`: local tickets in specs/tickets.md (F6.9, F6.12, F6.13).
+// `factory.mjs ticket list | next | take <id> | set <id> <status>`: local tickets in specs/tickets.md (F6.9, F6.12–F6.15).
 // `next` / `take` only check and name the ticket and its branch; the `ticket` skill makes the branch and sets statuses.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { JOURNAL } from './journal.mjs';
 const TICKETS = 'specs/tickets.md';
 /** `set` argument → [marker, name] (F6.12). */
 const STATUSES = { todo: [' ', 'Todo'], progress: ['~', 'In progress'], review: ['?', 'In review'], done: ['x', 'Done'] };
-const USAGE = 'usage: factory.mjs ticket next | take <id> | set <id> <todo | progress | review | done>';
+const USAGE = 'usage: factory.mjs ticket list | next | take <id> | set <id> <todo | progress | review | done>';
 /** `- [<marker>] #<id> <title>`, a trailing CR kept out of the title. */
 const LINE_RE = /^- \[([ ~?x])\] #(\S+) (.*?)\r?$/;
 
@@ -49,7 +49,7 @@ function dirtyTree(root) {
 /** @param {string[]} args @returns {number} exit code */
 export function cmdTicket(args) {
   const [sub, id0, status] = args;
-  const ok = (sub === 'next' && args.length === 1) || (sub === 'take' && args.length === 2) || (sub === 'set' && args.length === 3);
+  const ok = ((sub === 'next' || sub === 'list') && args.length === 1) || (sub === 'take' && args.length === 2) || (sub === 'set' && args.length === 3);
   if (!ok) {
     eprint('ticket error: ' + USAGE);
     return 1;
@@ -75,6 +75,14 @@ export function cmdTicket(args) {
   }
   if (text.startsWith('\uFEFF')) return fail(`${file}: starts with a UTF-8 BOM`); // F6.14
   const all = parse(text);
+  if (sub === 'list') { // F6.15: every ticket, grouped by status in board order
+    for (const [mark, name] of Object.values(STATUSES)) {
+      const group = all.filter((t) => t.mark === mark);
+      print(`${name} (${group.length})`);
+      for (const t of group) print(`  #${t.id} ${t.title}`);
+    }
+    return 0;
+  }
   const id = sub === 'next' ? null : id0.replace(/^#/, '');
   if (sub === 'set' && !Object.prototype.hasOwnProperty.call(STATUSES, status)) {
     const names = Object.values(STATUSES).map(([, n]) => n).join(', ');

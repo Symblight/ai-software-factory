@@ -74,9 +74,9 @@ test('F1.1 one JSON blueprint at the project root defines every stage, transitio
       assert.ok(typeof gate.open_when === 'string' && gate.open_when.trim(), name + '.' + gateName + ': has `open_when`');
     }
   }
-  // every stage skill of this repo is a stage of the blueprint (approve is not a stage)
+  // every stage skill of this repo is a stage of the blueprint (approve, repo, tickets are not stages)
   for (const dir of fs.readdirSync(path.join(REPO, '.claude/skills'))) {
-    if (dir === 'approve' || !skillFile(dir)) continue;
+    if (['approve', 'repo', 'tickets'].includes(dir) || !skillFile(dir)) continue;
     assert.ok(names.some((n) => bp.stages[n].skill === dir), 'skill ' + dir + ' is a blueprint stage');
   }
 });

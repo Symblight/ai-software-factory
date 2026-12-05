@@ -162,6 +162,14 @@ function latestApprovalBound(root, gate) {
   return typeof bound === 'string' ? bound : null;
 }
 
+/** F4.6: the status-line mark of a hard gate. @param {Gate|undefined} spec @param {string} gate @param {string} root
+ * @returns {'✓'|'!'|'·'} ✓ the latest approval holds · ! it is stale or cannot be checked · · no approval */
+export function gateMark(spec, gate, root) {
+  const latest = latestApprovalBound(root, gate);
+  if (latest === null) return '·';
+  return latest === computeBound(spec, root) ? '✓' : '!';
+}
+
 /** @param {Blueprint} bp @param {unknown} gate @param {string} root @returns {string|null} null when the latest
  * approval of `gate` is bound to the current content / commit, else why not */
 function invalidApproval(bp, gate, root) {

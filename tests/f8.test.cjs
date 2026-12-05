@@ -320,7 +320,7 @@ test('F8.3 uninstall without --yes prints the plan and deletes nothing', () => {
   assert.ok(!head.includes('  ' + SKILL + '\n') && !r.stdout.includes('specs/templates/PRODUCT.md'));
   const [kept, also] = rest.split('\nAlso removed:\n');
   assert.strictEqual(kept, '  ' + SKILL + '\n');
-  assert.match(also, /\.claude\/settings\.json: 7 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\)\n/);
+  assert.match(also, /\.claude\/settings\.json: 7 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\), status line\n/);
   assert.match(also, /AGENTS\.md: the factory sections \(`## Stack & commands` stays\)\n/);
   assert.match(also, /\.claude\/factory-manifest\.json\n/);
   assert.match(r.stdout, /nothing deleted/);
@@ -351,7 +351,7 @@ test('F8.3 uninstall --yes deletes the unchanged manifest files, the hook entrie
     assert.strictEqual(there, folder === 'specs/templates/factory-start', 'emptied folders are removed: ' + folder);
   }
   assert.ok(r.stdout.includes(`Deleted: ${owned.length} file(s)\n`), r.stdout);
-  assert.match(r.stdout, /\.claude\/settings\.json: removed 7 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\)\n/);
+  assert.match(r.stdout, /\.claude\/settings\.json: removed 7 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\), status line\n/);
   assert.match(r.stdout, /\.claude\/factory-manifest\.json: deleted\n/);
   const again = uninstall(dir, '--yes'); // F8.7: the manifest is gone
   assert.strictEqual(again.status, 1);

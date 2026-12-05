@@ -677,3 +677,15 @@ test('F6.14 a tickets.md with a BOM or invalid UTF-8: next, take and set change 
     }
   }
 });
+
+test('F6.15 ticket list prints every ticket grouped by status in board order, and changes nothing', () => {
+  const dir = makeProject({ stage: 'building', files: { [TICKETS]: TICKETS_TEXT } });
+  const r = ticket(dir, 'list');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, ['Todo (2)', '  #4 Export to CSV, with headers!', '  #5 Dark mode', 'In progress (1)',
+    '  #2 Password reset', 'In review (1)', '  #3 Profile photo', 'Done (1)', '  #1 Login page', ''].join('\n'));
+  assert.strictEqual(tickets(dir), TICKETS_TEXT);
+  const empty = ticket(makeProject({ stage: 'building' }), 'list');
+  assert.strictEqual(empty.status, 1);
+  assert.match(empty.stderr, /no specs\/tickets\.md/);
+});

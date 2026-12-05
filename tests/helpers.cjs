@@ -27,7 +27,7 @@
  *     via `sh factory.sh <mode>`; direct: true → `node factory.mjs hook <mode>`; mode '' = none.
  *     An object payload is sent as JSON; a Buffer / string as raw bytes. cwd defaults to
  *     payload.cwd, else a new temp dir. json = parsed stdout, or null.
- * runFactory(args, {cwd, env})       → {status, stdout, stderr, json} of `node factory.mjs <args>`
+ * runFactory(args, {cwd, env, input}) → {status, stdout, stderr, json} of `node factory.mjs <args>`, input on stdin
  * readJournal(dir)                   → specs/journal.jsonl as objects ([] when missing)
  * cleanup()                          → remove the temp dirs now
  */
@@ -120,8 +120,8 @@ function runHook(mode, payload, { cwd, direct = false, env } = {}) {
     : run('sh', [path.join(HOOKS_DIR, 'factory.sh'), ...modeArgs], { cwd: where, env, input });
 }
 
-function runFactory(args, { cwd, env } = {}) {
-  return run(process.execPath, [path.join(HOOKS_DIR, 'factory.mjs'), ...args], { cwd, env });
+function runFactory(args, { cwd, env, input } = {}) {
+  return run(process.execPath, [path.join(HOOKS_DIR, 'factory.mjs'), ...args], { cwd, env, input });
 }
 
 function readJournal(dir) {

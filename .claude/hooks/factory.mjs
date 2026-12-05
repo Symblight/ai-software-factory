@@ -9,6 +9,8 @@
 //   commands.mjs  board, install, migrate, manifest
 //   remove.mjs    uninstall
 //   ticket.mjs    local tickets in specs/tickets.md
+//   statusline.mjs  the Claude Code status line
+//   links.mjs     the repository and tickets links, `repo`
 //
 // Usage: factory.mjs check [<blueprint.json>]
 //        factory.mjs hook [guard | bash | note]   (Claude Code hook event JSON on stdin)
@@ -17,18 +19,22 @@
 //        factory.mjs migrate                      (start specs/journal.jsonl; `migrated` approvals for passed gates)
 //        factory.mjs manifest <factory copy dir>  (factory files the project holds unchanged → .claude/factory-manifest.json)
 //        factory.mjs uninstall [--yes]            (the plan; --yes deletes the manifest files that are unchanged)
-//        factory.mjs ticket next | take <id> | set <id> <todo | progress | review | done>
+//        factory.mjs statusline                   (Claude Code status-line JSON on stdin → one line)
+//        factory.mjs repo [open]                  (the origin web URL; open → in the browser)
+//        factory.mjs ticket list | next | take <id> | set <id> <todo | progress | review | done>
 import { streams, eprint } from './factory/io.mjs';
 import { cmdCheck } from './factory/project.mjs';
 import { cmdHook } from './factory/hook.mjs';
 import { cmdBoard, cmdInstall, cmdManifest, cmdMigrate } from './factory/commands.mjs';
 import { cmdUninstall } from './factory/remove.mjs';
 import { cmdTicket } from './factory/ticket.mjs';
+import { cmdStatusline } from './factory/statusline.mjs';
+import { cmdRepo } from './factory/links.mjs';
 
 /** @type {Record<string, (args: string[]) => number>} */
 const COMMANDS = {
   board: cmdBoard, check: cmdCheck, hook: cmdHook, install: cmdInstall, manifest: cmdManifest, migrate: cmdMigrate,
-  ticket: cmdTicket, uninstall: cmdUninstall,
+  repo: cmdRepo, statusline: cmdStatusline, ticket: cmdTicket, uninstall: cmdUninstall,
 };
 
 /** @param {string[]} args the command and its arguments @returns {number} exit code */

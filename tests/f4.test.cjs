@@ -451,3 +451,111 @@ test('F4 e2e stage changes and a blocked stage through factory.sh end up in the 
     '',
   ].join('\n'));
 });
+
+// --- `factory.mjs statusline`: the Claude Code status line (F4.6–F4.8) ---
+
+const STATUS_INPUT = { model: { display_name: 'Opus' }, context_window: { used_percentage: 33.6 } };
+const TASKS = ['# Tasks', '', '- [x] T1 done', '- [x] T2 done', '- [~] T3 building', '- [ ] T4 next', '- [ ] T5 later',
+  '- [ ] ~~T6 removed~~', ''].join('\n');
+const statusline = (dir, input, env = { NO_COLOR: '1' }) => runFactory(['statusline'], { cwd: dir, env,
+  input: typeof input === 'string' ? input : JSON.stringify({ ...STATUS_INPUT, workspace: { project_dir: dir }, ...input }) });
+const setNextOperate = (dir, date) => {
+  const file = path.join(dir, 'specs/README.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('- Next operate: —', '- Next operate: ' + date));
+};
+const sha = (text) => 'sha256:' + crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+
+test('F4.6 statusline prints the Factory label, model, stage, tasks per column, gate marks and context on one line', () => {
+  const product = '# Product\n\n- F1.1 WHEN x THE SYSTEM SHALL y.\n';
+  const dir = makeProject({ stage: 'building', files: { 'specs/tasks.md': TASKS, 'specs/PRODUCT.md': product } });
+  writeJournal(dir, [
+    { ts: '2026-12-01T10:00:00Z', event: 'approval', stage: 'briefed', gate: 'product', bound: sha(product) },
+    { ts: '2026-12-01T11:00:00Z', event: 'approval', stage: 'tech-planned', gate: 'stack', bound: 'sha256:old' },
+  ]);
+  const r = statusline(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'Factory · [Opus] · building · 2 todo 1 wip 2 test · gates product ✓ stack ! deploy · · ctx 34%\n');
+});
+
+test('F4.6 statusline counts ticked tasks as ready once README verify.md is confirmed', () => {
+  const dir = makeProject({ stage: 'verified', statuses: { 'verify.md': 'confirmed' }, files: { 'specs/tasks.md': TASKS } });
+  assert.match(statusline(dir).stdout, / · 2 todo 1 wip 2 ready · /);
+});
+
+test('F4.7 statusline adds `operate due` only when README Next operate is a past date', () => {
+  const past = makeProject({ stage: 'operating' });
+  setNextOperate(past, '2000-01-01');
+  assert.match(statusline(past).stdout, / · operate due · /);
+  const future = makeProject({ stage: 'operating' });
+  setNextOperate(future, '2999-01-01');
+  assert.doesNotMatch(statusline(future).stdout, /operate due/);
+});
+
+test('F4.8 statusline leaves out what it cannot read and still exits 0', () => {
+  const broken = makeProject({ stage: 'tasked', blueprint: '{ not json' });
+  const r = statusline(broken);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'Factory · [Opus] · tasked · ctx 34%\n');
+  const garbage = statusline(makeProject({ stage: 'briefed' }), 'not json');
+  assert.strictEqual(garbage.status, 0, garbage.stderr);
+  assert.match(garbage.stdout, /^Factory · briefed · gates product · stack · deploy ·\n$/);
+  const outside = runFactory(['statusline'], { input: '', env: { NO_COLOR: '1' } });
+  assert.deepStrictEqual([outside.status, outside.stdout], [0, 'Factory\n']);
+});
+
+test('F4.9 statusline paints gruvbox colors, and none when NO_COLOR is set', () => {
+  const dir = makeProject({ stage: 'building', files: { 'specs/tasks.md': TASKS } });
+  const colored = statusline(dir, {}, { NO_COLOR: '' }).stdout;
+  assert.ok(colored.includes('\x1b[1;38;2;254;128;25mFactory\x1b[0m'), 'bold gruvbox orange label: ' + JSON.stringify(colored));
+  assert.ok(colored.includes('\x1b[1;38;2;250;189;47mbuilding\x1b[0m'), 'bold gruvbox yellow stage');
+  assert.ok(colored.includes('\x1b[38;2;131;165;152m1 wip\x1b[0m'), 'gruvbox blue wip');
+  assert.strictEqual(colored.replace(/\x1b\[[0-9;]*m/g, ''), statusline(dir).stdout);
+  assert.doesNotMatch(statusline(dir).stdout, /\x1b/);
+});
+
+// --- status-line buttons and `factory.mjs repo` (F4.10, F4.11) ---
+
+const REPO_INPUT = { workspace: { repo: { host: 'github.com', owner: 'acme', name: 'shop' } } };
+const osc8 = (url, text) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
+const withTickets = (dir, where) => fs.writeFileSync(path.join(dir, 'AGENTS.md'),
+  `# AGENTS.md\n\n## Stack & commands\n\n- Test: none\n- Tickets: ${where}\n`);
+
+test('F4.10 statusline ends with a clickable repo link and, with Tickets: github, a link to the repo projects', () => {
+  const dir = makeProject({ stage: 'building' });
+  withTickets(dir, 'github acme 3');
+  const r = statusline(dir, { workspace: { project_dir: dir, ...REPO_INPUT.workspace } });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(r.stdout.endsWith(` · ${osc8('https://github.com/acme/shop', '⎇ repo')} · `
+    + `${osc8('https://github.com/acme/shop/projects', '☰ tickets')}\n`), JSON.stringify(r.stdout));
+});
+
+test('F4.10 statusline links Tickets: local to specs/tickets.md only when it exists, and shows no repo link without a repo', () => {
+  const dir = makeProject({ stage: 'building' });
+  withTickets(dir, 'local');
+  assert.doesNotMatch(statusline(dir).stdout, /\x1b\]8;;/, 'no repo, no tickets.md: no links');
+  fs.writeFileSync(path.join(dir, 'specs/tickets.md'), '- [ ] #1 first\n');
+  const url = require('node:url').pathToFileURL(path.join(dir, 'specs/tickets.md')).href;
+  assert.ok(statusline(dir).stdout.endsWith(` · ${osc8(url, '☰ tickets')}\n`));
+  const bad = statusline(dir, { workspace: { project_dir: dir, repo: { host: 'github.com', owner: 'a b', name: 'x' } } });
+  assert.doesNotMatch(bad.stdout, /⎇ repo/, 'an owner that is not a URL part gives no link');
+});
+
+test('F4.11 repo prints the web URL of origin (ssh or https) and `repo open` hands it to the browser', () => {
+  const dir = makeProject({ stage: 'idea', git: true });
+  const none = runFactory(['repo'], { cwd: dir });
+  assert.strictEqual(none.status, 1);
+  assert.match(none.stderr, /no git remote `origin`/);
+  for (const remote of ['git@github.com:acme/shop.git', 'https://github.com/acme/shop.git', 'ssh://git@github.com/acme/shop']) {
+    spawnSync('git', ['-C', dir, 'remote', 'remove', 'origin']);
+    spawnSync('git', ['-C', dir, 'remote', 'add', 'origin', remote]);
+    const r = runFactory(['repo'], { cwd: dir });
+    assert.deepStrictEqual([r.status, r.stdout], [0, 'https://github.com/acme/shop\n'], remote);
+  }
+  const got = path.join(dir, 'opened.txt');
+  const browser = path.join(dir, 'browser.sh');
+  fs.writeFileSync(browser, `#!/bin/sh\nprintf '%s' "$1" > '${got}'\n`, { mode: 0o755 });
+  const opened = runFactory(['repo', 'open'], { cwd: dir, env: { BROWSER: browser } });
+  assert.strictEqual(opened.status, 0, opened.stderr);
+  assert.strictEqual(fs.readFileSync(got, 'utf8'), 'https://github.com/acme/shop');
+  assert.strictEqual(runFactory(['repo', 'nope'], { cwd: dir }).status, 1);
+});

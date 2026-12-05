@@ -71,7 +71,7 @@ function classify(root, realRoot, rel, hash) {
 const HOOK_FILE_RE = /\.claude\/hooks\/[^\s"'`;|&()<>]+/g;
 
 /** Remove what `install` adds, in place: the factory hook entries (every mode, and the old form without one) and the
- * journal deny rule (both forms) — and every hook entry whose command calls one of `gone`, so no entry is left calling
+ * journal deny rule (both forms) — and every hook entry or status line whose command calls one of `gone`, so no entry is left calling
  * a hook file that is deleted (a hook file kept as changed keeps its entry). A key is dropped only when this removal
  * emptied it. @param {Record<string, any>} settings @param {string[]} gone manifest paths this run deletes
  * @returns {string[]} what was removed */
@@ -105,6 +105,11 @@ function stripSettings(settings, gone) {
     if (!permissions.deny.length) delete permissions.deny;
     if (!Object.keys(permissions).length) delete settings.permissions;
     removed.push('deny rule ' + rules.join(', '));
+  }
+  const line = settings.statusLine;
+  if (typeof line?.command === 'string' && (line.command.match(HOOK_FILE_RE) || []).some((rel) => gone.includes(rel))) {
+    delete settings.statusLine; // it calls factory.mjs statusline (F4.6): kept only while that file is kept
+    removed.push('status line');
   }
   return removed;
 }

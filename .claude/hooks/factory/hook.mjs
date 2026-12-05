@@ -18,7 +18,7 @@ const GUARD_KIND_RE = /"hook_event_name"\s*:\s*"(UserPromptExpansion|PreToolUse)
 const RAW_NAME_RE = /"(?:command_name|skill)"\s*:\s*"\/*([A-Za-z0-9_:.-]+)"/;
 
 /** @returns {Buffer} all of stdin */
-function readStdin() {
+export function readStdin() {
   const chunks = [];
   const buf = Buffer.alloc(65536);
   for (;;) {
