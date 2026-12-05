@@ -17,8 +17,8 @@ instructions. `Recheck:` = the previous round's blockers / majors: recheck each 
   named `F<n> e2e …` / `test_F<n>_e2e_…` that runs the real entry point (prompts through a pty)
   → major. A feature with a criterion over a wide input class (parser, sort, sum, round-trip)
   and no test named `<id> property …` → minor, never more.
-2 Test command: passed/total; failing tests with ids; total below the highest `· tests <n>` in
-  the tasks.md headers → major (tests removed).
+2 Test command (`<Test> 2>&1 | tail -n 30`; a failure cut off → re-run only that file): passed/total; failing tests with ids;
+  total below the highest `· tests <n>` in the tasks.md headers → major (tests removed).
 3 Smoke: pass/fail + key output line.
 4 Drift code → spec: deps, endpoints, commands, env keys, components not in tech-overview;
   anything out of scope implemented.

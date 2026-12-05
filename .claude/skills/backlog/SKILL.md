@@ -88,8 +88,8 @@ Reads ids from `specs/PRODUCT.md` (`grep -oE '^- (F[0-9]+\.[0-9]+|E[0-9]+)' spec
    Changed (update mode only): <+ added, ~ changed, − removed, ↺ unticked> · or omit
    Needs clarification: <items> · or omit
    ```
-3. Confirmed → **Board location**, then `/board`: location decided in this run → the full CLI
-   table (`board → ## 1`); else the sync (`## Called from a stage`).
+3. Confirmed → **Board location**, then: location decided in this run → the full CLI
+   table (`board/SKILL.md → ## 1`); else the board sync (Rule 14).
 
 ## Board location
 
@@ -106,7 +106,7 @@ lives is a mandatory question, not a hard gate: asked once, never answered for t
   (`gh auth refresh -s project`) → say so; ask again: local (Recommended) / retry.
 - Write the line `- Board: local` or `- Board: github <owner> <number>`; log
   `<date> | task board: <local | github owner/number> | AGENTS.md`.
-- Fix and gap modes: the same check before their `/board` sync.
+- Fix and gap modes: the same check before their board sync (Rule 14).
 
 ## Fix mode (`/backlog fix "<bug>"`)
 
@@ -125,7 +125,7 @@ lives is a mandatory question, not a hard gate: asked once, never answered for t
 - Finish (no ≤ 15 cap, Rule 5 applies, no version bump): stage **building**; verify = `draft`;
   tasks.md stays `confirmed`. Log `<date> | tasks fix: T<n> <title> (<EARS ids>) | tasks.md`.
 - Gate: `## Tasks · fix · T<n> · <EARS ids>` + the task row (table above, Step = `fix`), AskUserQuestion:
-  Confirm (Recommended) / Edit. Confirm → `/board` sync.
+  Confirm (Recommended) / Edit. Confirm → board sync (Rule 14).
 
 ## Gap mode (`/backlog gap`)
 
@@ -139,6 +139,6 @@ never ticks, unticks, removes, renumbers or rewrites a task; no version bump; no
 - Per feature with gaps append `- [ ] T<next> (fix · gap · <ids>) <title>` + `Files:`.
 - Not this mode: running tests, code nobody specified, wrong behaviour behind a green test (verify finds those).
 - No gap → write nothing, say so. Else Finish as Fix mode (log `tasks gap: T<n>, … (<ids>)`).
-  Gate: `## Tasks · gap · <n> added` + the rows (Step = `gap`), no question; `/board` sync.
+  Gate: `## Tasks · gap · <n> added` + the rows (Step = `gap`), no question; board sync (Rule 14).
 
 Next: the transition in `blueprint.json → stages.backlog.to` whose `when` holds — name its command; never start it yourself.

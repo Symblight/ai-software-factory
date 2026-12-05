@@ -1,6 +1,7 @@
 ---
 name: board
 description: Shows specs/tasks.md as a kanban table in the CLI (Todo / In progress / Testing / Ready) and, if AGENTS.md sets `Board: github <owner> <number>`, mirrors it one-way to a GitHub Projects board; tasks.md stays the source of truth and the board is never read back. Use /board to see task status; stages that change tasks.md or verify run the sync part.
+disable-model-invocation: true
 ---
 
 # board

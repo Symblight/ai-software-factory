@@ -64,8 +64,9 @@ templates: `specs/templates/`.
     subagents → do the work yourself and say so in the artifact.
 14. **Task board.** Mandatory: `specs/tasks.md` is the only task status, `/board` shows it as a CLI
     kanban table, and `/backlog` asks once where the board lives (`Board: local | github …`). With
-    `Board: github …` every stage that changes tasks.md or verify status ends with the `/board` sync
-    (one-way mirror, never read back).
+    `Board: github …` every stage that changes tasks.md or verify status ends with the board sync
+    (`board/SKILL.md → ## Called from a stage`; one-way mirror, never read back); `Board: local` → no sync,
+    the board skill is not loaded.
 
 ## Stack & commands
 

@@ -1,6 +1,7 @@
 ---
 name: deploy
 description: Deploys the verified code to the one target in tech-overview — asks before every deploy, runs prod smoke, offers rollback on failure — and appends a round to specs/deploy.md. Use after /verify PASS, or to deploy a new verified version.
+disable-model-invocation: true
 ---
 
 # deploy

@@ -1,6 +1,7 @@
 ---
 name: operate
 description: Reads production logs, MVP success metrics, user feedback and the dependency audit (agent: eval sample, cost, latency, model retirement), then turns them into actions — rollback, fix tasks, scope changes or a metric decision — appending a round to specs/operate.md. Use after /deploy once the product has real usage, and again periodically.
+disable-model-invocation: true
 ---
 
 # operate

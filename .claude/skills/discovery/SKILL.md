@@ -1,6 +1,7 @@
 ---
 name: discovery
 description: Optional. Interviews the user about the business side of an idea — problem, users, how it is solved today, value, must-haves, success metric, goal, constraints, riskiest assumption — with no technical decisions, saves the answers to specs/sources/discovery.md and fills specs/IDEA.md from them. Use before /brief when there is no idea file or the idea is raw, or when the user asks for discovery / business requirements.
+disable-model-invocation: true
 ---
 
 # discovery

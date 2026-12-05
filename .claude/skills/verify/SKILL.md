@@ -105,6 +105,6 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
 
 README `Metrics:` line → set `verify rounds <n>` (all `## Round` headings in verify.md, Resets ignored
 — not N) and `fix tasks <fix tasks> / <tasks>` (line missing → add it under `## Stage`). After
-tasks.md or the verify status changes → `/board` sync (`## Called from a stage`).
+tasks.md or the verify status changes → board sync (Rule 14).
 
 Next: the transition in `blueprint.json → stages.verify.to` whose `when` holds — name its command; never start it yourself.

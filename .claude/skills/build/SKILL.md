@@ -18,14 +18,15 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Steps
 
-1. README stage → **building**; the task's marker → `- [~]`; `/board` sync.
+1. README stage → **building**; the task's marker → `- [~]`; board sync (Rule 14).
 2. **Read narrowly.** `grep -nF -- '- F1.1 '` (per EARS id) in PRODUCT.md and the related headings in
    tech-overview.md; Read only those lines, `tasks.md → ## Notes` (if any) and the code the task
    touches.
 3. **Test first.** One test per EARS id, named with the id, asserting the criterion's values. Run
-   it; it fails because the behaviour is missing, in whatever form (assertion, missing module,
-   the entry point's usage error or exit code) — never a test that passes, or fails for an
-   unrelated cause. **Red evidence:** keep each new test's failing line from that run for the
+   it (every Test run: `<Test> 2>&1 | tail -n 30`; pass / fail from the runner's summary, not the pipe's exit
+   code; a cause or red line cut off → re-run only that test file); it fails because the behaviour is
+   missing, in whatever form (assertion, missing module, the entry point's usage error or exit code) —
+   never a test that passes, or fails for an unrelated cause. **Red evidence:** keep each new test's failing line from that run for the
    gate's `Red first` row — no line, no proof the test came first. Tests of a task without EARS ids (setup, riskiest assumption, ops) are named
    `T<n> …` / `test_T<n>_…`; already green (setup) → say so in Tests, not a test-first failure.
    A smoke task needs no new test: done = its `Done when` command passes.
@@ -61,7 +62,7 @@ One task of `specs/tasks.md` → code + tests, ticked task.
    `## Notes` at the end of tasks.md. ≤ 10 lines in all — at the cap replace the stalest. Never a
    product or technical decision — those go through the Drift guard.
 7. **Tick** — only after steps 4–6 pass: `- [x]`, append ` · tests <total>` (the Test command's
-   total) to the task header, then `/board` sync. Blocked / stopped → the task stays `[~]`.
+   total) to the task header, then board sync (Rule 14). Blocked / stopped → the task stays `[~]`.
 
 ## Evals (agent only)
 

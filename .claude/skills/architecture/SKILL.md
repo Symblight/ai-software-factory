@@ -1,6 +1,7 @@
 ---
 name: architecture
 description: Draws the architecture of the app or AI agent as Mermaid diagrams — context, components, key flows, data model; for an agent also the agent loop with guardrails and trust boundary — into specs/architecture.md, derived only from specs/tech-overview.md, syntax-checked. Not a stage: /tech-plan runs its steps after every write of tech-overview. Use standalone to redraw outdated diagrams or when the user asks to see / draw / diagram the architecture.
+disable-model-invocation: true
 ---
 
 # architecture
