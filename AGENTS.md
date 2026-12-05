@@ -39,6 +39,10 @@ templates: `specs/templates/`.
    location (`/backlog`) is a mandatory question, not a gate. Every other stage ends with its report and
    the next command, and asks only when a decision is open (an issue to fix or accept, a missing
    value, agent: seed cases). A stage never starts the next one.
+   **Decisions.** Reversible (code structure, naming, an internal default) → the agent decides and reports
+   it in one line; it asks only for an irreversible one — money, user data, deleting, a gate — or a
+   requirement (Rule 4). A question stands alone: what was being done, the options, the Recommended one,
+   what stays blocked.
    **Questions.** Per-item questions carry a Recommended option — except approve / change at
    the stack & architecture gate, the deploy gate, a canary promote, a round-limit gate
    (`/tech-review`, `/verify`), accepting a blocker / major, and not fixing a review issue: there

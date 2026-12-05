@@ -86,7 +86,8 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
   `### Accepted by user`.
 - **PASS** → any fix → verify = `draft`. Nothing to fix → README
   verify = `confirmed`, stage **verified**, log `<date> | verified (round N) | verify.md` — no
-  question. tech-overview `## Human checks` (not `none`) never block: show them as the user's
+  question; report `Try it: <Run locally command>` (AGENTS.md → Stack & commands) — a test is
+  a claim until the user runs it. tech-overview `## Human checks` (not `none`) never block: show them as the user's
   to-do; README `- Human checks: open` under `## Stage`, unless `done <date>` (set when the user says so).
 - **FAIL** → per blocker / major append `- [ ] T<next> (fix · <EARS ids | E ids | drift>) <title>` +
   `Files:` to tasks.md; verify = `draft`, stage stays **building**. One task per issue; issues

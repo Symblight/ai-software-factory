@@ -21,6 +21,9 @@ Run `## Done after merge` (below): tickets whose pull request was merged become 
 
 ## 1. Take
 
+WIP limit 3: `git branch --list 'ticket/*' --no-merged <default>` lists 3 or more → stop: name them, "merge,
+finish or delete one first" — nothing is started.
+
 `Tickets: local`:
 
 ```bash
