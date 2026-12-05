@@ -10,8 +10,7 @@ FAIL → fix tasks in `specs/tasks.md`. The main thread reads only the tasks.md 
 
 ## Preconditions
 
-- tech-overview or tasks = `outdated` → stop, suggest the rerun (`/tech-plan` →
-  `/tech-review` → `/backlog`, or only `/backlog`).
+- tech-overview or tasks = `outdated` → stop.
 - Unticked tasks → warn, ask whether to continue.
 - `N` = `## Round` headings after the last `scope change` `## Reset` (a `spec gap` Reset keeps N;
   no file → 0) + 1. `Max` = 3 rounds (PRODUCT header `size: small` → 2).
@@ -69,7 +68,7 @@ Output exactly this first, from the recorded round (no narration, no raw report)
 
 | # | Severity | Issue → fix | Where | Action |
 |---|---|---|---|---|
-| 1 | blocker | <what> → <fix> | `file:line` | T9 added · spec gap → `/brief` |
+| 1 | blocker | <what> → <fix> | `file:line` | T9 added · spec gap |
 | 2 | major / minor | <what> → <fix> | `file:line` | ask: fix / accept |
 ```
 
@@ -82,14 +81,12 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
   `- [ ] T<next> (fix · major | minor · <EARS ids | E ids | ops | drift>) <title>` + `Files:` in tasks.md.
   An `(off-list)` minor: accept Recommended; fix with no criterion covering the input → a
   `### Spec gap` line (as FAIL below) — only on that answer, never by itself.
-  Lines under `### Deferred minors` of earlier rounds (`/auto build`) without a `→` → asked here
-  too; decided → append `→ fix T<n>` / `→ accept` to the line.
 - **Late findings** → per `(late)` blocker / major: fix / accept — no Recommended option. Fix →
-  a fix task as above (verify = `draft`, next `/build`, `/verify`); accept → a line under
+  a fix task as above (verify = `draft`); accept → a line under
   `### Accepted by user`.
-- **PASS** → any fix → verify = `draft`, next `/build` then `/verify`. Nothing to fix → README
-  verify = `confirmed`, stage **verified**, log `<date> | verified (round N) | verify.md`, next
-  `/deploy` — no question. tech-overview `## Human checks` (not `none`) never block: show them as the user's
+- **PASS** → any fix → verify = `draft`. Nothing to fix → README
+  verify = `confirmed`, stage **verified**, log `<date> | verified (round N) | verify.md` — no
+  question. tech-overview `## Human checks` (not `none`) never block: show them as the user's
   to-do; README `- Human checks: open` under `## Stage`, unless `done <date>` (set when the user says so).
 - **FAIL** → per blocker / major append `- [ ] T<next> (fix · <EARS ids | E ids | drift>) <title>` +
   `Files:` to tasks.md; verify = `draft`, stage stays **building**. One task per issue; issues
@@ -98,16 +95,15 @@ App → no row 8, no `E` rows. Then (no issues → omit the issues table):
   failure) → one task with that id that fixes the class at the boundary (one top-level handler
   / one validator), a test per listed input — never one task per input. Inputs no criterion
   covers → no task and no invented error behaviour, spec gap: append under the round `### Spec gap` +
-  `- <issue #> <what>` (`/brief` reads this line); next `/brief` (update: add an `IF … THEN`
-  error criterion) → `/backlog` → `/build` → `/verify`. N < Max → next `/build` (or that path), then
-  `/verify`. N ≥ Max → ask: keep fixing (Recommended) / cut scope (`/brief`) / accept with
+  `- <issue #> <what>` (`/brief` reads this line: the missing `IF … THEN` error criterion).
+  N ≥ Max → ask, no Recommended option: keep fixing / cut scope / accept with
   known issues (this round's fix tasks → `~~T9 …~~ accepted`; append under the round
   `### Accepted by user` + one line per issue `- <issue #> (check n) <what>`; verify = `confirmed`,
-  stage **verified**, the PASS log line + the issues, next `/deploy`). A committed secret or a
+  stage **verified**, the PASS log line + the issues). A committed secret or a
   successful injection (checks 8, 9) cannot be accepted.
 
 README `Metrics:` line → set `verify rounds <n>` (all `## Round` headings in verify.md, Resets ignored
 — not N) and `fix tasks <fix tasks> / <tasks>` (line missing → add it under `## Stage`). After
 tasks.md or the verify status changes → `/board` sync (`## Called from a stage`).
 
-Never start the next stage yourself.
+Next: the transition in `blueprint.json → stages.verify.to` whose `when` holds — name its command; never start it yourself.

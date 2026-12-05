@@ -5,9 +5,11 @@ with a brief, a tech plan and a review (MVP in ≤ 1 week). Then it builds the p
 from the spec and checks that the code matches the spec.
 
 It runs in Claude Code as a set of [Agent Skills](https://agentskills.io). Each skill is a plain
-`SKILL.md` file. There are no orchestrator scripts and no CI. There is one hook: it runs the tests
-when the code changed and blocks a stop on red tests. The factory has fourteen skills and keeps all
-project knowledge as markdown files in `specs/`.
+`SKILL.md` file. There are no orchestrator scripts and no CI: you run each stage. The flow (stages,
+transitions, gates) is one file, `blueprint.json`. A hook checks each stage command against it,
+records your approvals of the hard gates and writes each transition to a journal. A second hook
+runs the tests when the code changed and blocks a stop on red tests. The factory keeps all project
+knowledge as markdown files in `specs/`.
 
 ## How the factory works
 
@@ -22,27 +24,30 @@ idea ──factory-start──▶ IDEA.md
      ──verify─────────▶ verify.md         independent check: EARS ↔ tests, smoke, drift, security; ↻ build
      ──deploy─────────▶ deploy.md         deploy (asked first), prod smoke, rollback
      ──operate────────▶ operate.md        logs + metrics + feedback → fix tasks / scope change; ↻
-     /auto plan | build runs an inner loop (↻) until PASS, the round limit or the first open decision
-     size: small (app, ≤ 3 features, no network) skips tech-review and the diagrams
+     size: small skips the diagrams
 ```
+
+The diagram shows the usual path. The full flow is in `blueprint.json`: each stage, each transition
+with its condition and each gate. It is the only place for these rules. If this
+README and the blueprint disagree, the blueprint is correct.
 
 | Stage | Skill | What the skill does | What you decide |
 |---|---|---|---|
-| `idea` | `factory-start` | Reads the idea (file, inbox, link or text). Creates the project folder, saves the source and fills `IDEA.md`. `factory-start init` only adds the template; the idea comes later (guide 2). | The project name and the location: a new folder or the current folder |
+| `idea` | `factory-start` | Reads the idea (file, inbox, link or text). Creates the project folder, saves the source and fills `IDEA.md`. `factory-start init` only adds the template. The idea comes later (guide 2). | The project name and the location: a new folder or the current folder |
 | `idea` | `discovery` (optional) | Asks about the business side only: problem, users, value, success metric, constraints, riskiest assumption. Saves the answers in `specs/sources/discovery.md` and fills `IDEA.md`. | Your answers |
 | `briefed` | `brief` | Fills an empty `IDEA.md` from the files in `specs/sources/`. Asks ≤ 5 questions. Writes BUSINESS (why, riskiest assumption) and PRODUCT (features + testable criteria). Sets the type and the size. Checks the criteria before the gate. | Confirm `PRODUCT.md` |
-| `tech-planned` | `tech-plan` | Asks you for the stack choices (language, storage, data access, architecture) and saves them in `specs/stack.yml`. Finds the versions in current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture before it writes files |
-| `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | PASS → `/backlog`. Other result → fix. A `small` project skips this stage |
+| `tech-planned` | `tech-plan` | Asks you for the stack choices (language, storage, data access, architecture) and saves them in `specs/stack.yml`. Finds the versions in current docs. Writes components, APIs, data model, security, ADRs and build order. Then draws the plan as Mermaid diagrams in `architecture.md` and checks the diagram syntax. | Approve the stack and architecture |
+| `tech-approved` | `tech-review` | A fresh subagent checks coverage, packages, licenses, limits, over-engineering, security and the diagrams. | Fix or accept each issue. The next stage: `stages.tech-review.to` in `blueprint.json` |
 | `tasked` | `backlog` | Splits the build order into ≤ 15 tasks. Each task has its EARS ids. Agent: writes 5 seed eval cases for each `E<n>`. | Where the task board is: local or GitHub Projects (asked one time). Agent: confirm the seed cases |
 | `building` | `build` | Builds one task per run. It writes tests named after EARS ids first, then the code. A fresh subagent reviews the task. It stops on spec drift. | Nothing, unless the build stops with a question |
-| `verified` | `verify` | A fresh subagent runs tests, smoke and the dependency audit, maps every EARS id to a passing test, finds drift and committed secrets, and tries each protected interface without credentials. | Fix or accept each issue. A PASS with no open issue sets `verified` |
+| `verified` | `verify` | A fresh subagent runs tests, smoke and the dependency audit, maps every EARS id to a passing test, finds drift and committed secrets, and tries each protected interface without credentials. | Fix or accept each issue |
 | `deployed` | `deploy` | Deploys the committed, verified code to the one target. Runs prod smoke and offers a rollback if it fails. Records the changes and adds a local tag `deploy-<N>`. | Approve each deploy |
 | `operating` | `operate` | Reads logs, MVP success metrics, feedback and the dependency audit. Turns them into a rollback, fix tasks or a scope change. | Select the actions |
 
 ### Phases: SDLC for an app, ADLC for an agent
 
-The factory has nine stages and nine stage skills. They make three phases. A phase has a maximum of
-one `/auto` loop. There are three hard gates: you confirm `PRODUCT.md`, you approve the stack and
+The factory has nine stages and nine stage skills. They make three phases.
+There are three hard gates: you confirm `PRODUCT.md`, you approve the stack and
 architecture, and you approve each deploy. The other stages ask only when a decision is open.
 
 An `agent` project is a project where an LLM decides part of the behaviour. It uses the ADLC (agent
@@ -51,25 +56,28 @@ data migration, the release tag and maintenance are the same steps for the two t
 
 | Phase | Skills | SDLC steps | ADLC additions (`type: agent`) | Ends at |
 |---|---|---|---|---|
-| **1. Plan:** specs, what + how | `factory-start`, `discovery` (optional), `brief`, `tech-plan`, `tech-review`, `backlog` · `/auto plan` | requirements (access criteria, screens for a UI, spec check), design + diagrams, threat model, data migration, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, spend + latency limits, `## LLM` (model + fallback, cost), agent loop + trust boundary, injection review, seed eval cases you approve | `tasks.md` confirmed |
-| **2. Build:** code + proof | `build`, `verify` · `/auto build` | implementation, e2e and property tests, task review, dependency audit, secret and access checks | datasets grown from the seed cases, hold-out and red-team sets from an independent agent, model-judge agreement on ≥ 20 cases you label, baseline (model against fallback), evals at threshold, red-team set at 100%, cost and latency checks | `/verify` PASS with no open issue |
-| **3. Run:** release + feedback ↻ | `deploy`, `operate` | deployment (migration, tag `deploy-<N>`, changes), operations (alert, rollback first), maintenance (CVE audit) | release = sha + prompts + model, optional canary, prod eval sample, eval sample in each operate round, cost per task, latency, model retirement | Each `/operate` round starts a track below |
+| **1. Plan:** specs, what + how | `factory-start`, `discovery` (optional), `brief`, `tech-plan`, `tech-review`, `backlog` | requirements (access criteria, screens for a UI, spec check), design + diagrams, threat model, data migration, design review, planning | guardrails as EARS, evals `E<n>` with thresholds, spend + latency limits, `## LLM` (model + fallback, cost), agent loop + trust boundary, injection review, seed eval cases you approve | `backlog`: `tasks.md` |
+| **2. Build:** code + proof | `build`, `verify` | implementation, e2e and property tests, task review, dependency audit, secret and access checks | datasets grown from the seed cases, hold-out and red-team sets from an independent agent, model-judge agreement on ≥ 20 cases you label, baseline (model against fallback), evals at threshold, red-team set at 100%, cost and latency checks | `verify`: `verify.md` |
+| **3. Run:** release + feedback ↻ | `deploy`, `operate` | deployment (migration, tag `deploy-<N>`, changes), operations (alert, rollback first), maintenance (CVE audit) | release = sha + prompts + model, optional canary, prod eval sample, eval sample in each operate round, cost per task, latency, model retirement | `operate`: `operate.md`, then a track below ↻ |
 
-Cross-cutting skills (not in a phase): `/auto`, `factory-upgrade`, `board` (`/board`: tasks as a
+Cross-cutting skills (not in a phase): `factory-upgrade`, `factory-remove`, `ticket` (`/ticket`: takes a
+ticket from `specs/tickets.md` or a GitHub Projects board, works it on a branch `ticket/<id>-<slug>` and opens a
+pull request; `factory-start` asks the git provider and the ticket source), `board` (`/board`: tasks as a
 Todo / In progress / Testing / Ready table; `/backlog` asks where the board is: local, or with a
 one-way mirror to GitHub Projects),
 `architecture` (`/architecture`: draw the diagrams again or show them).
 
 ### Tracks: the type of work
 
-In every track, the specs change before the code (`FACTORY.md → Phases & tracks`).
+In every track, the specs change before the code. The table shows the usual path of each track.
+The conditions of each step are in `blueprint.json` (`stages.<stage>.to`).
 
 | Track | Plan | Build | Run | Guide |
 |---|---|---|---|---|
-| **New project** | `factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–7 |
-| **New feature** | `brief` (update) → if the stack changes: `tech-plan` ⇄ `tech-review` → `backlog` (update) | `build` ⇄ `verify` | `deploy` → `operate` | 8 |
-| **Bug fix** | `backlog fix "<bug>"` (spec gap → `brief` first) | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 9 |
-| **Small project** (`size: small`) | `brief` → `tech-plan` (short plan, stack gate only) → `backlog`. No `tech-review`, no diagrams | `build` ⇄ `verify` (max 2 rounds) | `deploy` → `operate` | 1–7 |
+| **New project** | `factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–6 |
+| **New feature** | `brief` (update) → `tech-plan` ⇄ `tech-review` → `backlog` (update), or directly `backlog` (update): `stages.brief.to` | `build` ⇄ `verify` | `deploy` → `operate` | 7 |
+| **Bug fix** | `backlog fix "<bug>"` | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 8 |
+| **Small project** (`size: small`) | `brief` → `tech-plan` (short plan, stack gate only, no diagrams) → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–6 |
 
 `/brief` sets `size: small` for an app with ≤ 3 features that has no network access and stores no
 data of other people. You can change the size at the brief gate.
@@ -83,8 +91,9 @@ data of other people. You can change the size at the brief gate.
   stage reads only the sections it needs. Thus later stages stay cheap when the project grows.
 - **Human gates.** Three gates always ask you: `PRODUCT.md`, the stack and architecture, and each
   deploy. The other stages show a report and the next command, and ask only when a decision is
-  open. No stage starts the next one. The exception is `/auto`: you start it, and it stops at the
-  first open decision.
+  open. No stage starts the next one.
+- **One flow file.** `blueprint.json` holds the flow. A hook (the guard) checks each stage command
+  against it. See "The blueprint and the guard" below.
 - **Independent checks.** A fresh subagent does the tech review, the review of each task and the
   final verify. It gets the specs and the code, not the chat.
 - **Spec-driven build.** The specs change before the code. The name of each test starts with the
@@ -93,15 +102,68 @@ data of other people. You can change the size at the brief gate.
 - **Status board.** `specs/README.md` shows the current stage, the artifact statuses and a decision log.
 - The skills reply in your language (default: English) and keep replies short.
 
+### The blueprint and the guard
+
+**The blueprint.** `blueprint.json` is the only place for the flow. It has these parts:
+- `stages.<stage>.requires`: the start conditions of a stage command.
+- `stages.<stage>.to`: the transitions to the next stages, each with its condition.
+- `stages.<stage>.sets`: the stage that a result writes into `specs/README.md`.
+- `stages.<stage>.gates`: the questions of the stage. A hard gate has `hard: true`.
+- `entries`: the commands that start a track.
+
+To check the file, run `node .claude/hooks/factory.mjs check`.
+
+**The guard.** The runtime is `.claude/hooks/factory.mjs` (Node.js). `.claude/hooks/factory.sh` is
+its wrapper, and `.claude/settings.json` registers it as hooks. The guard reads each stage command
+that you type and each skill that an agent starts. If a start condition fails, the guard blocks the
+command and shows this message:
+
+```
+<stage> blocked: <failed condition>. Allowed now: <stages that can start>
+```
+
+Run one of the stages in the message. The guard never blocks `/board`, `/architecture`,
+`/discovery`, `/factory-upgrade` and `/factory-remove`. It checks nothing in a folder that has no `specs/README.md`.
+
+**Approvals.** The three hard gates are: PRODUCT confirmed, stack & architecture, deploy. Only you
+approve them. The guard records an approval in two cases:
+- You select the first option of a gate question (`gate:product`, `gate:stack` or `gate:deploy`).
+- You type `/approve product`, `/approve stack` or `/approve deploy`. Use this command when the
+  guard did not see your answer.
+
+An agent cannot approve a gate. Each approval applies to one state: the content of
+`specs/PRODUCT.md`, the gated sections of `specs/tech-overview.md`, or the git commit. If that
+state changes, the approval is not valid and the skill asks the gate question again. The guard
+also checks the `Deploy` command of `AGENTS.md` against the deploy approval.
+
+**The journal.** The guard adds one line to `specs/journal.jsonl` for each stage change, each
+blocked command and each approval. Each line has the UTC time. Only the guard writes this file:
+`.claude/settings.json` denies agent edits of it. Do not edit it manually.
+
+**Flow metrics.** `/board` shows the task table and then the flow metrics. To see only the
+metrics, run this command in the project folder:
+
+```bash
+node .claude/hooks/factory.mjs board
+```
+
+It shows one row for each stage: the time spent, the number of entries, the blocked attempts and
+the off-blueprint changes. An off-blueprint change is a stage change that no transition permits.
+The guard records it and does not block it. If there is no journal, the command shows `no journal`.
+
 ## Setup (once)
 
+**Requirements:** Claude Code, `git` and Node.js (≥ 16) for the runtime. If Node.js is not
+installed, the guard is off and shows one warning in each session. The three hard gates still
+apply: the skills ask the gate questions.
+
 1. **Install the global skills.** `factory-start` runs before a project exists.
-   `factory-upgrade` updates existing projects. Thus both skills are in `~/.claude/skills/`, not in
-   the `.claude/` folder of the repo. Their sources are `specs/templates/factory-start/` and
-   `specs/templates/factory-upgrade/`. Run these commands in the factory folder:
+   `factory-upgrade` updates existing projects; `factory-remove` takes the factory out of one. Thus the
+   three skills are in `~/.claude/skills/`, not in the `.claude/` folder of the repo. Their sources are
+   `specs/templates/factory-{start,upgrade,remove}/`. Run these commands in the factory folder:
    ```bash
    mkdir -p ~/.claude/skills
-   for s in factory-start factory-upgrade; do
+   for s in factory-start factory-upgrade factory-remove; do
      cp -r specs/templates/$s ~/.claude/skills/
      f=~/.claude/skills/$s/SKILL.md
      sed -i.bak "s|^FACTORY_DIR = .*|FACTORY_DIR = $(pwd)|" "$f" && rm "$f.bak"   # GNU and macOS sed
@@ -109,7 +171,7 @@ data of other people. You can change the size at the brief gate.
    ```
    `sed` writes the path of this folder into `FACTORY_DIR`. On Windows, run it in WSL or Git Bash.
    To check the result, run `grep FACTORY_DIR ~/.claude/skills/factory-*/SKILL.md`.
-   Restart Claude Code. `/factory-start` and `/factory-upgrade` are then available in all folders.
+   Restart Claude Code. `/factory-start`, `/factory-upgrade` and `/factory-remove` are then available in all folders.
    **Update:** when you change a source folder, run the same commands again.
 2. **Create the ideas inbox.** This step is optional. You can also give a file path.
    ```bash
@@ -129,12 +191,12 @@ A new project does not contain the global skills. In a project, start with `/bri
 
 | Task | Guides |
 |---|---|
-| Build a new project (app or agent) from start to end | 1 (or 2), 3, 4, 5, 6. Use 7 to run the inner loops faster. |
+| Build a new project (app or agent) from start to end | 1 (or 2), 3, 4, 5, 6 |
 | Add the factory to a folder that already has files | 2, then 3, 4, 5, 6 |
 | Find the business requirements before you have an idea file | 2, then `/discovery` in 3 |
 | Select the stack: language, database, architecture, containers | 4 |
-| Add or change a feature | 8 |
-| Fix a bug | 9 |
+| Add or change a feature | 7 |
+| Fix a bug | 8 |
 
 ### 1. Start a project from an idea
 
@@ -173,10 +235,10 @@ Use this guide when the idea is not ready, or when the folder already has files.
    ```
 2. The factory adds the template: `specs/`, `.claude/`, `FACTORY.md`, `AGENTS.md`, `CLAUDE.md`. It
    does not read an idea and it does not start the brief.
-3. Put the idea file into `specs/sources/` (`.md` `.txt` `.pdf` `.docx`; more than one file is
-   possible). As an alternative, fill `specs/IDEA.md` manually (Problem, For whom, Must-have, Not
+3. Put the idea file into `specs/sources/` (`.md` `.txt` `.pdf` `.docx`). More than one file is
+   possible. As an alternative, fill `specs/IDEA.md` manually (Problem, For whom, Must-have, Not
    doing, Stack, Source).
-   If you have no idea file, or the idea is not clear, use `/discovery` (guide 3).
+   Optional: `/discovery` first (guide 3).
 4. Run `claude` in the project folder and type `/brief`. If `IDEA.md` is empty, the brief fills it
    from the files in `specs/sources/`. Then it continues as in guide 3.
 
@@ -185,7 +247,7 @@ same for `/factory-start . <idea>` (guide 1):
 
 | The folder already has | What the factory does |
 |---|---|
-| `specs/README.md` | Stops. The folder is a factory project. Use `/factory-upgrade`. |
+| `specs/README.md` | Stops. The folder is a factory project. The next command: `stages.factory-start.to` in `blueprint.json`. |
 | `README.md`, code and other files | Keeps them. |
 | `.gitignore` | Adds the lines that are missing. |
 | `CLAUDE.md` | Adds the line `@AGENTS.md`. |
@@ -240,13 +302,15 @@ Fix vague criteria now, because they become your acceptance tests. Then confirm 
 
 ```bash
 cd market-scanner && claude
-/tech-plan      # you approve stack + architecture, then it writes specs/tech-overview.md, AGENTS.md
-                # and the Mermaid diagrams in specs/architecture.md (view in GitHub / IDE preview)
+/tech-plan      # writes specs/tech-overview.md, AGENTS.md and the Mermaid diagrams in
+                # specs/architecture.md (view in GitHub / IDE preview); you approve stack + architecture
 /tech-review    # independent check, adds "## Round N" to specs/tech-review.md
 ```
 
-A `small` project has no `/tech-review` and no diagrams. `/tech-plan` asks only about the language,
-the storage and the stack, then the next command is `/backlog`.
+A `small` project gets a short plan with no diagrams. `/tech-plan` asks only about the language,
+the storage and the stack. The command after `/tech-plan`: `stages.tech-plan.to` in `blueprint.json`.
+
+The stack and architecture gate asks you on create and on every stack / component change.
 
 **Stack choices.** Before the gate, `/tech-plan` asks one question for each open stack choice. Each
 question has a Recommended option. The answers go into `specs/stack.yml`:
@@ -258,34 +322,35 @@ question has a Recommended option. The answers go into `specs/stack.yml`:
 | `storage` | `none`, `files`, `sqlite`, `postgres`, other | Does the product need a database? |
 | `data_access` | `none`, `raw-sql`, `query-builder`, `orm` | How does the code talk to the database? |
 | `architecture` | `single-module`, `layered`, `hexagonal` | How is the code split into layers? |
+| `containers` | `none`, `docker`, `kubernetes`, `pm2` | Always asked: how does the project run? |
 | `distribution` | `none`, `registry`, `binary`, `server` | How do users get the product? |
 | `configs` | `none`, or a list of `lint`, `format`, `editorconfig` | Which config files does `/build` create? |
-| `containers` | `none`, `dockerfile`, `compose` | Not asked. The default is `none` |
 
 - To skip the questions, copy the template and fill it before `/tech-plan`:
   `cp specs/templates/stack.yml specs/stack.yml`. A key with a value is not asked. A key with `auto`
   gets the Recommended option.
-- **Containers** are made only on your request. Set `containers: dockerfile` or `containers: compose`
-  in `specs/stack.yml`, or tell `/tech-plan` that you want containers. `compose` gives one
-  `compose.yaml` with the app and the storage for a local run.
+- **Containers** are always asked, for every project size. `docker` gives a Dockerfile and a
+  `compose.yaml` for the local run. `kubernetes` gives a Dockerfile and plain manifests in `k8s/`
+  for `kubectl apply`, never a Helm chart. `pm2` (Node.js only) gives `ecosystem.config.cjs` and
+  `pm2:*` scripts in `package.json`. `none` gives no such file. `auto` is not a value of this key.
 - The config files and the container files are a `Scaffold` task. It is the first task that `/build`
   makes. The factory makes no CI workflows.
 - To change a choice later, edit `specs/stack.yml` and run `/tech-plan` again.
 
-- **PASS** → stage `tech-approved`. For each minor issue, you select one of two options:
-  - fix: a quick `/tech-plan` revision, with no new round.
+- The review result is PASS, PASS-with-fixes or FAIL. For each minor issue of a PASS, you select
+  one of two options:
+  - fix: a quick `/tech-plan` revision.
   - accept.
-
-  Then run `/backlog` (guide 5).
+- The result sets the stage and the next command. The report shows that command. The rules are in
+  `stages.tech-review` in `blueprint.json`: `to`, `sets` and `max_rounds`.
 - Some checks need a person, for example a playtest or real-user feedback. These checks go to
   `## Human checks` in tech-overview. They never become build tasks. `/verify` gives them to you at
   the end. They do not block a deploy.
-- **PASS-with-fixes or FAIL** → run `/tech-plan`. It fixes only the listed issues. Then run
-  `/tech-review` again. An issue with the tag `→ PRODUCT` is a spec gap. Fix it with
-  `/brief` (update) before the next review.
+- A `/tech-plan` revision fixes only the listed issues. An issue with the tag `→ PRODUCT` is a
+  spec gap: it is fixed in `PRODUCT.md`, not in the plan.
 - Each issue names the section and its evidence (a spec id or a URL). Round 2 only checks the
   issues of round 1.
-- After 2 rounds, you select one option: accept with known issues, cut scope, or start one more
+- At the round limit, you select one option: accept with known issues, cut scope, or start one more
   review cycle.
 
 ### 5. Build (spec-driven)
@@ -297,14 +362,14 @@ id in the name. The skills do not write code that the spec does not cover.
 /backlog        # specs/tasks.md: build order → tasks, each with EARS ids and files
 /build          # next task: tests named F1.2 … first, then code; ticks the task; repeat per task
 /build T4       # a specific task
-/backlog fix "<bug>"  # bug → fix task with its EARS id (spec gap → /brief first), guide 9
+/backlog fix "<bug>"  # bug → fix task with its EARS id, guide 8
 /backlog gap    # adds tasks for EARS ids that have no task or no test; changes no existing task
-/verify         # independent check → specs/verify.md; FAIL adds fix tasks → /build again
+/verify         # independent check → specs/verify.md; FAIL adds fix tasks
 ```
 
 1. **`/backlog`.** Review `specs/tasks.md`. Each EARS id must be in a task header. The gate shows the
-   coverage as `N/N`. An app with full coverage needs no confirmation. For an agent, you confirm
-   the seed eval cases. Example task:
+   coverage as `N/N`. An app with full coverage and no open `Needs clarification` needs no
+   confirmation. For an agent, you confirm the seed eval cases. Example task:
    ```markdown
    - [ ] T3 (step 2 · F1.1, F1.2) Volume spike detector
      - Files: src/detector.ts, test/detector.test.ts
@@ -314,7 +379,7 @@ id in the name. The skills do not write code that the spec does not cover.
 
    **Task board.** The board is mandatory. `specs/tasks.md` holds the task statuses, and `/board`
    shows them as a kanban table: Todo, In progress, Testing, Ready. The first `/backlog` asks where
-   the board is. You cannot skip this question:
+   the board is. This is a mandatory question, not a gate:
    - **local**: `specs/tasks.md` and `/board` in the terminal.
    - **GitHub Projects**: the same board, copied one way to a GitHub project after each stage that
      changes a task. You select the project. `gh` must have the `project` scope
@@ -338,7 +403,7 @@ id in the name. The skills do not write code that the spec does not cover.
 
    Review the diff and commit it: one task, one commit. You can start a new session at any time.
    `tasks.md` shows where you are.
-3. **`/verify`.** Run it when all tasks are ticked. A fresh subagent does these checks:
+3. **`/verify`.** A fresh subagent does these checks:
    - It maps each EARS id to a passing test.
    - It runs the tests and the smoke test.
    - It looks for drift in two directions: code that is not in the spec, and spec that is not in the code.
@@ -351,24 +416,26 @@ id in the name. The skills do not write code that the spec does not cover.
    `## Round N` to `specs/verify.md`.
 
 Rules during the build:
-- **Drift guard.** If a task needs behaviour that is not in `PRODUCT.md`, `/build` stops. It tells
-  you to run `/brief`. A technical change (a different library, a new endpoint, a schema
+- **Drift guard.** If a task needs behaviour that is not in `PRODUCT.md`, `/build` stops: the spec
+  changes first. A technical change (a different library, a new endpoint, a schema
   change) goes into `tech-overview.md` first, with a version bump and a decision-log line.
 - The skills commit and push only when you ask.
 - `/build` also stops in these conditions: the riskiest-assumption test fails, the tests do not pass,
   or a secret is missing.
-- `/verify` PASS with no open issue sets the project to `verified`. The next command is then
-  `/deploy`. Open human checks stay in `specs/README.md`, and `/deploy` shows them again.
+- Each `/build` and `/verify` report shows the next command. The rules (the next stage, the stage
+  that a result sets, the round limit) are in `stages.build` and `stages.verify` in
+  `blueprint.json`: `to`, `sets` and `max_rounds`.
+- Open human checks stay in `specs/README.md`, and `/deploy` shows them again.
 - `/verify` FAIL adds fix tasks to `tasks.md`, for example `T9 (fix · F2.1) …` or
-  `T10 (fix · drift) …`. Then run `/build` and `/verify`. For a drift fix, `/build` asks you to
+  `T10 (fix · drift) …`. For a drift fix, `/build` asks you to
   select one option:
   - remove the code.
   - record the change in `tech-overview.md`.
   - treat it as new behaviour.
-- A hostile-input blocker that no criterion covers is a spec gap. Run `/brief` (add an
-  `IF … THEN` criterion) → `/backlog` → `/build` → `/verify`.
-- After 3 FAIL rounds (2 for a `small` project), you select one option: continue the fixes, cut scope, or accept with known
-  issues. Spec-gap fixes do not reset the round count.
+- A hostile-input blocker that no criterion covers is a spec gap. The spec gets an `IF … THEN`
+  criterion first.
+- At the round limit, you select one option: continue the fixes, cut scope, or accept with known
+  issues.
 
 ### 6. Deploy and operate
 
@@ -380,20 +447,21 @@ Rules during the build:
 `/deploy`:
 - It always asks before a deploy, and it gives no recommended answer.
 - It deploys only committed code. It records the sha, the target and the smoke result in `specs/deploy.md`.
-- No deploy target (`Deploy: none` in `AGENTS.md`) → deploy is `skipped`. The next command is `/operate`.
+- No deploy target (`Deploy: none` in `AGENTS.md`) → the deploy round is `skipped`.
 - Missing deploy keys (Deploy, Prod smoke, Rollback, Logs) → it asks you for them.
-- A new target → `/tech-plan`.
-- It redeploys only if the code did not change after the last deployed sha. If the code changed, run `/verify` first.
 - If a rollback fails, it asks you to select one option: restore manually, take the target offline, or keep it live.
-- After a failed deploy or a rollback, it asks for the cause:
-  - config: fix the config, then run `/deploy`.
-  - code: it adds a fix task, then you run `/build`.
-  - environment.
+- After a failed deploy or a rollback, it asks for the cause: config, code (it adds a fix task) or
+  environment.
+- When `/deploy` can start, and the command that follows each result: `stages.deploy` in
+  `blueprint.json` (`requires`, `to`).
 
-`/operate` sorts each error, metric miss and feedback item:
-- bug → fix task (`/build` → `/verify` → `/deploy`).
-- new behaviour → `/brief`.
-- missed metric → keep, iterate or rethink.
+`/operate` sorts each error, metric miss and feedback item into an action that you select:
+- a bug: a fix task.
+- new behaviour: a scope change.
+- a missed metric: keep, iterate or rethink.
+- for an agent also: cost, latency, a model that retires.
+
+The command that follows each action: `stages.operate.to` in `blueprint.json`.
 
 An error that an EARS id specifies (for example, rejected bad input) is `expected` and needs no
 action. A crash is never `expected`. A metric that is still in its measurement window shows
@@ -403,59 +471,39 @@ Put feedback as files into `specs/sources/feedback/`, or paste it in the chat. R
 when new data arrives. `specs/README.md` shows the date of the next operate round. Each stage tells
 you when that date is in the past.
 
-### 7. Auto mode
-
-```bash
-/auto plan      # tech-review ⇄ tech-plan revision (draws the diagrams again), no gate between rounds
-/auto build     # each unticked task in a fresh subagent, then verify ⇄ fix tasks
-```
-
-`/auto` stops at the first item that needs you: a PASS gate, the round limit, a spec gap, a blocked
-task, a drift question, a stack change, or 20 build runs. Minor issues of a FAIL round wait until
-that stop. `FACTORY.md → Auto mode` lists what `/auto` never does.
-
-`/auto build` works on a local branch `auto/<date>`. After each task it runs the tests and the task
-review itself, then it ticks and commits the task. If a builder needs a spec fact, the main thread
-answers one time with a quote from `specs/`. If there is no such line, the run stops. It also commits each verify round. It never pushes and
-never merges. You review the branch at the end and merge it yourself.
-
-### 8. Add or change a feature (spec-driven)
+### 7. Add or change a feature (spec-driven)
 
 The spec changes first, then the code. This guide applies at all stages, also after `/deploy`.
 
 ```bash
 /brief  # describe the feature: new F<n> + EARS criteria (agent: + guardrails, E<n> evals)
-/tech-plan      # only if stack / components / APIs / data model change
-/tech-review    # only if tech-plan ran
+/tech-plan      # only if the brief report names it (stages.brief.to in blueprint.json)
+/tech-review    # only if the tech-plan report names it (stages.tech-plan.to in blueprint.json)
 /backlog        # update mode: new tasks for the new EARS ids
-/build          # per new task (or /auto build)
+/build          # per new task
 /verify
 /deploy
 ```
 
 1. **`/brief`** (update mode) edits only the sections that the change affects. It bumps the
    version (`_vN · date_`), moves removed features to Out of scope and logs the decision. Confirm the
-   new criteria. They are the acceptance tests of the feature.
-2. **Select the path:**
-   - **The tech plan changes** (new library, component, endpoint, storage or external API). The
-     skill marks `tech-overview.md` as `outdated`. Run `/tech-plan` → `/tech-review`, then `/backlog`.
-   - **Only EARS criteria change** (a new criterion on existing components, or a changed threshold).
-     Go directly to `/backlog`.
+   new criteria. They are the acceptance tests of the feature. If the build already started, the
+   skill marks `tasks.md` and `verify.md` (with a `## Reset`) as `outdated`.
+2. **The next command** is `/tech-plan` (then `/tech-review` and `/backlog`) or directly
+   `/backlog`. The brief report names it. The conditions are in `stages.brief.to` in
+   `blueprint.json`.
 3. **`/backlog`** (update mode) does these steps:
    - It adds tasks for the new ids.
    - It keeps finished tasks ticked.
    - It unticks tasks whose criteria changed.
    - It strikes through removed tasks.
 
-   If the build already started, the skill first marks `tasks.md` and `verify.md` (with a
-   `## Reset`) as `outdated`.
-
    A scope change after the MVP is verified gets one record in `specs/changes.md`: the reason, the
    added, changed and removed ids, the tasks and the release. `/brief` opens the record, `/backlog`
    adds the tasks and `/deploy` closes it. `PRODUCT.md` stays the only current spec.
 4. **`/build` → `/verify` → `/deploy`**, as in guides 5 and 6.
 
-### 9. Fix a bug (spec-driven)
+### 8. Fix a bug (spec-driven)
 
 Each fix has the EARS id that it restores. A regression test with that id in its name proves the fix.
 
@@ -471,7 +519,7 @@ Each fix has the EARS id that it restores. A regression test with that id in its
      `- [ ] T12 (fix · bug · F2.3) Round invoice total`. The task is done when a test `F2.3 …`
      fails before the fix and passes after the fix.
    - **Spec gap.** No id covers the behaviour (for example, no criterion says what empty input does).
-     The skill writes nothing. Run `/brief` to add the criterion, then run `/backlog fix` again.
+     The skill writes nothing: the spec changes first (`stages.backlog.to` in `blueprint.json`).
    - **Not a bug, or out of scope.** The skill writes nothing.
    - **Agent quality bug** (a wrong answer, not a crash). The skill adds `(fix · bug · E<n>)`. You
      give the expected output. It becomes a case in `evals/E<n>.jsonl`. The evals must stay at
@@ -482,9 +530,9 @@ Each fix has the EARS id that it restores. A regression test with that id in its
    again before the deploy.
 
 Other skills also add fix tasks, without `/backlog fix`: `/verify` FAIL, a failed `/deploy` with a code
-cause, and `/operate` (errors in logs, feedback). For these tasks, go directly to `/build`.
+cause, and `/operate` (errors in logs, feedback). These tasks are built as in step 2.
 
-### 10. Upgrade an existing project
+### 9. Upgrade an existing project
 
 Get skill, template and rule updates from the factory repo into a project:
 
@@ -495,7 +543,18 @@ cd market-scanner && claude
 
 - It fetches the factory repo and uses the last commit on its git `origin`. Thus it also gets the
   updates that you pushed from a different computer. You must commit and push local factory changes first.
-- It updates skills, templates, `FACTORY.md`, `CLAUDE.md` and the rules in `AGENTS.md` to that commit.
+- It updates skills, templates, `FACTORY.md`, `CLAUDE.md`, the rules in `AGENTS.md`, `blueprint.json`
+  and the hook files to that commit.
+- It gives the runtime to a project that does not have it. After the file updates, it runs
+  `node .claude/hooks/factory.mjs install` and `node .claude/hooks/factory.mjs migrate`:
+  - `install` adds the missing factory hooks and the journal rule to `.claude/settings.json`. Your
+    own hooks and settings stay.
+  - `migrate` starts `specs/journal.jsonl` at the current stage of the project. It adds one
+    `migrated` approval for each hard gate that the stage is after. If the journal exists, it
+    changes nothing.
+  - If a gate is not migrated, the report tells you to type `/approve <gate>`.
+  - If Node.js is not installed, or if you keep your own `blueprint.json` or `factory.mjs`, the
+    upgrade does not run the two commands. The report then says that the guard is not installed.
 - It does not change your specs, your code or your `README.md`.
 - `## Stack & commands` keeps your lines. It only gets missing keys as `TODO`. `/deploy` asks you to
   fill the deploy keys.
@@ -505,10 +564,9 @@ cd market-scanner && claude
 - An update replaces the edits that you made to factory files in the project. The project git
   history keeps these edits.
 - `specs/README.md` gets the new stages and artifact rows. Your statuses and decision log stay.
-  Renamed stages:
-  - `validated` → `idea`. The next command is `/brief`.
-  - `done` → `verified`. The next command is `/verify` if verify is not `confirmed`, else `/deploy`.
-  - `shipped` → `deployed`. `specs/ship.md` becomes `specs/deploy.md`, with its rounds and status.
+  Renamed stages: `validated` → `idea`, `done` → `verified` or `building`, `shipped` → `deployed`.
+  The rule for each old stage and the next command: `stages.factory-upgrade` in `blueprint.json`
+  (`sets`, `to`). `specs/ship.md` becomes `specs/deploy.md`, with its rounds and status.
 - Renamed commands:
   - `/project-brief` → `/brief`.
   - `/tasks` → `/backlog`. The file `specs/tasks.md` keeps its name.
@@ -519,7 +577,7 @@ cd market-scanner && claude
   tells you `/backlog` for a project that was already `building`.
 - At the end, it offers to commit and asks you to restart Claude Code.
 
-### 11. Use with other agents
+### 10. Use with other agents
 
 - **Cursor** loads `.claude/skills` without changes.
 - **Codex** loads only `.agents/skills` and `~/.agents/skills` ([docs](https://learn.chatgpt.com/docs/build-skills), UNVERIFIED link):
@@ -547,14 +605,15 @@ cd market-scanner && claude
 | The diagram syntax check fails (`/tech-plan`, `/architecture`) | The check uses `npx --no-install @mermaid-js/mermaid-cli`. It never installs the package. If the package is not installed, the skill marks the diagrams `render UNVERIFIED`. Install Node.js and the package to get the check, or let the skill fix the diagram and check again. |
 | The review does not converge | At the round-limit gate, select "cut scope" or "accept with known issues". |
 | Claude Code does not stop and reports failed tests | This is the hook `.claude/hooks/test-on-stop.sh`. It runs the `Test` command from `AGENTS.md` when code changed. Fix the code. The hook blocks a stop only one time. |
-| `/build` does not start | `tasks.md` is missing, not confirmed, or `outdated`. Run `/backlog`. If the plan is `outdated`, run `/tech-plan` and `/tech-review` first. If Stack & commands is still `TODO`, run `/tech-plan`. |
-| `/build` stops with "not in the spec" | This is correct behaviour. For a feature, update `PRODUCT.md` with `/brief`, then run `/backlog` (update). For a bug, run `/brief`, then `/backlog fix "<bug>"` (guide 9). |
-| `/backlog fix` stops | `specs/tasks.md` does not exist. Run `/backlog` first. |
-| `/verify` does not start | A spec is `outdated` after a scope change. Do guide 8. |
+| A stage command is blocked with `<stage> blocked: …` | This is the guard. The message shows the failed condition and the stages that can start now. Run one of them. If you approved a hard gate but the guard did not record it, type `/approve product`, `/approve stack` or `/approve deploy`. |
+| `factory guard is off: Node.js not found` | Install Node.js. Without it, the guard checks no stage and no gate. |
+| `/build` does not start | A start condition does not hold. The message shows the condition and the command to run. The conditions: `stages.build` in `blueprint.json` (`requires`, `to`). |
+| `/build` stops with "not in the spec" | This is correct behaviour: the spec changes first. For a feature, do guide 7. For a bug, do guide 8. |
+| `/backlog fix` stops | A start condition does not hold. The message shows the condition and the command to run. The conditions: `stages.backlog.requires` in `blueprint.json`. |
+| `/verify` does not start | A start condition does not hold, for example after a scope change (guide 7). The conditions: `stages.verify` in `blueprint.json` (`requires`, `to`). |
 | `/verify` FAIL: EARS id without a test | The test name must start with the id (`F1.2 …` or `test_F1_2_…`). Run `/build` on the new fix task. |
 | `/factory-upgrade` does not see a factory change | It uses the git `origin` of the factory. Push the factory commit first. |
-| `/deploy` does not start | The project is not `verified`, or the code changed after the last deployed sha. Run `/verify`. If Deploy, Prod smoke, Rollback or Logs is `TODO`, `/deploy` asks for them (Deploy config). A new target → `/tech-plan`. |
-| `/auto` stopped early | This is correct behaviour. `/auto` stops at each open decision. Answer it, then run `/auto` again. It uses the same `auto/…` branch. |
+| `/deploy` does not start | A start condition does not hold. The message shows the condition and the command to run. The conditions: `stages.deploy` in `blueprint.json` (`requires`, `to`). If Deploy, Prod smoke, Rollback or Logs is `TODO`, `/deploy` asks for them (Deploy config). |
 | You do not know the current stage | Open `specs/README.md`. It shows the stage, the statuses and the decision log. |
 
 ## Layout
@@ -562,13 +621,19 @@ cd market-scanner && claude
 ```
 AGENTS.md            rules for agents + Stack & commands
 CLAUDE.md            @AGENTS.md
-FACTORY.md           phases, tracks, stage → command → input → output → gate (source of truth)
+FACTORY.md           phases, tracks, stage → command → input → output → gate questions
+blueprint.json       the flow: stages, transitions and their conditions, gates (source of truth)
 .gitignore           secrets (.env), deps, local DBs
 .claude/skills/      discovery (optional), brief, tech-plan, tech-review, backlog, build, verify,
-                     deploy, operate (project stages), auto (inner loops), architecture (diagrams), board (task table)
+                     deploy, operate (project stages), architecture (diagrams), board (task table),
+                     approve (records a hard-gate approval)
                      subagent briefs: verify/brief.md, tech-review/brief.md, build/review.md
-.claude/hooks/       test-on-stop.sh — the one hook (runs the tests on stop)
-.claude/settings.json  registers the hook
+.claude/hooks/       test-on-stop.sh (runs the tests on stop), factory.sh + factory.mjs (the guard: checks stage
+                     commands against blueprint.json, records approvals, writes specs/journal.jsonl)
+                     factory.mjs subcommands: check, hook guard|bash|note, board, migrate, install
+.claude/settings.json  registers the hooks, denies agent edits of specs/journal.jsonl
+tests/               tests of the factory runtime (node:test); not copied into projects
+specs/journal.jsonl  transitions, blocked commands and approvals (written by the guard only)
 specs/README.md      project index: stage, artifact statuses, decision log
 specs/IDEA.md        the idea (template)
 specs/sources/       idea files and feedback (originals; created by factory-start)
@@ -576,4 +641,14 @@ specs/templates/     BUSINESS, PRODUCT, tech-overview, architecture, tasks, veri
                      stack.yml (stack choices → specs/stack.yml, the input of /tech-plan)
 specs/templates/factory-start/   source of the global entry skill (install → ~/.claude/skills/)
 specs/templates/factory-upgrade/ source of the global upgrade skill (install → ~/.claude/skills/)
+specs/templates/factory-remove/  source of the global remove skill (install → ~/.claude/skills/)
+```
+
+## Tests of the factory
+
+The tests of the runtime are in `tests/`. They use the built-in `node:test` module and need no
+packages. The tests need Node.js 18 or later. Run them in the factory folder:
+
+```bash
+node --test tests/
 ```

@@ -18,9 +18,9 @@ tools with scope, guardrails as EARS ids, and `E<n>` evals — statistical quali
 formats) are EARS, never evals. App → no `## Agent behavior`.
 
 **Size** (PRODUCT header `size: small | standard`): `small` = type app, ≤ 3 features, not
-reachable over a network, stores no other people's data → the short track (`FACTORY.md →
-Tracks`); anything else `standard`. Shown at the gate; the user may change it. Update mode: a
-change that breaks a `small` condition → `standard`, handled as the tech-overview-affected case.
+reachable over a network, stores no other people's data → the short track (`blueprint.json`:
+`product_size`); anything else `standard`. Shown at the gate; the user may change it. Update mode: a
+change that breaks a `small` condition → `standard`, handled as the plan case.
 
 ## Preconditions
 
@@ -80,12 +80,15 @@ Only when the precondition sends here. Idea files = `*.md *.txt *.pdf *.docx` di
    All `(assumed)` values, BUSINESS `Riskiest` included → ONE question: a numbered list `<n>.
    <what> = <your value>`; accept all (Recommended) / change — the user names the numbers and
    new values. Answered (accepted or changed) → write the value, delete only the marker; an
-   unanswered one keeps `(assumed)`. Then AskUserQuestion: Confirm
-   (Recommended) / Edit. Edit → apply, ask again. Confirm → both `confirmed`.
+   unanswered one keeps `(assumed)`. Then the hard gate **PRODUCT confirmed** — asked after both
+   files are written, never skipped, never answered for the user: AskUserQuestion `header:
+   gate:product`, first option Confirm (Recommended) / Edit. Edit → apply, ask again. Confirm →
+   both `confirmed`; the hook records the approval from the answer, bound to PRODUCT.md (no hook
+   saw the answer → the user types `/approve product`).
    Riskiest test needs no product code (interview, manual run, API probe) → AskUserQuestion: do
    it later (Recommended; log `riskiest test: not run`, `/tech-plan` puts it in Human checks) /
    passed / failed (Kill → update mode, scope). Log the answer `<date> | riskiest test: <not run |
-   pass | kill> | BUSINESS.md`. Next: `/tech-plan`.
+   pass | kill> | BUSINESS.md`.
 
 ## Update mode
 
@@ -111,20 +114,21 @@ Only when the precondition sends here. Idea files = `*.md *.txt *.pdf *.docx` di
      applied`, or the last verify round has a `### Spec gap` section (grep the last `## Round`
      of each; never rely on chat): the Reset line below is `## Reset · <date> · spec gap: <ids>`
      and keeps that file's round count. Any other change is a `scope change`.
-   - tech-overview affected (features, data, constraints, APIs) → `tech-overview.md`, `tech-review.md`,
+   - Which case holds: the update conditions of `blueprint.json → stages.brief.sets` (**briefed** =
+     plan case, **tasked** = criteria case) — the single wording, not restated here.
+   - **Plan case** → `tech-overview.md`, `tech-review.md`,
      `tasks.md` = `outdated`; append `## Reset · <date> · scope change: <what>` (or the spec-gap
-     line) to tech-review.md; stage → **briefed**; next `/tech-plan` → `/tech-review` → `/backlog`.
-   - Type changed (app ↔ agent) → the tech-overview-affected case.
-   - Only EARS criteria or evals changed → `tasks.md` = `outdated`; stage **verified** / **deployed** /
-     **operating** → **tasked**, else unchanged; next `/backlog` (update). tech-overview, targeted
+     line) to tech-review.md; stage → **briefed**.
+   - **Criteria case** → `tasks.md` = `outdated`; stage **verified** / **deployed** /
+     **operating** → **tasked**, else unchanged. tech-overview, targeted
      edit + bump `_vN+1_` only when needed: an id no Components "Serves" entry covers → add it; a
      new flag / option / input of an existing interface → its `## Interfaces` line. A new
-     component needed → the tech-overview-affected case instead.
+     component needed → the plan case instead.
    - Either case: `verify.md` = `outdated`, append the same `## Reset` line to it; a tech-overview
      bump here → architecture.md per the `FACTORY.md` Diagram rule; README deploy / operate rows
      not `—` → `outdated` (a `skipped` deploy stays `skipped`).
 5. Gate: run **Spec check** on the changed features; show the change summary; new `(assumed)`
-   values → the one list question of create mode; ask to confirm.
+   values → the one list question of create mode; then the hard gate of create mode (`gate:product`).
 
 ## Spec check (before the gate, both modes)
 
@@ -137,4 +141,4 @@ Over the EARS criteria — findings go to the gate, none is settled by guessing:
 4. No criterion restates another → merge into the lower id, say so.
 5. Ids unique and stable: never renumbered or reused; a removed id is retired → fix, say so.
 
-Never start `/tech-plan` yourself.
+Next: the transition in `blueprint.json → stages.brief.to` whose `when` holds — name its command; never start it yourself.

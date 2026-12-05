@@ -9,11 +9,12 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 ## Preconditions
 
-- tech-overview `outdated` → stop, suggest `/tech-plan` → `/tech-review` → `/backlog`.
-- tasks.md missing / `outdated` / not `confirmed` → stop, suggest `/backlog`.
-- AGENTS.md Stack & commands still `TODO` → stop, suggest `/tech-plan`.
+- tech-overview `outdated` → stop.
+- tasks.md missing / `outdated` / not `confirmed` → stop.
+- AGENTS.md Stack & commands still `TODO` → stop.
 - Task = the given id, else the first `[~]`, else the first `[ ]`. Earlier ones unchecked → warn, ask. All ticked →
-  suggest `/verify`.
+  nothing to build; stop.
+- Every stop here and below: the stage that follows is in `blueprint.json → stages.build.to`.
 
 ## Steps
 
@@ -42,8 +43,8 @@ One task of `specs/tasks.md` → code + tests, ticked task.
    output, keep every assertion, name it in Tests; otherwise it is a regression → fix the code.
    **Attempt limit:** one test still red after 3 attempts (attempt = a code change + a Test run)
    → Stop and ask; never a 4th.
-5. **Review** — a task with `F` ids only; skipped (`Review: skipped (<why>)`) for `size: small`,
-   no Agent tool, or a caller that runs it and the tick itself (`/auto build`: steps 5 and 7). One Agent call
+5. **Review** — a task with `F` ids only; skipped (`Review: skipped (<why>)`) for `size: small` or
+   no Agent tool. One Agent call
    (`general-purpose`); the prompt is only these lines — never your own summary of the work:
    ```
    Read <abs>/.claude/skills/build/review.md and follow it exactly.
@@ -99,16 +100,16 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 - Last task: every `E<n>` ≥ threshold on the full set and on the hold-out alone (report both),
   else Stop and ask.
 - Never lower a threshold, drop or edit cases, or tune the prompt to specific case ids to pass —
-  that changes the spec → `/brief`.
+  that changes the spec, never done here.
 
 ## Stop and ask — never work around
 
 - The riskiest-assumption task (header `· riskiest assumption`, not any other T1) fails its `Done
-  when` → log line; suggest `/brief` (update scope).
+  when` → log line; stop: the scope needs a change.
 - Last task: an `E<n>` or `redteam` stays below threshold → report scores; ask: iterate prompt
   within tech-overview (Recommended) / switch to the `fallback` model (if its scores and cost are
-  better; tech-overview update, Drift guard) / change model or design → `/tech-plan` / change the
-  criterion → `/brief`. A red-team case is never dropped or weakened.
+  better; tech-overview update, Drift guard) / change model or design / change the
+  criterion. A red-team case is never dropped or weakened.
 - Review still `FIX` after its re-review → show the open findings; ask: fix again (Recommended) /
   tick with them listed in the gate.
 - Tests won't go green (step 4 attempt limit), or an external blocker (API key, quota, access) →
@@ -119,14 +120,14 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 
 - Behaviour not in PRODUCT.md (a task tagged with its EARS ids, fix tasks included, or `ops` for a
   tech-overview ops component, is in spec; a fix task with neither is not),
-  or a wrong / untestable criterion → don't code it; suggest `/brief` (update).
+  or a wrong / untestable criterion → don't code it; stop: PRODUCT changes first.
 - Technical change vs tech-overview (library, component, endpoint, command, env key, data model) →
   AskUserQuestion: update tech-overview (Recommended) / adapt code to the plan. Update = targeted
   edit + version bump, `from tech-overview vN` in the tasks.md header, log line, AGENTS.md commands
   if changed, architecture.md → `FACTORY.md` Diagram rule. New service, storage or deploy
-  target → stop; tech-overview `outdated`; suggest `/tech-plan`.
+  target → stop; tech-overview `outdated`.
 - Fix task `(fix · drift)` → AskUserQuestion: remove the code (Recommended) / record it in
-  tech-overview (update path above) / new behaviour → `/brief`.
+  tech-overview (update path above) / new behaviour (PRODUCT changes first).
 
 ## Gate
 
@@ -152,7 +153,7 @@ Output exactly this, nothing else (no narration, no code dumps; titles from task
 | Files | `path` (+a −d), … |
 | Spec edits | none / `tech-overview vN → vN+1: <what>` |
 
-Next: `/build` (T<n+1>) · or `/verify` when all are ticked · commit? (only if asked)
+Next: <command of the `blueprint.json → stages.build.to` transition that holds> · commit? (only if asked)
 ```
 
 Status `🔄 in progress` for a `[~]` task. `Board:` line (`/board`) under the gate if `Board: github …`.

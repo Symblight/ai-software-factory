@@ -1,0 +1,13 @@
+{
+  "session_id": "00000000-0000-0000-0000-000000000000",
+  "transcript_path": "/project/.transcript.jsonl",
+  "cwd": "/project",
+  "prompt_id": "prompt-0",
+  "permission_mode": "default",
+  "hook_event_name": "UserPromptExpansion",
+  "expansion_type": "slash_command",
+  "command_name": "deploy",
+  "command_args": "",
+  "command_source": "projectSettings",
+  "prompt": "/deploy"
+}

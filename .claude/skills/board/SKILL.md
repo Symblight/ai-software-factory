@@ -5,7 +5,7 @@ description: Shows specs/tasks.md as a kanban table in the CLI (Todo / In progre
 
 # board
 
-`specs/tasks.md` + README verify status → CLI table (always) → GitHub board (optional, one-way).
+`specs/tasks.md` + README verify status → CLI table + flow metrics (always) → GitHub board (optional, one-way).
 
 ## Column per task (first match wins)
 
@@ -20,7 +20,7 @@ Read tasks.md headers only: `grep -nE '^- \[[ x~]\] ' specs/tasks.md`; verify st
 | `- [x]` | not `confirmed` | Testing |
 | `- [x]` | `confirmed` | Ready |
 
-No `specs/tasks.md` → "no tasks yet — run `/backlog`", stop.
+No `specs/tasks.md` → "no tasks yet" in place of the task table, then `### Flow`; stop (`blueprint.json → stages.board.to`).
 
 ## 1. CLI table (`/board`, default)
 
@@ -35,10 +35,18 @@ tasks.md order; empty cell → blank; fix tasks get ` · fix`):
 | T5 <title> | T4 <title> | T2 <title> | |
 | T6 <title> | | T3 <title> | |
 
-Next: <`/build` (T<n>) | `/verify` | `/deploy`>
+### Flow
+<output of `node .claude/hooks/factory.mjs board`, verbatim>
+
+Next: <command of the `blueprint.json → stages.<current stage's skill>.to` transition that holds>
 ```
 
-Then step 2 if a GitHub board is set (its line goes under the table).
+`### Flow` (F4.4, F4.5): the command prints the current stage and, per stage, time spent, entries,
+blocked attempts and off-blueprint changes — or `no journal`. Never compute or edit its numbers.
+The command fails or is missing → `### Flow` + `no journal`; the task table is shown either way.
+
+Then step 2 if a GitHub board is set (its line goes under the table). `specs/tickets.md` or `Tickets: github …`
+→ also run `.claude/skills/ticket/SKILL.md → ## Done after merge` (tickets whose pull request was merged → Done).
 
 ## 2. GitHub sync (optional)
 

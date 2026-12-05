@@ -86,9 +86,20 @@ a repo, `git archive` copies only that subfolder.
 
 ```bash
 mkdir -p <project> && (cd "$FACTORY_DIR" && git archive HEAD) | tar -x -C <project>
-rm -rf <project>/specs/templates/factory-start <project>/specs/templates/factory-upgrade
+rm -rf <project>/specs/templates/factory-start <project>/specs/templates/factory-upgrade <project>/specs/templates/factory-remove <project>/tests
+rm -f <project>/specs/journal.jsonl
+(cd <project> && node .claude/hooks/factory.mjs manifest .)
 git -C <project> rev-parse --is-inside-work-tree 2>/dev/null || git -C <project> init -q
 ```
+
+The copy brings the runtime: `blueprint.json` (stages, gates, transitions), `.claude/hooks/factory.mjs`,
+`.claude/hooks/factory.sh` and their hook registration in `.claude/settings.json`. Any of the four
+missing in `<project>` → stop: "the factory commit has no runtime — commit it in `FACTORY_DIR`".
+`specs/journal.jsonl` is the project's own: never copied from the factory; the hook starts it.
+`tests/` holds the factory's own tests: never copied — a project's `tests/` is its own.
+`manifest .` records every factory file of the fresh copy with its checksum in `.claude/factory-manifest.json`
+(`/factory-remove` deletes by it). Exit 1 or no Node.js → say so in the report: `/factory-remove` then needs
+`/factory-upgrade` first.
 
 The last line runs `git init` only when `<project>` is **not** already inside a repo (monorepo →
 the project stays part of it, no nested repo). Uncommitted changes in the factory are not copied —
@@ -97,12 +108,14 @@ remote repos unless the user explicitly asks.
 
 ### Existing folder (`<project>` not empty, both modes)
 
-`<project>/specs/README.md` exists → **stop**: "already a factory project — use `/factory-upgrade`".
+`<project>/specs/README.md` exists → **stop**: "already a factory project" + the command of the
+`$FACTORY_DIR/blueprint.json → stages.factory-start.to` transition that holds.
 Add only what is missing — never overwrite or delete a project file:
 
 ```bash
 T=$(mktemp -d) && (cd "$FACTORY_DIR" && git archive HEAD) | tar -x -C "$T"
-rm -rf "$T/specs/templates/factory-start" "$T/specs/templates/factory-upgrade" "$T/README.md"
+rm -rf "$T/specs/templates/factory-start" "$T/specs/templates/factory-upgrade" "$T/specs/templates/factory-remove" "$T/tests" \
+  "$T/README.md" "$T/specs/journal.jsonl"
 (cd "$T" && find . -type f) | while read -r f; do [ -e "<project>/$f" ] && echo "$f"; done   # collisions
 ```
 
@@ -113,15 +126,37 @@ Settle every collision **before** copying:
 | `.gitignore` | append the factory lines it lacks; never remove lines |
 | `CLAUDE.md` | append the line `@AGENTS.md` if absent |
 | `AGENTS.md` | AskUserQuestion: merge — keep the project's text, append the factory's `AGENTS.md` without its title (Recommended) / stop |
-| `.claude/settings.json` | AskUserQuestion: merge — add the factory's hook entry, keep the rest (Recommended) / stop |
+| `.claude/settings.json` | AskUserQuestion: merge — the file stays, `factory.mjs install` adds the factory entries after the copy (Recommended) / stop |
 | any other file | list it; AskUserQuestion: keep the project's file (Recommended) / stop |
 
 Stop → nothing is copied. Then copy the rest and clean up:
 
 ```bash
-rsync -a --ignore-existing "$T"/ <project>/ && rm -rf "$T"
+rsync -a --ignore-existing "$T"/ <project>/
+(cd <project> && node .claude/hooks/factory.mjs install)
+(cd <project> && node .claude/hooks/factory.mjs manifest "$T"); rm -rf "$T"
 git -C <project> rev-parse --is-inside-work-tree 2>/dev/null || git -C <project> init -q
 ```
+
+`install` adds only the missing factory hook entries and the journal Edit deny; the project's own
+hooks and settings stay (a file the copy just brought → `no change`). `manifest "$T"` records only the
+factory files equal to the copy — a kept project file is never recorded, so `/factory-remove` never deletes it. Exit 1 (settings not valid
+JSON, no Node.js) → the file is left as is; show the message, report the hook registration as
+missing and go on. A kept `blueprint.json` or `.claude/hooks/factory.*` of the project's own → say
+that the runtime is not the factory's.
+
+### Provider and tickets (both modes)
+
+After the copy, in the new-folder, existing-folder and init mode alike — one AskUserQuestion, two questions:
+- Provider: github (Recommended) / gitlab — where pull requests go (`gitlab`: branches stay local for now).
+- Tickets: specs/tickets.md (Recommended) / a GitHub Projects board — where `/ticket` takes tickets from. The board
+  → ask its owner (login or `@me`) and number in plain text.
+
+Record both in `<project>/AGENTS.md → ## Stack & commands` (existing folder with a merged AGENTS.md: the factory's
+appended section), replacing the lines the template has:
+`- Provider: <github | gitlab>` and `- Tickets: <local | github <owner> <number>>`. `local` and no
+`specs/tickets.md` → write it: `# Tickets`, an empty line, then one ticket per line `- [ ] #<id> <title>`
+(`[ ]` Todo, `[~]` In progress, `[?]` In review, `[x]` Done) — none yet.
 
 ## 5. Save the idea
 
@@ -157,9 +192,10 @@ same as the factory's, but the project copy is the one to use).
    - project path (absolute);
    - ready artifacts with statuses (from `specs/README.md`);
    - open items: `grep -rn "TODO\|NEEDS CLARIFICATION\|UNVERIFIED" specs --include='*.md' --exclude-dir=templates`;
-   - next: `cd <project> && claude` (location `here`: restart `claude` in this folder), then `/tech-plan`.
+   - next: `cd <project> && claude` (location `here`: restart `claude` in this folder), then the
+     command of the `<project>/blueprint.json → stages.brief.to` transition that holds.
 
-Do not run `tech-plan` yourself.
+Do not run that stage yourself.
 
 ## 7. Init mode: finish
 
@@ -173,7 +209,7 @@ Do not run `tech-plan` yourself.
 5. Report: project path (absolute); existing folder → files added, merged and kept; next:
    - put the idea file(s) (`.md` `.txt` `.pdf` `.docx`) into `<project>/specs/sources/`, or fill
      `specs/IDEA.md` by hand;
-   - run `claude` in `<project>` (restart it if that is the current folder), then `/brief`;
-   - no idea file, or a raw idea → `/discovery` first (optional business interview).
+   - run `claude` in `<project>` (restart it if that is the current folder), then the command of
+     the `<project>/blueprint.json → stages.factory-start.to` init-mode transition that holds.
 
-Do not run `brief` yourself.
+Do not run that stage yourself.

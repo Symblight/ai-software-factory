@@ -5,7 +5,7 @@ description: Optional. Interviews the user about the business side of an idea �
 
 # discovery
 
-Optional step before `/brief`. Reads `specs/IDEA.md` and the idea files in `specs/sources/`. Writes
+Optional stage. Reads `specs/IDEA.md` and the idea files in `specs/sources/`. Writes
 `specs/sources/discovery.md` (the answers, ≤ 60 lines) and `specs/IDEA.md` (≤ 30 lines). The stage
 stays **idea**; no gate. BUSINESS.md and PRODUCT.md stay the job of `/brief`.
 
@@ -15,7 +15,7 @@ IDEA `## Stack`, as said, no follow-up question.
 
 ## Preconditions
 
-- BUSINESS.md or PRODUCT.md exists → stop: the brief is written; changes go through `/brief`.
+- BUSINESS.md or PRODUCT.md exists → stop: the brief is written.
 - `specs/sources/discovery.md` exists → ask: continue with the open topics (Recommended) / start over.
 
 ## Steps
@@ -49,4 +49,4 @@ IDEA `## Stack`, as said, no follow-up question.
    `/brief` reads them there.
 5. README: one-liner (else `TODO`); `IDEA.md` = `draft`; log
    `<date> | discovery: <n> of 10 topics answered | specs/sources/discovery.md`.
-6. Report the open topics. Next: `/brief`. Never start it yourself.
+6. Report the open topics. Next: the transition in `blueprint.json → stages.discovery.to` whose `when` holds — name its command; never start it yourself.
