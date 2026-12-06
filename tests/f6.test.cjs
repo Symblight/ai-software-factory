@@ -4,7 +4,7 @@
 // observed effect, specs/journal.jsonl the observed result. No command under test is ever executed.
 const test = require('node:test');
 const assert = require('node:assert');
-const { makeProject, loadEvent, runHook, readJournal } = require('./helpers.cjs');
+const { makeProject, loadEvent, runHook, readJournal, repoPath } = require('./helpers.cjs');
 
 // --- Fixtures ---
 
@@ -323,7 +323,7 @@ test('F6.12 ticket next takes the first Todo line of specs/tickets.md and names 
   const none = ticketProject('- [x] #1 Done\n- [~] #2 Busy\n');
   const n = ticket(none, 'next');
   assert.strictEqual(n.status, 1);
-  assert.match(n.stderr, /^ticket error: no Todo ticket in specs\/tickets\.md — nothing started/);
+  assert.match(n.stderr, /^\S+:\d+: ticket error: no Todo ticket in specs\/tickets\.md — nothing started/);
 });
 
 test('F6.12 ticket set writes the four markers [ ] [~] [?] [x] on that ticket\'s line only', () => {
@@ -344,10 +344,10 @@ test('F6.9 take: an unknown id, a ticket that is not Todo or uncommitted changes
   const dir = ticketProject();
   const head = spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout;
   const cases = [
-    [['take', '99'], /^ticket error: #99 is not in specs\/tickets\.md — nothing started/],
-    [['take', '2'], /^ticket error: #2 is In progress, not Todo — nothing started/],
-    [['set', '99', 'done'], /^ticket error: #99 is not in specs\/tickets\.md — nothing changed/],
-    [['take'], /^ticket error: usage: /],
+    [['take', '99'], /^\S+:\d+: ticket error: #99 is not in specs\/tickets\.md — nothing started/],
+    [['take', '2'], /^\S+:\d+: ticket error: #2 is In progress, not Todo — nothing started/],
+    [['set', '99', 'done'], /^\S+:\d+: ticket error: #99 is not in specs\/tickets\.md — nothing changed/],
+    [['take'], /^\S+:\d+: ticket error: usage: /],
   ];
   for (const [args, reason] of cases) {
     const r = ticket(dir, ...args);
@@ -364,7 +364,7 @@ test('F6.9 take: an unknown id, a ticket that is not Todo or uncommitted changes
     for (const args of [['take', '5'], ['next']]) {
       const r = ticket(dir, ...args);
       assert.deepStrictEqual([r.status, r.stdout], [1, ''], args.join(' '));
-      assert.match(r.stderr, /^ticket error: the working tree has uncommitted changes .*— nothing started/, args.join(' '));
+      assert.match(r.stderr, /^\S+:\d+: ticket error: the working tree has uncommitted changes .*— nothing started/, args.join(' '));
     }
     spawnSync('git', ['-C', dir, 'checkout', '-q', '--', '.']);
     fs.rmSync(path.join(dir, 'new.txt'), { force: true });
@@ -375,11 +375,11 @@ test('F6.9 take: an unknown id, a ticket that is not Todo or uncommitted changes
   assert.strictEqual(spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout, head, 'no commit, no branch');
   // no tickets file / not a git repo
   const bare = makeProject({ stage: 'building', git: true });
-  assert.match(ticket(bare, 'next').stderr, /^ticket error: no specs\/tickets\.md/);
+  assert.match(ticket(bare, 'next').stderr, /^\S+:\d+: ticket error: no specs\/tickets\.md/);
   const noGit = makeProject({ stage: 'building', files: { [TICKETS]: TICKETS_TEXT } });
   const g = ticket(noGit, 'take', '4');
   assert.strictEqual(g.status, 1);
-  assert.match(g.stderr, /^ticket error: .*not a git repository.*— nothing started/);
+  assert.match(g.stderr, /^\S+:\d+: ticket error: .*not a git repository.*— nothing started/);
 });
 
 test('F6.13 a status outside the four changes nothing, names Todo, In progress, In review, Done and exits 1', () => {
@@ -387,7 +387,7 @@ test('F6.13 a status outside the four changes nothing, names Todo, In progress, 
   for (const status of ['closed', 'Done!', '', 'x', 'in-review']) {
     const r = ticket(dir, 'set', '4', status);
     assert.deepStrictEqual([r.status, r.stdout], [1, ''], JSON.stringify(status));
-    assert.match(r.stderr, /^ticket error: status /, JSON.stringify(status));
+    assert.match(r.stderr, /^\S+:\d+: ticket error: status /, JSON.stringify(status));
     assert.match(r.stderr, STATUS_NAMES, JSON.stringify(status));
     assert.match(r.stderr, /nothing changed/);
     assert.strictEqual(tickets(dir), TICKETS_TEXT);
@@ -431,7 +431,7 @@ test('F6.12 set that cannot write specs/tickets.md changes nothing, leaves no te
   const r = ticket(dir, 'set', '4', 'done');
   fs.chmodSync(specs, 0o755);
   assert.deepStrictEqual([r.status, r.stdout], [1, '']);
-  assert.match(r.stderr, /^ticket error: cannot write .*specs\/tickets\.md: .*— nothing changed\n$/);
+  assert.match(r.stderr, /^\S+:\d+: ticket error: cannot write .*specs\/tickets\.md: .*— nothing changed\n$/);
   assert.ok(!/\n\s+at /.test(r.stderr), 'no stack trace');
   assert.strictEqual(tickets(dir), TICKETS_TEXT);
   assert.ok(!fs.existsSync(path.join(specs, 'tickets.md.tmp')));
@@ -442,7 +442,7 @@ test('F6.12 set that cannot write specs/tickets.md changes nothing, leaves no te
 
 const { REPO, HOOKS_DIR, tempDir } = require('./helpers.cjs');
 
-const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+const readRepo = (rel) => fs.readFileSync(repoPath(rel), 'utf8');
 const ticketSkill = () => readRepo('.claude/skills/ticket/SKILL.md');
 /** Lower case, emphasis / code marks removed, whitespace runs → one space. */
 const norm = (s) => s.toLowerCase().replace(/[`*]/g, '').replace(/\s+/g, ' ');
@@ -472,9 +472,10 @@ function fakeGh({ stdout = '', status = 0 } = {}) {
 }
 
 /** Run a skill block in the project: `<id>`, `<branch>`, `<default>` substituted, `gh` from `bin` first on PATH;
- * the project's `.claude/hooks/factory.mjs` is the runtime under test (HOOKS_DIR). */
+ * the `factory` command runs the runtime under test (HOOKS_DIR). */
 function runBlock(script, dir, { bin, vars = {} } = {}) {
-  let s = script.split('.claude/hooks/factory.mjs').join(JSON.stringify(path.join(HOOKS_DIR, 'factory.mjs')));
+  const runtime = 'node ' + JSON.stringify(path.join(HOOKS_DIR, 'factory.mjs')) + ' ';
+  let s = script.replace(/(^|[\s;&|(`])factory (?=[a-z])/g, (m, pre) => pre + runtime);
   for (const [k, v] of Object.entries(vars)) s = s.split(`<${k}>`).join(v);
   const PATH = [bin, path.dirname(process.execPath), process.env.PATH].filter(Boolean).join(path.delimiter);
   const gitEnv = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 't',
@@ -510,10 +511,10 @@ test('F6.4 the blueprint has a guarded stage `ticket` with its entry; check pass
   assert.match(run, /stop at the first hard gate or open decision/);
 });
 
-test('F6.2 /ticket <id> takes that ticket, /ticket without an id the first Todo one — through `factory.mjs ticket`', () => {
+test('F6.2 /ticket <id> takes that ticket, /ticket without an id the first Todo one — through `factory ticket`', () => {
   const take = skillSection('1. Take');
-  assert.ok(take.includes('node .claude/hooks/factory.mjs ticket take <id>'), 'with an id');
-  assert.ok(take.includes('node .claude/hooks/factory.mjs ticket next'), 'without an id');
+  assert.ok(take.includes('factory ticket take <id>'), 'with an id');
+  assert.ok(take.includes('factory ticket next'), 'without an id');
   assert.match(norm(take), /exit 1 → show its reason and stop/);
 });
 
@@ -542,7 +543,7 @@ test('F6.5 verify PASS: commit, push, a pull request naming the ticket, EARS ids
   assert.ok(pr.includes('git push -u origin <branch>'));
   assert.ok(pr.includes('gh pr create --base <default> --head <branch>'), pr);
   for (const part of ['#<id>', 'ears ids', 'verdict']) assert.ok(n.includes(part), 'the body names ' + part);
-  assert.ok(pr.includes('node .claude/hooks/factory.mjs ticket set <id> review'));
+  assert.ok(pr.includes('factory ticket set <id> review'));
   assert.ok(pr.indexOf('git commit') < pr.indexOf('git push') && pr.indexOf('git push') < pr.indexOf('gh pr create'));
 });
 
@@ -563,7 +564,7 @@ test('F6.6 a merged pull request sets its ticket Done at the next /ticket or /bo
   assert.strictEqual(tickets(again), TICKETS_TEXT);
   // both runs do it: the ticket skill first, /board names that section
   assert.match(norm(skillSection('0.')), /done after merge/);
-  assert.ok(readRepo('.claude/skills/board/SKILL.md').includes('.claude/skills/ticket/SKILL.md → ## Done after merge'));
+  assert.ok(readRepo('.claude/skills/board/SKILL.md').includes('${CLAUDE_PLUGIN_ROOT}/skills/ticket/SKILL.md → ## Done after merge'));
 });
 
 test('F6.7 gh not logged in when a push or pull request is due → stop, keep the branch, tell the user to run gh auth login', () => {
@@ -591,16 +592,19 @@ function mdSection(text, heading) {
 }
 
 test('F6.1 factory-start asks the git provider and the ticket source and records both in AGENTS.md', () => {
-  const start = readRepo('specs/templates/factory-start/SKILL.md');
+  for (const rel of ['skills/factory-start/SKILL.md', 'specs/templates/factory-start/SKILL.md']) { // plugin · v2
+  const start = readRepo(rel);
   const at = start.indexOf('### Provider and tickets');
-  assert.ok(at >= 0, 'factory-start has `### Provider and tickets`');
-  const part = norm(start.slice(at, start.indexOf('\n## ', at)));
+  assert.ok(at >= 0, rel + ' has `### Provider and tickets`');
+  const end = start.indexOf('\n## ', at);
+  const part = norm(start.slice(at, end < 0 ? undefined : end));
   assert.match(part, /askuserquestion/);
   assert.match(part, /provider[^|]*github \(recommended\) \/ gitlab/);
   assert.match(part, /tickets[^|]*specs\/tickets\.md \(recommended\) \/ a github projects board/);
   assert.ok(part.includes('provider: <github | gitlab>') && part.includes('tickets: <local | github <owner> <number>>'),
     'both answers recorded as AGENTS.md lines');
   assert.match(part, /both modes/, 'asked in the new-folder and the init / existing-folder mode');
+  }
   // the template AGENTS.md carries the two keys in Stack & commands
   const stack = mdSection(readRepo('AGENTS.md'), 'Stack & commands');
   assert.match(stack, /^- Provider: (github|gitlab)$/m);
@@ -622,7 +626,7 @@ test('F6 e2e a local ticket: next, branch, push, pull request, In review; merged
   assert.strictEqual(spawnSync('git', ['-C', dir, 'push', '-q', 'origin', base]).status, 0);
 
   // step 1: the first Todo ticket
-  const next = runBlock('node .claude/hooks/factory.mjs ticket next', dir);
+  const next = runBlock('factory ticket next', dir);
   assert.strictEqual(next.status, 0, next.stderr);
   const [, id, title] = next.stdout.match(/^ticket #(\S+): (.*)$/m);
   const branch = next.stdout.match(/^branch: (.*)$/m)[1];
@@ -652,7 +656,7 @@ test('F6 e2e a local ticket: next, branch, push, pull request, In review; merged
   const merged = fakeGh({ stdout: branch + '\n' });
   assert.strictEqual(runBlock(block('Done after merge', 'gh pr list'), dir, { bin: merged.bin }).status, 0);
   assert.ok(tickets(dir).includes('- [x] #4 '), 'Done');
-  assert.strictEqual(runBlock('node .claude/hooks/factory.mjs ticket next', dir).stdout.split('\n')[0], 'ticket #5: Dark mode');
+  assert.strictEqual(runBlock('factory ticket next', dir).stdout.split('\n')[0], 'ticket #5: Dark mode');
 });
 
 test('F6.14 a tickets.md with a BOM or invalid UTF-8: next, take and set change nothing, name the file and the error, exit 1', () => {
@@ -670,7 +674,7 @@ test('F6.14 a tickets.md with a BOM or invalid UTF-8: next, take and set change 
       const r = ticket(dir, ...args);
       const label = `${what}: ticket ${args.join(' ')}`;
       assert.deepStrictEqual([r.status, r.stdout], [1, ''], label + ': ' + r.stderr);
-      assert.ok(r.stderr.startsWith('ticket error: ' + path.join(dir, TICKETS) + ': '), label + ': ' + r.stderr);
+      assert.ok(r.stderr.replace(/^\S+:\d+: /, "").startsWith('ticket error: ' + path.join(dir, TICKETS) + ': '), label + ': ' + r.stderr);
       assert.match(r.stderr, error, label);
       assert.match(r.stderr, /— nothing (started|changed)\n$/, label);
       assert.deepStrictEqual(fs.readFileSync(path.join(dir, TICKETS)), bytes, label + ': file unchanged');

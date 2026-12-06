@@ -62,6 +62,13 @@
       ],
       "gates": {
         "interview": {"hard": false, "recommended": true, "open_when": "create mode: <= 5 questions for missing input", "check": "judgement", "binds": null},
+        "size": {
+          "hard": false,
+          "recommended": true,
+          "open_when": "update: a Size escalation trigger (brief → Size) — Standard (Recommended) / keep small",
+          "check": "judgement",
+          "binds": null
+        },
         "assumed": {"hard": false, "recommended": true, "open_when": "`(assumed)` values in the draft: accept all / change by number", "check": "machine", "binds": null},
         "product": {
           "hard": true, "recommended": true,
@@ -74,7 +81,9 @@
       "to": [
         {"stage": "brief", "when": "riskiest test answered `failed` — update mode, change scope", "check": "judgement", "ref": "M10"},
         {"stage": "backlog", "when": "update came from a `/backlog fix` spec gap — back to `/backlog fix`", "check": "judgement", "ref": "17"},
-        {"stage": "tech-review", "when": "update came from a tech-review `→ PRODUCT` issue and the plan needs no change — back to tech-review or its next command", "check": "judgement", "ref": "13"},
+        {"stage": "tech-plan", "when": "update came from a `→ PRODUCT` minor of a PASS review round and a plan minor is marked fix — revision of those only, then backlog", "check": "judgement", "ref": "13"},
+        {"stage": "backlog", "when": "update came from a `→ PRODUCT` minor of a PASS review round, no plan minor marked fix — no new review round", "check": "judgement", "ref": "13"},
+        {"stage": "tech-review", "when": "update came from a `→ PRODUCT` issue of a not-PASS review round, the revision done — back to tech-review", "check": "judgement", "ref": "13"},
         {"stage": "backlog", "when": "update: only criteria / evals changed, no new feature (verify spec gap included)", "check": "judgement", "ref": "6, 24"},
         {"stage": "tech-plan", "when": "update: any new feature, or stack / components / data model / APIs / constraints affected, or a `small` condition broken", "check": "judgement", "ref": "5, M20, 24"},
         {"stage": "tech-plan", "when": "update: PRODUCT header type changed app <-> agent", "check": "machine", "ref": "M20"},
@@ -106,10 +115,11 @@
         "open-questions": {"hard": false, "recommended": true, "open_when": "tech-overview `## Open questions` or architecture `## Gaps` not empty", "check": "machine", "binds": null}
       },
       "to": [
-        {"stage": "brief", "when": "no PRODUCT.md", "check": "machine", "ref": "M5"},
+        {"stage": "brief", "when": "`size: small` and a Size escalation trigger (brief → Size)", "check": "judgement"},
+        {"stage": "brief", "when": "no PRODUCT.md", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "PRODUCT.md", "in": ["—",null]}], "ref": "M5"},
         {"stage": "brief", "when": "the last review round has a `not fixed: PRODUCT` line — `/brief` (update) first", "check": "machine", "ref": "9, 13"},
         {"stage": "backlog", "when": "revision of a PASS round (minor fixes applied) — no new review round", "check": "machine", "ref": "11, M19"},
-        {"stage": "backlog", "when": "PRODUCT header `size: small`", "check": "machine", "ref": "8"},
+        {"stage": "backlog", "when": "PRODUCT header `size: small`", "check": "machine", "requires": [{"predicate": "product_size", "in": ["small"]}], "ref": "8"},
         {"stage": "tech-review", "when": "`approve as is`: no approval line for this version — gate only, no rewrite", "check": "machine", "ref": "M18"},
         {"stage": "tech-review", "when": "otherwise: plan written or revised", "check": "machine", "ref": "5, 7, 12, M17"}
       ]
@@ -120,6 +130,7 @@
       "requires": [
         {"predicate": "product_size", "in": ["standard"]},
         {"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["draft", "confirmed", "outdated"]},
+        {"predicate": "approval", "gate": "product"},
         {"predicate": "approval", "gate": "stack"}
       ],
       "sets": [
@@ -134,7 +145,7 @@
       "to": [
         {"stage": "tech-plan", "when": "no tech-overview.md, or no stack & architecture approval for it (`approve as is`)", "check": "machine", "ref": "M6"},
         {"stage": "tech-plan", "when": "PASS, a minor marked fix — revision of those only, then backlog", "check": "machine", "ref": "11"},
-        {"stage": "brief", "when": "PASS, a `→ PRODUCT` minor marked fix", "check": "machine", "ref": "13"},
+        {"stage": "brief", "when": "PASS, a `→ PRODUCT` minor marked fix — `/brief` (update) first, then the plan minors, then backlog; no new review round", "check": "machine", "ref": "13"},
         {"stage": "backlog", "when": "PASS, no minor marked fix", "check": "machine", "ref": "10"},
         {"stage": "tech-plan", "when": "not PASS, round < 2 — revision (a `→ PRODUCT` issue: revision of the rest, then brief), then tech-review", "check": "machine", "ref": "12, 13"},
         {"stage": "backlog", "when": "round-limit gate: accept with known issues (statuses as PASS)", "check": "judgement", "ref": "14, M16"},
@@ -147,6 +158,7 @@
       "guarded": true,
       "requires": [
         {"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["confirmed"]},
+        {"predicate": "approval", "gate": "product"},
         {"predicate": "approval", "gate": "stack"}
       ],
       "sets": [
@@ -161,15 +173,16 @@
         "confirm-fix": {"hard": false, "recommended": true, "open_when": "fix mode: a fix task is drafted", "check": "machine", "binds": null}
       },
       "to": [
-        {"stage": "tech-plan", "when": "tech-overview not `confirmed` (or tech-review, when only the review is missing)", "check": "machine", "ref": "M7"},
-        {"stage": "tech-review", "when": "tech-overview `draft`: planned, not yet reviewed", "check": "machine", "ref": "M7"},
+        {"stage": "brief", "when": "`size: small` and a Size escalation trigger (brief → Size)", "check": "judgement"},
+        {"stage": "tech-plan", "when": "tech-overview not `confirmed` (or tech-review, when only the review is missing)", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tech-overview.md", "not_in": ["confirmed", "draft"]}], "ref": "M7"},
+        {"stage": "tech-review", "when": "tech-overview `draft`: planned, not yet reviewed", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["draft"]}], "ref": "M7"},
         {"stage": "brief", "when": "fix mode: no EARS id covers the bug (spec gap) — then `/backlog fix` again", "check": "judgement", "ref": "17"},
         {"stage": "brief", "when": "agent: an eval label without a definition", "check": "machine", "ref": "M8"},
         {"stage": "backlog", "when": "gap mode with tasks `outdated` — `/backlog` (update) first", "check": "machine", "ref": "18"},
         {"stage": "backlog", "when": "an EARS id is in no task header — stop, fix the split", "check": "machine", "ref": "M9"},
         {"stage": "build", "when": "fix mode: fix task confirmed — `/build T<n>`", "check": "machine", "ref": "16"},
         {"stage": "build", "when": "gap mode: gap tasks appended, no question (no gap: nothing written)", "check": "machine", "ref": "18"},
-        {"stage": "build", "when": "tasks `confirmed`", "check": "machine", "ref": "15"}
+        {"stage": "build", "when": "tasks `confirmed`", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tasks.md", "in": ["confirmed"]}], "ref": "15"}
       ]
     },
     "build": {
@@ -177,7 +190,9 @@
       "guarded": true,
       "requires": [
         {"predicate": "artifact_status", "artifact": "tech-overview.md", "not_in": ["outdated"]},
-        {"predicate": "artifact_status", "artifact": "tasks.md", "in": ["confirmed"]}
+        {"predicate": "artifact_status", "artifact": "tasks.md", "in": ["confirmed"]},
+        {"predicate": "approval", "gate": "product"},
+        {"predicate": "approval", "gate": "stack"}
       ],
       "sets": [
         {"stage": "building", "from": ["tasked", "building", "verified", "deployed", "operating"], "when": "a task is started", "check": "machine"}
@@ -192,24 +207,26 @@
         "eval-data": {"hard": false, "recommended": true, "open_when": "agent: judge labels, an unknown expected value, or no Agent tool for the independent author", "check": "judgement", "binds": null}
       },
       "to": [
-        {"stage": "tech-plan", "when": "tech-overview `outdated` — then tech-review, backlog", "check": "machine", "ref": "22"},
-        {"stage": "backlog", "when": "tasks.md missing / `outdated` / not `confirmed`", "check": "machine", "ref": "M1"},
+        {"stage": "tech-plan", "when": "tech-overview `outdated` — then tech-review, backlog", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["outdated"]}], "ref": "22"},
+        {"stage": "backlog", "when": "tasks.md missing / `outdated` / not `confirmed`", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tasks.md", "not_in": ["confirmed"]}], "ref": "M1"},
         {"stage": "tech-plan", "when": "AGENTS.md Stack & commands still `TODO`", "check": "machine", "ref": "M2"},
         {"stage": "brief", "when": "behaviour not in PRODUCT.md, or a wrong / untestable criterion (drift)", "check": "judgement", "ref": "21"},
         {"stage": "brief", "when": "the riskiest-assumption task fails its `Done when`", "check": "judgement", "ref": "21"},
         {"stage": "tech-plan", "when": "a new service, storage or deploy target — tech-overview `outdated`", "check": "judgement", "ref": "22"},
         {"stage": "tech-plan", "when": "last task, evals below threshold: the user picks `change model or design`", "check": "judgement", "ref": "22, M13"},
         {"stage": "brief", "when": "last task, evals below threshold: the user picks `change the criterion`", "check": "judgement", "ref": "M13"},
-        {"stage": "build", "when": "an unticked task remains", "check": "machine", "ref": "19"},
-        {"stage": "verify", "when": "all tasks ticked", "check": "machine", "ref": "20"}
+        {"stage": "build", "when": "an unticked task remains", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tasks.md", "in": ["confirmed"]}, {"predicate": "tasks_all_ticked", "negate": true}], "ref": "19"},
+        {"stage": "verify", "when": "all tasks ticked", "check": "machine", "requires": [{"predicate": "tasks_all_ticked"}], "ref": "20"}
       ]
     },
     "verify": {
       "skill": "verify",
       "guarded": true,
       "requires": [
+        {"predicate": "stage_in", "stages": ["building", "verified", "deployed", "operating"]},
         {"predicate": "artifact_status", "artifact": "tech-overview.md", "not_in": ["outdated"]},
-        {"predicate": "artifact_status", "artifact": "tasks.md", "not_in": ["outdated"]}
+        {"predicate": "artifact_status", "artifact": "tasks.md", "not_in": ["outdated"]},
+        {"predicate": "approval", "gate": "product"}
       ],
       "sets": [
         {"stage": "verified", "from": ["building", "verified", "deployed", "operating"], "when": "PASS with nothing to fix, or `accept with known issues` at the round limit", "check": "machine"},
@@ -223,8 +240,9 @@
       },
       "max_rounds": {"standard": 3, "small": 2, "reset_keeps": ["spec gap"], "reset_restarts": ["scope change"]},
       "to": [
-        {"stage": "tech-plan", "when": "tech-overview `outdated` — then tech-review, backlog", "check": "machine", "ref": "M3"},
-        {"stage": "backlog", "when": "only tasks `outdated`", "check": "machine", "ref": "M3"},
+        {"stage": "brief", "when": "`size: small` and a Size escalation trigger (brief → Size)", "check": "judgement"},
+        {"stage": "tech-plan", "when": "tech-overview `outdated` — then tech-review, backlog", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["outdated"]}], "ref": "M3"},
+        {"stage": "backlog", "when": "only tasks `outdated`", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tasks.md", "in": ["outdated"]}, {"predicate": "artifact_status", "artifact": "tech-overview.md", "not_in": ["outdated"]}], "ref": "M3"},
         {"stage": "deploy", "when": "PASS, nothing to fix — no question", "check": "machine", "ref": "26"},
         {"stage": "build", "when": "PASS, fixes chosen — then verify", "check": "machine", "ref": "23"},
         {"stage": "brief", "when": "an input no criterion covers (`### Spec gap`) — then backlog, build, verify", "check": "judgement", "ref": "24"},
@@ -264,8 +282,8 @@
         "cause": {"hard": false, "recommended": true, "open_when": "result not DEPLOYED: cause config / code / environment", "check": "judgement", "binds": null}
       },
       "to": [
-        {"stage": "verify", "when": "verify status is not `confirmed`", "check": "machine", "ref": "28"},
-        {"stage": "verify", "when": "stage not verified / deployed / operating", "check": "machine", "ref": "28"},
+        {"stage": "verify", "when": "verify status is not `confirmed`", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "verify.md", "not_in": ["confirmed"]}], "ref": "28"},
+        {"stage": "verify", "when": "stage not verified / deployed / operating", "check": "machine", "requires": [{"predicate": "stage_in", "stages": ["verified", "deployed", "operating"], "negate": true}], "ref": "28"},
         {"stage": "operate", "when": "Deploy = `none` — round `skipped`", "check": "machine", "ref": "27"},
         {"stage": "verify", "when": "stage deployed / operating and code changed since the last DEPLOYED sha", "check": "machine", "ref": "28"},
         {"stage": "tech-plan", "when": "a new deploy target or service", "check": "judgement", "ref": "29"},
@@ -293,7 +311,7 @@
       },
       "match": "all",
       "to": [
-        {"stage": "deploy", "when": "stage not deployed / operating", "check": "machine", "ref": "M4"},
+        {"stage": "deploy", "when": "stage not deployed / operating", "check": "machine", "requires": [{"predicate": "stage_in", "stages": ["deployed", "operating"], "negate": true}], "ref": "M4"},
         {"stage": "build", "when": "fix tasks accepted (bug, high / critical CVE, eval below threshold) — `/build`, then verify, deploy", "check": "machine", "ref": "31, M21"},
         {"stage": "brief", "when": "new behaviour, spec or eval gap, metric missed (rethink scope), cost over limit — after the fix deploy, if any", "check": "judgement", "ref": "32"},
         {"stage": "tech-plan", "when": "agent: model retires within 60 days", "check": "machine", "ref": "33"},
@@ -330,7 +348,7 @@
       "sets": [],
       "gates": {},
       "to": [
-        {"stage": "backlog", "when": "no specs/tasks.md", "check": "machine", "ref": "M22"}
+        {"stage": "backlog", "when": "no specs/tasks.md", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tasks.md", "in": ["—",null]}], "ref": "M22"}
       ]
     },
     "factory-upgrade": {

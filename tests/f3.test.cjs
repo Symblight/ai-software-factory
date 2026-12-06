@@ -358,6 +358,44 @@ test('F3.5 /tech-plan, /tech-review, /backlog and the Deploy command are blocked
   assertAllowed(runHook('bash', bashCall(dir, DEPLOY_CMD)), 'Deploy with deploy approved');
 });
 
+test('F3.5 /build is blocked without a valid stack approval, also after the tech-overview gate facts changed', () => {
+  const statuses = { 'PRODUCT.md': 'confirmed', 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed', 'verify.md': 'confirmed' };
+  const dir = project({ stage: 'tasked', statuses, approved: ['product'] });
+  assertBlocked(runHook('guard', typed(dir, 'build')), /\bgate stack\b/, '/build without stack approval');
+  assertBlocked(runHook('guard', skillCall(dir, 'build')), /\bgate stack\b/, 'agent build without stack approval');
+  approveTyped(dir, 'stack');
+  assertAllowed(runHook('guard', typed(dir, 'build')), '/build with product + stack approved');
+  // a stack change after /backlog: a new storage in the gate facts, the approval is not renewed
+  const m = baseModel();
+  m.storage = 'PostgreSQL';
+  writeFile(dir, 'specs/tech-overview.md', render(m));
+  const reason = assertBlocked(runHook('guard', typed(dir, 'build')), /gate stack is no longer valid/, '/build after the stack facts changed');
+  assert.ok(!/gate product/.test(reason), 'the product approval still holds: ' + reason);
+  approveTyped(dir, 'stack');
+  assertAllowed(runHook('guard', skillCall(dir, 'build')), 'agent build after the stack re-approval');
+});
+
+test('F3.5 /tech-review, /backlog, /build and /verify are blocked without a valid PRODUCT approval, also after PRODUCT.md changed', () => {
+  const statuses = { 'PRODUCT.md': 'confirmed', 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed', 'verify.md': 'confirmed' };
+  const dir = project({ stage: 'building', statuses });
+  const stages = ['tech-review', 'backlog', 'build', 'verify'];
+  for (const stage of stages) {
+    assertBlocked(runHook('guard', typed(dir, stage)), /\bgate product\b/, '/' + stage + ' without product approval');
+    assertBlocked(runHook('guard', skillCall(dir, stage)), /\bgate product\b/, 'agent ' + stage + ' without product approval');
+  }
+  approveTyped(dir, 'product');
+  approveTyped(dir, 'stack');
+  for (const stage of stages) assertAllowed(runHook('guard', typed(dir, stage)), '/' + stage + ' with product + stack approved');
+  // the trial path: a review issue sent PRODUCT.md back to /brief; the edit is not approved yet
+  writeFile(dir, 'specs/PRODUCT.md', PRODUCT + '- F1.2 IF the input is a directory THEN THE SYSTEM SHALL exit 1.\n');
+  for (const stage of stages) {
+    const reason = assertBlocked(runHook('guard', typed(dir, stage)), /gate product is no longer valid/, '/' + stage + ' after PRODUCT.md changed');
+    assert.ok(!/gate stack/.test(reason), 'the stack approval still holds: ' + reason);
+  }
+  approveTyped(dir, 'product');
+  for (const stage of stages) assertAllowed(runHook('guard', skillCall(dir, stage)), 'agent ' + stage + ' after re-approval');
+});
+
 test('F3.6 /approve of an unknown or not-open gate records nothing and shows the open gates', () => {
   // briefed: only the product gate is open (tech-overview not written, nothing verified)
   const dir = makeProject({ stage: 'briefed', statuses: { 'PRODUCT.md': 'confirmed' },
@@ -388,7 +426,7 @@ test('F3.6 /approve of an unknown or not-open gate records nothing and shows the
   assert.deepStrictEqual(openGates(r).sort(), ['deploy', 'product', 'stack']);
 });
 
-test('F3.7 install writes the Edit deny rule for specs/journal.jsonl — the denial of the edit itself is enforced by Claude Code, not by this runtime', () => {
+test('F3.7 install writes the Edit deny rule for specs/journal.jsonl — a second layer beside the plugin hook (f9: F3.7)', () => {
   const RULE = 'Edit(/specs/journal.jsonl)'; // Claude Code: an Edit rule covers every file-edit tool; `/` = project root
   const settingsOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, '.claude/settings.json'), 'utf8'));
   // a project without settings
@@ -443,6 +481,13 @@ test('F3 e2e gate answer and typed /approve through factory.sh: the stage is all
     assert.ok(typeof l.bound === 'string' && l.bound);
   }
   assert.ok(readJournal(dir).some((l) => l.event === 'block'), 'the blocked attempts are journaled');
+  // 6. F3.7 through the plugin wrapper: the agent cannot rewrite the journal to fake an approval
+  const earlier = readJournal(dir);
+  const edit = runHook('guard', { ...typed(dir, 'x'), hook_event_name: 'PreToolUse', tool_name: 'Write',
+    tool_input: { file_path: path.join(dir, 'specs/journal.jsonl'), content: '' } });
+  assert.strictEqual(edit.status, 2, edit.stdout + edit.stderr);
+  assert.deepStrictEqual(readJournal(dir).slice(0, earlier.length), earlier, 'the journal keeps every line, unchanged');
+  assert.match(edit.stderr, /specs\/journal\.jsonl/);
 });
 
 // --- Property (F3.3 / F3.4): the stack approval under generated edits of tech-overview.md ---
@@ -497,8 +542,9 @@ test('F3.4 property the stack approval survives edits outside the gate facts and
 
   const dir = makeProject({ stage: 'tech-approved', statuses: { 'PRODUCT.md': 'confirmed', 'tech-overview.md': 'confirmed' },
     files: { 'specs/PRODUCT.md': PRODUCT, 'specs/tech-overview.md': render(baseModel()) } });
+  approveTyped(dir, 'product'); // F3.5: /backlog also needs a valid PRODUCT approval
   approveTyped(dir, 'stack');
-  assert.strictEqual(approvals(dir).length, 1, 'the base tech-overview is approved');
+  assert.strictEqual(approvals(dir).filter((l) => l.gate === 'stack').length, 1, 'the base tech-overview is approved');
   assertAllowed(runHook('guard', typed(dir, 'backlog')), '/backlog on the approved base');
 
   let voided = 0;
@@ -523,5 +569,5 @@ test('F3.4 property the stack approval survives edits outside the gate facts and
     }
   }
   assert.ok(voided > 20 && voided < RUNS - 20, 'both classes are generated, voided ' + voided + ' of ' + RUNS);
-  assert.strictEqual(approvals(dir).length, 1, 'no approval was recorded by the edits');
+  assert.strictEqual(approvals(dir).length, 2, 'no approval was recorded by the edits (product + stack from the start)');
 });

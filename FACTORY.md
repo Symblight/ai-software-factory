@@ -2,44 +2,51 @@
 
 Stage inputs, outputs, line budgets and gate questions. The flow — stages, transitions (from, to,
 condition), gates — is `blueprint.json`, the only place; this file never restates a route.
-`node .claude/hooks/factory.mjs check` validates the blueprint; `.claude/hooks/factory.sh` guards stage
-commands against it, records hard-gate approvals and journals transitions (`specs/journal.jsonl`).
+`runtime/factory.mjs`: `check` validates the blueprint and, in a project, lints `specs/*.md` (lines > 160, mojibake,
+budgets); `next <stage>` prints a stage's transitions, `▶` = the one that holds (the Next line's source — never read
+blueprint.json for it); `status <artifact> <status> [<stage>]` sets README rows; `board` shows time and tokens / cost units
+per stage. `hooks/factory.sh` guards stage commands against the blueprint, records hard-gate approvals, journals
+transitions and token usage (`specs/journal.jsonl`). `agents/` (factory-owned, shipped like skills):
+`sf:factory-task-reviewer`, `sf:factory-eval-author` (sonnet), `sf:factory-plan-reviewer`, `sf:factory-verifier` (session model).
+Round templates (`verify.md`, `deploy.md`, `operate.md`) are title-only by design — the round format is in each skill.
 
 ## Phases & tracks
 
 | Phase | Commands |
 |---|---|
-| 1. Plan (specs: what + how) | `factory-start`, `/discovery` (optional), `/brief`, `/tech-plan`, `/tech-review`, `/backlog` |
-| 2. Build (code + proof) | `/build`, `/verify` |
-| 3. Run (release + feedback) | `/deploy`, `/operate` ↻ |
+| 1. Plan (specs: what + how) | `factory-start`, `/sf:discovery` (optional), `/sf:brief`, `/sf:tech-plan`, `/sf:tech-review`, `/sf:backlog` |
+| 2. Build (code + proof) | `/sf:build`, `/sf:verify` |
+| 3. Run (release + feedback) | `/sf:deploy`, `/sf:operate` ↻ |
 
-Cross-cutting, not a phase: `factory-upgrade`, `factory-remove`, `/ticket [<id>]` (a ticket from
+Cross-cutting, not a phase: `factory-upgrade`, `factory-remove`, `/sf:ticket [<id>]` (a ticket from
 `AGENTS.md → Tickets` → branch → the blueprint's stages → pull request; `Provider` / `Tickets` asked by
-`factory-start`), `/board` (tasks.md as a CLI kanban table —
-mandatory; `/backlog` asks where it lives: local, or + a one-way GitHub Projects mirror after each
+`factory-start`), `/sf:board` (tasks.md as a CLI kanban table —
+mandatory; `/sf:backlog` asks where it lives: local, or + a one-way GitHub Projects mirror after each
 stage that changes tasks.md or verify; also the flow metrics from the journal),
-`/architecture` (redraw / view the diagrams; `/tech-plan` draws them after every write),
-`/approve <product | stack | deploy>` (typed by the user only: records a hard-gate approval when the
+`/sf:architecture` (redraw / view the diagrams; `/sf:tech-plan` draws them after every write),
+`/sf:approve <product | stack | deploy>` (typed by the user only: records a hard-gate approval when the
 hook could not observe the gate answer).
 
 One pipeline, two profiles: `type: app` = SDLC; `type: agent` = ADLC = the same stages plus the
-agent-only lines. Shared by both: security (`## Security`, review check 12, verify check 9,
-`Audit`), migration, release tag + changes, alert, maintenance in `/operate`.
+agent-only lines, kept in `<skill>/agent.md` (read only by a `type: agent` project). Agent built without model
+access (BUSINESS `Model access during build: no`): the model is faked at the HTTP boundary, fake scores never pass, evals stay
+`pending: model access` = a verify Human check, named at the deploy gate. Shared by both: security (`## Security`, review check 12, verify check 9,
+`Audit`), migration, release tag + changes, alert, maintenance in `/sf:operate`.
 
 Tracks — every track changes specs before code. Route of a track: `blueprint.json → stages.<stage>.to`.
 
 | Track | Entry command (`blueprint.json → entries`) |
 |---|---|
-| New project | `/factory-start <idea>` |
-| Feature | `/brief` (update) |
-| Small (`size: small`, set by `/brief`) | same as New project |
-| Bug | `/backlog fix "<bug>"` |
-| Spec drift, no verify round wanted | `/backlog gap` |
-| Ticket (branch → pull request) | `/ticket [<id>]` |
+| New project | `/sf:factory-start <idea>` |
+| Feature | `/sf:brief` (update) |
+| Small (`size: small`, set by `/sf:brief`; Size escalation → standard) | same as New project |
+| Bug | `/sf:backlog fix "<bug>"` |
+| Spec drift, no verify round wanted | `/sf:backlog gap` |
+| Ticket (branch → pull request) | `/sf:ticket [<id>]` |
 
 A `scope change` after the MVP is built (stage ≥ `verified`) → one record `C<n>` in
-`specs/changes.md` (≤ 6 lines: why, ADDED / CHANGED / REMOVED ids, tasks, release): `/brief` opens it (a
-later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. History only — PRODUCT.md is the spec.
+`specs/changes.md` (≤ 6 lines: why, ADDED / CHANGED / REMOVED ids, tasks, release): `/sf:brief` opens it (a
+later spec gap adds its ids), `/sf:backlog` adds the tasks, `/sf:deploy` closes it. History only — PRODUCT.md is the spec.
 
 ## Stages
 
@@ -52,13 +59,13 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   gets only the missing files, nothing is overwritten
 - `factory-start init [<name> | .]`: template only — no idea read. Idea files go to `specs/sources/`
 
-### `idea` — `/discovery` (optional)
+### `idea` — `/sf:discovery` (optional)
 
 - Reads: `IDEA.md`, idea files in `specs/sources/`
 - Writes (line budget): `specs/sources/discovery.md` (≤ 60), `IDEA.md` (≤ 30); stage stays `idea`
 - Gate (human): business interview, ≤ 10 topics, only the open ones; no technical decision
 
-### `briefed` — `/brief`
+### `briefed` — `/sf:brief`
 
 - Reads: `IDEA.md`; empty → fills it first from the idea files in `specs/sources/`;
   `specs/sources/discovery.md` if present
@@ -70,7 +77,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   confirm `PRODUCT.md` (type, features, evals), asked after it is written, create and update; riskiest
   test without code → run now or later, answer logged
 
-### `tech-planned` — `/tech-plan`
+### `tech-planned` — `/sf:tech-plan`
 
 - Reads: `PRODUCT.md`; sections of `BUSINESS.md`; last review round; README decision log;
   `stack.yml` — the user's stack choices (`TODO` key → asked, `auto` → Recommended; missing → created)
@@ -83,7 +90,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   stack + architecture on the written draft (`size: small`: stack only); open questions + diagram
   gaps asked only if any
 
-### `tech-approved` — `/tech-review`
+### `tech-approved` — `/sf:tech-review`
 
 - Reads: subagent: `BUSINESS.md`, `PRODUCT.md`, `tech-overview.md`, `architecture.md`, `AGENTS.md`
 - Writes (line budget): `tech-review.md` + `## Round N` (report ≤ 25 lines; every issue cites a
@@ -91,7 +98,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 - Gate (human): PASS (confirms `architecture.md` too): fix / accept per minor; round limit: accept
   with known issues / cut scope / one more cycle
 
-### `tasked` — `/backlog` (`/backlog fix "<bug>"`, `/backlog gap`)
+### `tasked` — `/sf:backlog` (`/sf:backlog fix "<bug>"`, `/sf:backlog gap`)
 
 - Reads: EARS ids (agent: + `E<n>`) of `PRODUCT.md`, `tech-overview.md → Build order, Components`,
   `BUSINESS.md → Assumptions` (riskiest)
@@ -104,7 +111,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   values from the user); fix mode: code wrong / spec gap / not a bug, then confirm the fix task; gap
   mode: no question
 
-### `building` — `/build` (`/build T<n>`)
+### `building` — `/sf:build` (`/sf:build T<n>`)
 
 - Reads: one task + the spec lines it references + `tasks.md → ## Notes`
 - Writes (line budget): code + tests, ticked task (ticked last, after tests and review); each new
@@ -112,7 +119,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   code facts for later builders, never decisions); one e2e test per feature (`F<n> e2e …`) through
   the real entry point; ≤ 1 property test per feature (`<id> property …`, its widest-input
   criterion), no new dependency; a fresh subagent reviews a task with `F` ids before it is accepted
-  (before the tick — `.claude/skills/build/review.md`:
+  (before the tick — `skills/build/review.md`:
   spec compliance, then code quality; report ≤ 8 lines; `fix` findings fixed in the task, an
   unhandled error at a new input boundary always `fix`; ≤ 2 reviewer calls per task; `size: small` → no review);
   agent: datasets grown from seeds, hold-out + `evals/redteam.jsonl` by an independent agent,
@@ -120,7 +127,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 - Gate (human): no question; `· tests <n>` on the ticked task; drift → specs first; review still
   `FIX` after its one re-review → asked; a test still red after 3 attempts → asked
 
-### `verified` — `/verify`
+### `verified` — `/sf:verify`
 
 - Reads: subagent: `PRODUCT.md`, `tech-overview.md`, `tasks.md`, `AGENTS.md`, code
 - Writes (line budget): `verify.md` + `## Round N` (report ≤ 25 lines; check 7 hostile-input sweep
@@ -129,13 +136,13 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   major → the user decides, minor → like any minor; test count never drops; check 9 security: audit, secrets, access,
   lockfile, token scope; a missing property test → minor; agent: + evals at threshold, red team 100%, cost, latency p95); FAIL → fix tasks
 - Gate (human): fix / accept per major (on PASS) and per minor; nothing to fix → no question (`## Human
-  checks` never block: README `Human checks: open`, named again at the `/deploy` gate); check-7 inputs
+  checks` never block: README `Human checks: open`, named again at the `/sf:deploy` gate); check-7 inputs
   no criterion covers → no fix task, `### Spec gap` (covered inputs of the same issue → one fix task);
   round limit (a `spec gap` Reset keeps the count): keep fixing / cut scope / accept with known issues
-  (accept → `### Accepted by user`, which `/deploy` honours; never a committed secret or a successful
+  (accept → `### Accepted by user`, which `/sf:deploy` honours; never a committed secret or a successful
   injection)
 
-### `deployed` — `/deploy`
+### `deployed` — `/sf:deploy`
 
 - Reads: `AGENTS.md → Stack & commands` (Deploy, Prod smoke, Rollback, Logs; agent: + Evals);
   `tech-overview.md → Run & deploy`, `Migration` (agent: + `## LLM`, last verify round)
@@ -149,7 +156,7 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
   / offline / keep; not DEPLOYED → cause asked: config / code (fix task) / environment; DEPLOYED →
   README `Next operate: <date>`
 
-### `operating` — `/operate`
+### `operating` — `/sf:operate`
 
 - Reads: `AGENTS.md → Logs`; `BUSINESS.md → MVP success metrics`; `specs/sources/feedback/`;
   `PRODUCT.md` EARS ids; last deploy / operate round timestamps (agent: + Evals, `## LLM`, last
@@ -164,13 +171,13 @@ later spec gap adds its ids), `/backlog` adds the tasks, `/deploy` closes it. Hi
 
 Every stage updates `specs/README.md` and names the next command — the `blueprint.json` transition that holds;
 round limits: `blueprint.json → stages.<stage>.max_rounds`. **Diagram rule:** a tech-overview version
-bump outside `/tech-plan` (brief update, build drift guard, deploy config, operate Logs) → `architecture.md` =
-`outdated` only if it changes Components, Interfaces, Data model or External APIs (`/architecture` or the next
-`/tech-plan` / `/tech-review` redraws it), else only its `from tech-overview vN` header is updated; `skipped`
+bump outside `/sf:tech-plan` (brief update, build drift guard, deploy config, operate Logs) → `architecture.md` =
+`outdated` only if it changes Components, Interfaces, Data model or External APIs (`/sf:architecture` or the next
+`/sf:tech-plan` / `/sf:tech-review` redraws it), else only its `from tech-overview vN` header is updated; `skipped`
 stays `skipped`. Line budgets are caps, not targets; over budget → cut prose, not facts. Questions and gates:
 `AGENTS.md` rule 7; line length: rule 5. A `spec gap` `## Reset` keeps a round count; `scope change` and
 `new cycle` restart it. Round budgets cover the report only, not the `###` sections added under it; the subagent
-brief (`.claude/skills/<stage>/brief.md`) states the limits, a report still over is recorded whole (`· over
+brief (`skills/<stage>/sf:brief.md`) states the limits, a report still over is recorded whole (`· over
 budget`), never cut.
 
 Factory upgrade: inside a project, `/factory-upgrade` (global) brings skills, templates, `FACTORY.md`,

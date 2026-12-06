@@ -5,10 +5,10 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { REPO } = require('./helpers.cjs');
+const { REPO, repoPath } = require('./helpers.cjs');
 
 const OPTIONS = ['none', 'docker', 'kubernetes', 'pm2'];
-const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+const readRepo = (rel) => fs.readFileSync(repoPath(rel), 'utf8');
 const skill = () => readRepo('.claude/skills/tech-plan/SKILL.md');
 const template = () => readRepo('specs/templates/stack.yml');
 
@@ -114,7 +114,7 @@ test('F7.7 a containers value in stack.yml outside the four options makes the qu
 test('F7 e2e (document-level: no program — stack.yml template read as /tech-plan would, with the interview section)', () => {
   // 1. /tech-plan copies the template and walks its keys in file order
   const interview = norm(section('Stack interview'));
-  assert.match(interview, /missing → copy specs\/templates\/stack\.yml/);
+  assert.match(interview, /missing → copy \$\{claude_plugin_root\}\/templates\/stack\.yml/);
   assert.match(interview, /ask each key still todo, in file order/);
   const { keys, containers } = parseTemplate();
   assert.deepStrictEqual(keys, [...new Set(keys)], 'no key twice');

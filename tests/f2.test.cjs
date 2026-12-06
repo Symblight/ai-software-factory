@@ -50,7 +50,7 @@ test('F2.1 a typed stage command or an agent stage skill is checked against that
   ];
   for (const [command, failing, condition, holding] of cases) {
     for (const [label, event] of PATHS) {
-      const dir = makeProject(failing);
+      const dir = makeProject({ ...failing, approved: ['product', 'stack'] }); // F3.5 holds: only the condition under test fails
       const blocked = parseBlock(blockReason(runHook('guard', event(dir, command))), label + ' /' + command);
       assert.strictEqual(blocked.stage, command);
       assert.deepStrictEqual(blocked.failed, [condition], label + ' /' + command);
@@ -59,20 +59,21 @@ test('F2.1 a typed stage command or an agent stage skill is checked against that
       assertAllowed(runHook('guard', event(dir, command)), label + ' /' + command + ' after the specs change');
     }
   }
-  // that stage's conditions, not another's: at `idea` verify has none failing while build has one
+  // that stage's conditions, not another's: at `idea` brief has none failing while build has one
   const dir = makeProject({ stage: 'idea' });
-  assertAllowed(runHook('guard', typed(dir, 'verify')), 'typed /verify at idea');
+  assertAllowed(runHook('guard', typed(dir, 'brief')), 'typed /brief at idea');
   assert.strictEqual(parseBlock(blockReason(runHook('guard', typed(dir, 'build'))), 'typed /build at idea').stage, 'build');
 });
 
 test('F2.2 a failed entry condition blocks the stage and shows it, the failed condition and the stages allowed now', () => {
   const idea = 'deploy blocked: verify.md status is — (needs confirmed); stage is idea (needs verified | deployed | operating). '
-    + 'Allowed now: factory-start, discovery, brief, verify, ticket, architecture, board, factory-upgrade';
+    + 'Allowed now: discovery, brief, ticket, architecture, board, factory-upgrade';
   const building = 'deploy blocked: verify.md status is draft (needs confirmed); stage is building (needs verified | deployed | operating). '
-    + 'Allowed now: factory-start, discovery, brief, build, verify, ticket, architecture, board, factory-upgrade';
+    + 'Allowed now: discovery, brief, tech-plan, tech-review, backlog, build, verify, ticket, architecture, board, factory-upgrade';
   const states = [
     [{ stage: 'idea' }, idea],
-    [{ stage: 'building', statuses: { 'tasks.md': 'confirmed', 'tech-overview.md': 'confirmed', 'verify.md': 'draft' } }, building],
+    [{ stage: 'building', statuses: { 'tasks.md': 'confirmed', 'tech-overview.md': 'confirmed', 'verify.md': 'draft' }, approved: ['product', 'stack'] },
+      building],
   ];
   for (const [state, expected] of states) {
     const dir = makeProject(state);
@@ -103,7 +104,7 @@ test('F2.3 a stage whose entry conditions all hold starts with no extra prompt',
     ['operate', { stage: 'operating' }],
   ];
   for (const [command, state] of cases) {
-    const dir = makeProject(state);
+    const dir = makeProject({ ...state, approved: ['product', 'stack'] }); // F3.5: build and verify need a valid PRODUCT approval, build also a stack one
     for (const [label, event] of PATHS) {
       const r = runHook('guard', event(dir, command));
       // exit 0 with empty output: no block, no `ask` decision, no added context — nothing for the user to answer
@@ -431,7 +432,8 @@ test('F2.8 property: any unreadable input blocks on the guard entry and never bl
 });
 
 test('F2 e2e the guard follows specs/ through factory.sh: typed command and agent Skill call', () => {
-  const dir = makeProject({ stage: 'tasked', statuses: { 'PRODUCT.md': 'confirmed', 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed' } });
+  const dir = makeProject({ stage: 'tasked', statuses: { 'PRODUCT.md': 'confirmed', 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed' },
+    approved: ['product', 'stack'] });
   const hook = (payload) => runHook('guard', payload); // the entry as .claude/settings.json registers it: `factory.sh guard`
 
   // conditions hold: /build starts both ways, with nothing printed
@@ -440,7 +442,7 @@ test('F2 e2e the guard follows specs/ through factory.sh: typed command and agen
 
   // /deploy before a verify: blocked both ways with the stage, the failed conditions, the stages allowed now
   const reason = 'deploy blocked: verify.md status is — (needs confirmed); stage is tasked (needs verified | deployed | operating). '
-    + 'Allowed now: factory-start, discovery, brief, build, verify, ticket, architecture, board, factory-upgrade';
+    + 'Allowed now: discovery, brief, tech-plan, tech-review, backlog, build, ticket, architecture, board, factory-upgrade';
   const t = hook(typed(dir, 'deploy'));
   assert.deepStrictEqual([t.status, t.json], [0, { decision: 'block', reason }], t.stdout + t.stderr);
   const s = hook(skillCall(dir, 'deploy'));
@@ -469,4 +471,28 @@ test('F2 e2e the guard follows specs/ through factory.sh: typed command and agen
   // no specs/README.md: the same entry checks nothing
   const plain = makeProject({ stage: null });
   assertAllowed(hook(typed(plain, 'deploy')), 'typed /deploy outside a project');
+});
+
+test('F2.9 inside a project (specs/README.md exists) a block message never lists factory-start as allowed now', () => {
+  for (const stage of ['idea', 'building', 'operating']) {
+    const dir = makeProject({ stage });
+    const parts = parseBlock(blockReason(runHook('guard', typed(dir, 'deploy'))), 'deploy at ' + stage);
+    assert.ok(!parts.allowed.includes('factory-start'), stage + ': ' + parts.allowed.join(', '));
+    assert.ok(parts.allowed.includes('factory-upgrade'), stage + ': factory-upgrade stays allowed inside a project');
+  }
+});
+
+test('F2.10 /verify is blocked unless the stage is building, verified, deployed or operating', () => {
+  const statuses = { 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed', 'PRODUCT.md': 'confirmed' };
+  for (const stage of ['idea', 'briefed', 'tech-planned', 'tech-approved', 'tasked']) {
+    const dir = makeProject({ stage, statuses, approved: ['product', 'stack'] });
+    for (const [label, event] of PATHS) {
+      const parts = parseBlock(blockReason(runHook('guard', event(dir, 'verify'))), label + ' /verify at ' + stage);
+      assert.deepStrictEqual(parts.failed, ['stage is ' + stage + ' (needs building | verified | deployed | operating)']);
+    }
+  }
+  for (const stage of ['building', 'verified', 'deployed', 'operating']) {
+    const dir = makeProject({ stage, statuses, approved: ['product', 'stack'] });
+    for (const [label, event] of PATHS) assertAllowed(runHook('guard', event(dir, 'verify')), label + ' /verify at ' + stage);
+  }
 });

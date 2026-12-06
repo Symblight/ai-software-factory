@@ -1,20 +1,21 @@
 'use strict';
-// F1 — the blueprint: the flow in one file (specs/PRODUCT.md → F1.1–F1.7).
+// F1 — the blueprint: the flow in one file (specs/PRODUCT.md → F1.1–F1.11).
 // F1.1–F1.4, F1.7 read the repo's real blueprint.json, skills and docs (read-only);
 // F1.5, F1.6 and the e2e run the runtime as a subprocess in temp dirs (helpers.cjs).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { REPO, tempDir, makeProject, loadEvent, runHook, runFactory, readJournal } = require('./helpers.cjs');
+const { spawnSync } = require('node:child_process');
+const { REPO, tempDir, makeProject, loadEvent, runHook, runHook: runHookAt, runFactory, readJournal, repoPath } = require('./helpers.cjs');
 
-const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+const readRepo = (rel) => fs.readFileSync(repoPath(rel), 'utf8');
 const blueprintPath = path.join(REPO, 'blueprint.json');
 const blueprint = () => JSON.parse(fs.readFileSync(blueprintPath, 'utf8'));
 
-/** SKILL.md of a skill: .claude/skills/<name>/ or, for the two template skills, specs/templates/<name>/. */
+/** SKILL.md of a skill: skills/<name>/ or, for the delivery template skills, templates/<name>/. */
 function skillFile(name) {
-  for (const base of ['.claude/skills', 'specs/templates']) {
+  for (const base of ['skills', 'templates']) {
     const rel = path.join(base, name, 'SKILL.md');
     if (fs.existsSync(path.join(REPO, rel))) return rel;
   }
@@ -24,7 +25,7 @@ function skillFile(name) {
 /** Every skill file + FACTORY.md, AGENTS.md, README.md: the places F1.2 / F1.7 speak about. */
 function docFiles() {
   const out = [];
-  for (const base of ['.claude/skills', 'specs/templates']) {
+  for (const base of ['skills', 'templates']) {
     for (const name of fs.readdirSync(path.join(REPO, base)).sort()) {
       const rel = path.join(base, name, 'SKILL.md');
       if (fs.existsSync(path.join(REPO, rel))) out.push(rel);
@@ -75,7 +76,7 @@ test('F1.1 one JSON blueprint at the project root defines every stage, transitio
     }
   }
   // every stage skill of this repo is a stage of the blueprint (approve, repo, tickets are not stages)
-  for (const dir of fs.readdirSync(path.join(REPO, '.claude/skills'))) {
+  for (const dir of fs.readdirSync(repoPath('.claude/skills'))) {
     if (['approve', 'repo', 'tickets'].includes(dir) || !skillFile(dir)) continue;
     assert.ok(names.some((n) => bp.stages[n].skill === dir), 'skill ' + dir + ' is a blueprint stage');
   }
@@ -119,7 +120,10 @@ test('F1.2 a transition condition is stated only in the blueprint; skills and do
   const unnamed = [];
   for (const [name, stage] of Object.entries(bp.stages)) {
     const text = readRepo(skillFile(stage.skill));
-    if (!text.includes('blueprint.json') || !text.includes('stages.' + name + '.to')) unnamed.push(skillFile(stage.skill));
+    // F1.8: `factory.mjs next <stage>` prints the blueprint's transitions — naming it names the blueprint
+    const viaNext = text.includes('factory next ' + name);
+    const viaFile = text.includes('blueprint.json') && text.includes('stages.' + name + '.to');
+    if (!viaNext && !viaFile) unnamed.push(skillFile(stage.skill));
   }
   for (const rel of ['FACTORY.md', 'AGENTS.md', 'README.md']) {
     if (!readRepo(rel).includes('blueprint.json')) unnamed.push(rel);
@@ -134,7 +138,9 @@ test('F1.2 a transition condition is stated only in the blueprint; skills and do
       const at = line.search(/(^|[^\w])Next:/);
       if (at === -1) return;
       const rest = line.slice(at);
-      if (commandRe.test(rest) || !/blueprint\.json/.test(rest)) routed.push(rel + ':' + (i + 1) + ': ' + line.trim());
+      // names the blueprint (the file or F1.8 `factory next`), or shows only the placeholder `/<command>`
+      const names = /blueprint\.json|factory next |\/<command>/.test(rest);
+      if (commandRe.test(rest) || !names) routed.push(rel + ':' + (i + 1) + ': ' + line.trim());
     });
   }
   assert.deepStrictEqual(routed, [], '`Next:` lines that route by themselves instead of naming the blueprint');
@@ -303,9 +309,21 @@ test('F1.6 a missing or invalid blueprint blocks every stage command (not the F2
     { blueprint: '{"stages": {,}', error: /: line 1 column 13 \(char 12\)/ },
     { blueprint: '[1, 2]', error: /no `stages` object/ },
   ];
+  // F9.4: a project without blueprint.json uses the plugin's — "missing" = neither exists: a plugin copy without one
+  const bare = tempDir();
+  fs.cpSync(path.join(REPO, 'runtime'), path.join(bare, 'runtime'), { recursive: true });
+  fs.cpSync(path.join(REPO, 'hooks'), path.join(bare, 'hooks'), { recursive: true });
+  const bareHook = (payload) => {
+    const r = spawnSync('sh', [path.join(bare, 'hooks', 'factory.sh'), 'guard'], { cwd: payload.cwd, input: JSON.stringify(payload), encoding: 'utf8' });
+    let json = null;
+    try { json = JSON.parse(r.stdout); } catch (e) { /* not JSON */ }
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr, json };
+  };
   for (const c of cases) {
     const dir = makeProject({ stage: 'building', blueprint: c.blueprint });
-    const file = path.join(dir, 'blueprint.json');
+    const missing = c.blueprint === false;
+    const file = path.join(missing ? bare : dir, 'blueprint.json');
+    const runHook = (mode, payload) => (missing ? bareHook(payload) : runHookAt(mode, payload));
     for (const command of stageCommands) {
       const r = runHook('guard', typed(dir, command));
       assert.strictEqual(r.status, 0, command + ': ' + r.stderr);
@@ -352,8 +370,8 @@ test('F1.6 a blueprint nested too deep to read is not valid JSON: stage commands
   const check = runFactory(['check', file], { cwd: dir });
   assert.strictEqual(check.status, 1, check.stderr.slice(0, 300));
   assert.strictEqual(check.stdout, '');
-  assert.match(check.stderr, /^blueprint error: .+: .+: line 1 column \d+ \(char \d+\)\n$/);
-  assert.ok(check.stderr.startsWith('blueprint error: ' + file + ': '), check.stderr.slice(0, 300));
+  assert.match(check.stderr, /^\S+:\d+: blueprint error: .+: .+: line 1 column \d+ \(char \d+\)\n$/);
+  assert.ok(check.stderr.replace(/^\S+:\d+: /, "").startsWith('blueprint error: ' + file + ': '), check.stderr.slice(0, 300));
   noTrace(check.stderr, 'check');
 
   // migrate: the error, exit 1, no journal started
@@ -361,7 +379,7 @@ test('F1.6 a blueprint nested too deep to read is not valid JSON: stage commands
   const migrate = runFactory(['migrate'], { cwd: dir });
   assert.strictEqual(migrate.status, 1, migrate.stderr.slice(0, 300));
   assert.strictEqual(migrate.stdout, '');
-  assert.ok(migrate.stderr.startsWith('migrate error: blueprint error: ' + file + ': '), migrate.stderr.slice(0, 300));
+  assert.ok(migrate.stderr.replace(/^\S+:\d+: /, "").startsWith('migrate error: blueprint error: ' + file + ': '), migrate.stderr.slice(0, 300));
   assert.match(migrate.stderr, /line 1 column \d+/);
   noTrace(migrate.stderr, 'migrate');
   assert.deepStrictEqual(readJournal(dir), journalBefore, 'migrate wrote no journal line');
@@ -487,7 +505,7 @@ test('F1 e2e check and guard follow the blueprint file of the project', () => {
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').slice(0, 200));
   const broken = runFactory(['check', file], { cwd: dir });
   assert.strictEqual(broken.status, 1);
-  assert.ok(broken.stderr.startsWith('blueprint error: ' + file + ': '), broken.stderr);
+  assert.ok(broken.stderr.replace(/^\S+:\d+: /, "").startsWith('blueprint error: ' + file + ': '), broken.stderr);
   const blocked = runHook('guard', typed(dir, 'brief'));
   assert.strictEqual(blocked.json.decision, 'block');
   assert.ok(blocked.json.reason.startsWith('brief blocked: blueprint error: ' + file + ': '), blocked.json.reason);
@@ -504,7 +522,7 @@ test('F1 e2e check and guard follow the blueprint file of the project', () => {
 });
 
 test('T31 no /auto is left: no skill, no blueprint `auto` key or `/auto` entry, no mention in docs and skills', () => {
-  assert.ok(!fs.existsSync(path.join(REPO, '.claude/skills/auto')), 'the folder .claude/skills/auto is gone');
+  assert.ok(!fs.existsSync(repoPath('.claude/skills/auto')), 'the folder .claude/skills/auto is gone');
   const bp = blueprint();
   const autoKeys = [];
   (function walk(value, at) {
@@ -525,4 +543,137 @@ test('T31 no /auto is left: no skill, no blueprint `auto` key or `/auto` entry, 
     });
   }
   assert.deepStrictEqual(mentions, [], 'mentions of `/auto`');
+});
+
+test('F1.8 `next <stage>` prints that stage\'s blueprint transitions, one line each: the command and its condition', () => {
+  const bp = blueprint();
+  for (const name of ['tech-plan', 'verify', 'operate']) {
+    const r = runFactory(['next', name], { cwd: tempDir() }); // no specs/README.md needed
+    assert.strictEqual(r.status, 0, name + ': ' + r.stderr);
+    const want = bp.stages[name].to.map((t) => (t.stage ? '/sf:' + t.stage : '— (end)') + ' — ' + t.when);
+    assert.deepStrictEqual(r.stdout.trimEnd().split('\n'), want, name);
+  }
+  // a stage with no transition prints nothing and still exits 0; a stage without a command target says `(end)`
+  const file = path.join(tempDir(), 'blueprint.json');
+  fs.writeFileSync(file, JSON.stringify({ start: 'a', stages: { a: { to: [{ stage: 'b', when: 'x' }, { when: 'done' }] }, b: { to: [] } } }));
+  assert.deepStrictEqual(runFactory(['next', 'a', file]).stdout, '/sf:b — x\n— (end) — done\n');
+  const empty = runFactory(['next', 'b', file]);
+  assert.deepStrictEqual([empty.status, empty.stdout], [0, '']);
+});
+
+test('F1.8 `next` names an unknown stage, an unreadable blueprint or a missing argument and exits 1', () => {
+  const unknown = runFactory(['next', 'nope']);
+  assert.strictEqual(unknown.status, 1);
+  assert.match(unknown.stderr, /unknown stage: nope/);
+  assert.strictEqual(unknown.stdout, '');
+  const file = path.join(tempDir(), 'blueprint.json');
+  fs.writeFileSync(file, '{ not json');
+  const broken = runFactory(['next', 'brief', file]);
+  assert.strictEqual(broken.status, 1);
+  assert.match(broken.stderr, /blueprint error: .*blueprint\.json/);
+  const none = runFactory(['next']);
+  assert.strictEqual(none.status, 1);
+  assert.match(none.stderr, /usage: factory\.mjs next <stage>/);
+});
+
+test('F1.9 inside a project `next` marks `▶` each transition whose machine `requires` all hold, and no other line', () => {
+  const file = path.join(tempDir(), 'blueprint.json');
+  fs.writeFileSync(file, JSON.stringify({ start: 'a', stages: { a: { to: [
+    { stage: 'b', when: 'at idea', requires: [{ predicate: 'stage_in', stages: ['idea'] }] },
+    { stage: 'c', when: 'at building', requires: [{ predicate: 'stage_in', stages: ['building'] }] },
+    { stage: 'b', when: 'both', requires: [{ predicate: 'stage_in', stages: ['idea'] },
+      { predicate: 'artifact_status', artifact: 'PRODUCT.md', in: ['confirmed'] }] },
+    { stage: 'c', when: 'no condition' },
+  ] }, b: { to: [] }, c: { to: [] } } }));
+  const dir = makeProject({ stage: 'idea' });
+  assert.strictEqual(runFactory(['next', 'a', file], { cwd: dir }).stdout,
+    '▶ /sf:b — at idea\n/sf:c — at building\n/sf:b — both\n/sf:c — no condition\n');
+  const confirmed = makeProject({ stage: 'idea', statuses: { 'PRODUCT.md': 'confirmed' } });
+  assert.strictEqual(runFactory(['next', 'a', file], { cwd: confirmed }).stdout,
+    '▶ /sf:b — at idea\n/sf:c — at building\n▶ /sf:b — both\n/sf:c — no condition\n');
+  // outside a project nothing is evaluated: the F1.8 output, unmarked
+  assert.strictEqual(runFactory(['next', 'a', file], { cwd: tempDir() }).stdout, '/sf:b — at idea\n/sf:c — at building\n/sf:b — both\n/sf:c — no condition\n');
+});
+
+test('F1.9 the real blueprint marks the build route: an unticked task → `/build`, every task ticked → `/verify`', () => {
+  const statuses = { 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed' };
+  const marked = (dir) => runFactory(['next', 'build'], { cwd: dir }).stdout.split('\n').filter((l) => l.startsWith('▶ '));
+  const open = makeProject({ stage: 'building', statuses, files: { 'specs/tasks.md': '- [x] T1 a\n- [ ] T2 b\n' } });
+  assert.deepStrictEqual(marked(open).map((l) => l.split(' — ')[0]), ['▶ /sf:build']);
+  const done = makeProject({ stage: 'building', statuses, files: { 'specs/tasks.md': '- [x] T1 a\n- [x] T2 b\n' } });
+  assert.deepStrictEqual(marked(done).map((l) => l.split(' — ')[0]), ['▶ /sf:verify']);
+  // a transition's `requires` must be a list: `check` names it
+  const file = path.join(tempDir(), 'blueprint.json');
+  fs.writeFileSync(file, JSON.stringify({ start: 'a', stages: { a: { to: [{ stage: 'a', when: 'x', requires: 'stage' }] } } }));
+  const r = runFactory(['check', file]);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stdout, /a: to\[0\]: `requires` is not a list/);
+});
+
+/** README rows and stage line of a project, for the `status` tests. */
+const readmeOf = (dir) => fs.readFileSync(path.join(dir, 'specs/README.md'), 'utf8');
+
+test('F1.10 `status <artifact> <status> [<stage>]` sets that README row, and the stage line when given', () => {
+  const dir = makeProject({ stage: 'briefed', statuses: { 'PRODUCT.md': 'confirmed' } });
+  const before = readmeOf(dir);
+  const r = runFactory(['status', 'tech-overview.md', 'draft'], { cwd: dir });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const after = readmeOf(dir);
+  assert.match(after, /^\| \[tech-overview\.md\]\(tech-overview\.md\) \| — \| draft \|$/m);
+  // only that row changed
+  const diff = after.split('\n').filter((l, i) => l !== before.split('\n')[i]);
+  assert.deepStrictEqual(diff, ['| [tech-overview.md](tech-overview.md) | — | draft |']);
+  const s = runFactory(['status', 'tech-overview.md', 'confirmed', 'tech-approved'], { cwd: dir });
+  assert.strictEqual(s.status, 0, s.stderr);
+  assert.match(readmeOf(dir), /^idea → briefed → tech-planned → \*\*tech-approved\*\* → tasked/m);
+  assert.match(readmeOf(dir), /\| \[tech-overview\.md\]\(tech-overview\.md\) \| — \| confirmed \|/);
+  // the stage change is journaled at once (F4.1)
+  assert.deepStrictEqual(readJournal(dir).filter((l) => l.to).map((l) => l.to).slice(-1), ['tech-approved']);
+});
+
+test('F1.10 `status` with an unknown artifact, status word or stage, or outside a project, writes nothing and exits 1', () => {
+  const dir = makeProject({ stage: 'briefed' });
+  const before = readmeOf(dir);
+  for (const [args, re] of [
+    [['nope.md', 'draft'], /unknown artifact: nope\.md/],
+    [['PRODUCT.md', 'done'], /unknown status: done \(statuses: —, draft, confirmed, skipped, outdated\)/],
+    [['PRODUCT.md', 'draft', 'shipped'], /unknown stage: shipped/],
+    [['PRODUCT.md'], /usage: factory\.mjs status <artifact> <status> \[<stage>\]/],
+  ]) {
+    const r = runFactory(['status', ...args], { cwd: dir });
+    assert.strictEqual(r.status, 1, args.join(' '));
+    assert.match(r.stderr, re);
+    assert.strictEqual(readmeOf(dir), before, 'README unchanged: ' + args.join(' '));
+  }
+  const outside = runFactory(['status', 'PRODUCT.md', 'draft'], { cwd: tempDir() });
+  assert.strictEqual(outside.status, 1);
+  assert.match(outside.stderr, /not a factory project/);
+});
+
+test('F1.11 `check` inside a project lists long lines, mojibake, invalid UTF-8 and line budgets of specs/*.md, exit 1', () => {
+  const long = 'x'.repeat(161);
+  const dir = makeProject({ stage: 'briefed', files: {
+    'specs/PRODUCT.md': '# P\n\n' + long + '\n- F1.1 at least â¥ 3\n- broken � char\n',
+    'specs/IDEA.md': Array.from({ length: 31 }, (_, i) => 'line ' + i).join('\n') + '\n',
+    'specs/tasks.md': Array.from({ length: 40 }, (_, i) => '- [ ] T' + i).join('\n') + '\n', // a budget in tasks: not lines
+    'specs/sources/idea.md': long + '\n', // sources are the user's originals: never linted
+  } });
+  fs.writeFileSync(path.join(dir, 'specs/BUSINESS.md'), Buffer.from([0x23, 0x20, 0xff, 0xfe, 0x0a]));
+  const r = runFactory(['check'], { cwd: dir });
+  assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+  const lines = r.stdout.trimEnd().split('\n');
+  assert.match(lines[0], /blueprint\.json \(project\): ok — \d+ stages$/);
+  assert.deepStrictEqual(lines.slice(1), [
+    'specs/BUSINESS.md: not valid UTF-8',
+    'specs/IDEA.md: 31 lines (budget 30, FACTORY.md)',
+    'specs/PRODUCT.md:3: 161 chars (max 160)',
+    'specs/PRODUCT.md:4: mojibake "â¥"',
+    'specs/PRODUCT.md:5: mojibake "�"',
+  ]);
+  assert.match(r.stderr, /5 finding\(s\) in specs/);
+  // a clean project passes; with a blueprint argument only the blueprint is checked (F1.5)
+  const clean = makeProject({ stage: 'briefed', files: { 'specs/PRODUCT.md': '# P\n- ≥ 3 — ok “quotes” é\n' } });
+  const ok = runFactory(['check'], { cwd: clean });
+  assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
+  assert.strictEqual(runFactory(['check', blueprintPath], { cwd: dir }).status, 0);
 });

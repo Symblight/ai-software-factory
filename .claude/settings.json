@@ -14,7 +14,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory.sh note"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh note"
           }
         ]
       }
@@ -24,7 +24,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory.sh guard"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh guard"
           }
         ]
       }
@@ -35,7 +35,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory.sh guard"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh guard"
           }
         ]
       },
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory.sh bash"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh bash"
           }
         ]
       }
@@ -55,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory.sh note"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh note"
           }
         ]
       }
@@ -65,7 +65,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory.sh note"
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh note"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/hooks/factory.sh note"
           }
         ]
       }
@@ -73,7 +83,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "node \"${CLAUDE_PROJECT_DIR:-.}\"/.claude/hooks/factory.mjs statusline",
+    "command": "node \"${CLAUDE_PROJECT_DIR:-.}\"/runtime/factory.mjs statusline",
     "padding": 0
   },
   "permissions": {
