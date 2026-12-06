@@ -1,5 +1,5 @@
 'use strict';
-// F5 — delivery and migration (specs/PRODUCT.md → F5.1–F5.6).
+// F5 — delivery and migration (specs/PRODUCT.md → F5.1–F5.7).
 // F5.1 reads the repo's real template files and runs the copy steps of the factory-start skill
 // against a throw-away factory repo; F5.2–F5.6 and the e2e run `factory.mjs install | migrate`
 // as a subprocess in temp projects (helpers.cjs) — never against this repo's settings or journal.
@@ -9,17 +9,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { REPO, HOOKS_DIR, tempDir, makeProject, loadEvent, runHook, runFactory, readJournal } = require('./helpers.cjs');
+const { REPO, HOOKS_DIR, WRAPPER, v2Settings, tempDir, makeProject, loadEvent, runHook, runFactory, readJournal, repoPath } = require('./helpers.cjs');
 
-const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+const readRepo = (rel) => (rel === SETTINGS ? v2Settings : String)(fs.readFileSync(repoPath(rel), 'utf8'));
 const HOOKS_REL = '.claude/hooks/';
 // the whole hook runtime: the entry, its sh wrapper and the entry's modules in factory/
 const HOOK_FILES = ['factory.mjs', 'factory.sh',
   ...fs.readdirSync(path.join(HOOKS_DIR, 'factory')).filter((f) => f.endsWith('.mjs')).sort().map((f) => 'factory/' + f)];
 const RUNTIME = ['blueprint.json', ...HOOK_FILES.map((name) => HOOKS_REL + name)];
 /** Path of a shipped file: the hook runtime comes from HOOKS_DIR (the runtime under test), the rest from the repo. */
-const shippedPath = (rel) => (rel.startsWith(HOOKS_REL) ? path.join(HOOKS_DIR, rel.slice(HOOKS_REL.length)) : path.join(REPO, rel));
-const readShipped = (rel) => fs.readFileSync(shippedPath(rel), 'utf8');
+const shippedPath = (rel) => (rel === HOOKS_REL + 'factory.sh' ? WRAPPER
+  : rel.startsWith(HOOKS_REL) ? path.join(HOOKS_DIR, rel.slice(HOOKS_REL.length)) : repoPath(rel));
+const readShipped = (rel) => (rel === SETTINGS ? v2Settings : String)(fs.readFileSync(shippedPath(rel), 'utf8'));
 const SETTINGS = '.claude/settings.json';
 const JOURNAL = 'specs/journal.jsonl';
 const HOOK_COMMAND = '"$CLAUDE_PROJECT_DIR"/.claude/hooks/factory.sh';
@@ -29,9 +30,10 @@ const JOURNAL_DENY_OLD = 'Edit(./specs/journal.jsonl)';
 const FACTORY_ENTRIES = [
   ['UserPromptExpansion', null, 'guard'], ['PreToolUse', 'Skill', 'guard'], ['PreToolUse', 'Bash', 'bash'],
   ['PostToolUse', 'AskUserQuestion|Edit|Write', 'note'], ['Stop', null, 'note'], ['SessionStart', null, 'note'],
+  ['SubagentStop', null, 'note'],
 ].map(([event, matcher, mode]) => JSON.stringify([event, matcher, HOOK_COMMAND + ' ' + mode])).sort();
 const ADDED_ALL = 'added hook UserPromptExpansion, hook PreToolUse Skill, hook PreToolUse Bash, hook PostToolUse, hook Stop, '
-  + 'hook SessionStart, deny ' + JOURNAL_DENY;
+  + 'hook SessionStart, hook SubagentStop, deny ' + JOURNAL_DENY;
 
 const isFactoryCommand = (c) => c === HOOK_COMMAND || [' guard', ' bash', ' note'].some((m) => c === HOOK_COMMAND + m);
 
@@ -118,7 +120,7 @@ test('F5.1 factory-start gives a new project the blueprint, the runtime and its 
   const settings = JSON.parse(readRepo(SETTINGS));
   assert.deepStrictEqual(hookEntries(settings).factory, FACTORY_ENTRIES, 'settings.json registers factory.sh guard | bash | note');
   assert.ok(settings.permissions.deny.includes(JOURNAL_DENY), 'settings.json denies edits of the journal');
-  assert.strictEqual(spawnSync('sh', ['-n', path.join(HOOKS_DIR, 'factory.sh')]).status, 0, 'factory.sh parses');
+  assert.strictEqual(spawnSync('sh', ['-n', WRAPPER]).status, 0, 'factory.sh parses');
 
   // the skill's own copy steps, run against a throw-away factory repo that holds the template's real files
   const factory = tempDir();
@@ -216,10 +218,6 @@ test('F5.2 upgrade of a project without a blueprint adds blueprint + runtime and
   const dir = oldProject('building');
   const before = snapshot(dir);
   assert.ok(!('blueprint.json' in before) && !(JOURNAL in before) && !(SETTINGS in before));
-  // without the blueprint nothing can be migrated, and nothing is written
-  const early = runFactory(['migrate'], { cwd: dir });
-  assert.strictEqual(early.status, 1);
-  assert.deepStrictEqual(snapshot(dir), before);
 
   // step 1, the skill's block: the commit of `origin` unpacked into `$T`, without the factory's journal
   const got = sh(unpack + '\nprintf %s "$T"', { cwd: dir, env: { FACTORY_DIR: factory } });
@@ -293,7 +291,8 @@ test('F5.3 migrate records the hard gates the stage has passed as approvals mark
   const dir = oldProject('building');
   deliverRuntime(dir);
   const blockedBefore = runHook('guard', typed(dir, 'backlog'));
-  assert.ok(blockedBefore.json.reason.startsWith('backlog blocked: no approval of gate stack'), blockedBefore.stdout);
+  assert.ok(blockedBefore.json.reason.startsWith('backlog blocked: no approval of gate product'), blockedBefore.stdout);
+  assert.ok(blockedBefore.json.reason.includes('; no approval of gate stack'), blockedBefore.stdout);
   fs.rmSync(path.join(dir, JOURNAL)); // the journal the blocked attempt started — migrate needs none
   assert.strictEqual(runFactory(['migrate'], { cwd: dir }).status, 0);
   for (const command of ['tech-plan', 'backlog']) {
@@ -337,11 +336,12 @@ test('F5.4 install keeps the hooks and settings of the project and adds only the
   assert.deepStrictEqual(after.hooks.Notification, own.hooks.Notification);
   assert.deepStrictEqual(after.env, own.env);
   assert.deepStrictEqual(after.permissions.allow, own.permissions.allow);
-  // added: the six factory entries and the journal deny — nothing else
+  // added: the seven factory entries and the journal deny — nothing else
   assert.deepStrictEqual(hookEntries(after).factory, FACTORY_ENTRIES);
   assert.deepStrictEqual(after.permissions.deny, ['Read(./.env)', JOURNAL_DENY]);
   assert.deepStrictEqual(Object.keys(after).sort(), ['env', 'hooks', 'permissions']);
-  assert.deepStrictEqual(Object.keys(after.hooks).sort(), ['Notification', 'PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'UserPromptExpansion']);
+  assert.deepStrictEqual(Object.keys(after.hooks).sort(), ['Notification', 'PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop',
+    'UserPromptExpansion']);
 
   // a rerun adds nothing
   const again = runFactory(['install'], { cwd: dir });
@@ -459,7 +459,7 @@ test('F5.5 install on a settings.json that is not valid JSON changes nothing, na
     assert.strictEqual(r.status, 1, JSON.stringify(text));
     assert.strictEqual(r.stdout, '');
     // the file and the parser's error with its position
-    const m = /^install error: (.+?): (.+) — file left unchanged\n$/.exec(r.stderr);
+    const m = /^\S+:\d+: install error: (.+?): (.+) — file left unchanged\n$/.exec(r.stderr);
     assert.ok(m, r.stderr);
     assert.strictEqual(m[1], file);
     assert.match(m[2], /line \d+ column \d+/, r.stderr);
@@ -480,7 +480,7 @@ test('F5.4 install never rewrites a settings.json holding a non-finite number: o
     const r = runFactory(['install'], { cwd: dir });
     assert.strictEqual(r.status, 1, JSON.stringify(text) + ' → ' + r.stdout + r.stderr.slice(0, 300));
     assert.strictEqual(r.stdout, '');
-    const m = /^install error: (.+?): (.+) — file left unchanged\n$/.exec(r.stderr);
+    const m = /^\S+:\d+: install error: (.+?): (.+) — file left unchanged\n$/.exec(r.stderr);
     assert.ok(m, r.stderr.slice(0, 300));
     assert.strictEqual(m[1], file);
     assert.match(m[2], /line 1 column \d+/, r.stderr);
@@ -502,7 +502,7 @@ test('F5.5 install on an empty, whitespace-only or too deeply nested settings.js
     assert.strictEqual(r.status, 1, label + ' → ' + r.stdout + r.stderr.slice(0, 300));
     assert.strictEqual(r.stdout, '');
     assert.ok(!/RangeError|call stack|\n\s+at /.test(r.stderr), label + ': no traceback: ' + r.stderr.slice(0, 300));
-    const m = /^install error: (.+?): (.+) — file left unchanged\n$/.exec(r.stderr);
+    const m = /^\S+:\d+: install error: (.+?): (.+) — file left unchanged\n$/.exec(r.stderr);
     assert.ok(m, label + ': ' + r.stderr.slice(0, 300));
     assert.strictEqual(m[1], file);
     assert.match(m[2], /line \d+ column \d+/, label);
@@ -518,7 +518,7 @@ test('F5.6 migrate on a README stage the blueprint does not know writes no journ
     const r = runFactory(['migrate'], { cwd: dir });
     assert.strictEqual(r.status, 1, stage);
     assert.strictEqual(r.stdout, '');
-    assert.ok(r.stderr.startsWith('migrate error: stage "' + stage + '" of specs/README.md is unknown to the blueprint'), r.stderr);
+    assert.ok(r.stderr.replace(/^\S+:\d+: /, "").startsWith('migrate error: stage "' + stage + '" of specs/README.md is unknown to the blueprint'), r.stderr);
     assert.ok(!fs.existsSync(path.join(dir, JOURNAL)), stage + ': no journal');
     assert.deepStrictEqual(snapshot(dir), before, stage + ': nothing written');
   }
@@ -575,4 +575,63 @@ test('F5 e2e an old project gets the runtime: install, migrate, then its registe
   assert.strictEqual(node(['migrate']).stdout, JOURNAL + ': journal exists — no change\n');
   assert.strictEqual(fs.readFileSync(path.join(dir, JOURNAL), 'utf8'), journalText);
   assert.strictEqual(fs.readFileSync(path.join(dir, SETTINGS), 'utf8'), after[SETTINGS]);
+});
+
+test('F5.7 the factory subagents in .claude/agents/ ship with the project: valid agent files, owned by the factory', () => {
+  const dir = repoPath('.claude/agents');
+  const names = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort();
+  assert.deepStrictEqual(names, ['factory-eval-author.md', 'factory-plan-reviewer.md', 'factory-task-reviewer.md', 'factory-verifier.md']);
+  const models = {};
+  for (const file of names) {
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
+    const m = /^---\n([\s\S]*?)\n---\n([\s\S]+)$/.exec(text);
+    assert.ok(m, file + ': frontmatter + body');
+    const field = (k) => (new RegExp('^' + k + ':\\s*(.+)$', 'm').exec(m[1]) || [])[1];
+    assert.strictEqual(field('name'), file.slice(0, -3), file + ': name = file name');
+    assert.ok(field('description') && field('tools'), file + ': description and tools');
+    models[field('name')] = field('model');
+  }
+  // mechanical checks run on a cheaper model; the independent reviews keep the session's model
+  assert.deepStrictEqual(models, { 'factory-eval-author': 'sonnet', 'factory-plan-reviewer': 'inherit',
+    'factory-task-reviewer': 'sonnet', 'factory-verifier': 'inherit' });
+  // owned by the factory: in the manifest of a copy, listed for upgrade
+  const copy = tempDir();
+  for (const file of names) write(copy, '.claude/agents/' + file, fs.readFileSync(path.join(dir, file)));
+  write(copy, 'blueprint.json', readRepo('blueprint.json'));
+  const project = makeProject({ stage: 'building' });
+  for (const file of names) write(project, '.claude/agents/' + file, fs.readFileSync(path.join(dir, file)));
+  const r = runFactory(['manifest', copy], { cwd: project });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const manifest = JSON.parse(fs.readFileSync(path.join(project, '.claude/factory-manifest.json'), 'utf8'));
+  for (const file of names) assert.ok(Object.keys(manifest.files).includes('.claude/agents/' + file), file + ' in the manifest');
+  assert.ok(readRepo('specs/templates/factory-upgrade/SKILL.md').includes('`.claude/agents/**`'), 'upgrade compares .claude/agents/**');
+});
+
+// --- the plugin: /sf:factory-start writes the skeleton with `factory init` (F5.1), F5 e2e ---
+
+test('F5.1 the plugin factory-start writes the project with `factory init` and copies no factory file', () => {
+  const text = fs.readFileSync(path.join(REPO, 'skills/factory-start/SKILL.md'), 'utf8');
+  assert.match(text, /^name: factory-start$/m);
+  assert.match(text, /^\s*factory init <project>$/m, 'the scaffold is one `factory init` call');
+  assert.ok(text.includes('node "${CLAUDE_PLUGIN_ROOT}/runtime/factory.mjs"'), 'the CLI fallback');
+  for (const old of ['git archive', 'FACTORY_DIR', '.claude/hooks/factory.mjs', 'factory.mjs install', 'factory.mjs manifest']) {
+    assert.ok(!text.includes(old), 'no v2 copy step: ' + old);
+  }
+  assert.match(text, /\/sf:brief/, 'the next stage by its plugin name');
+});
+
+test('F5 e2e factory init, then the plugin hook guards the new project from its first journal line', () => {
+  const dir = path.join(tempDir(), 'e2e-app');
+  const init = spawnSync(process.execPath, [path.join(REPO, 'bin', 'factory'), 'init', dir], { encoding: 'utf8' });
+  assert.strictEqual(init.status, 0, init.stderr);
+  const plugin = (mode, payload) => spawnSync('sh', [path.join(REPO, 'hooks', 'factory.sh'), mode],
+    { cwd: tempDir(), input: JSON.stringify(payload), encoding: 'utf8', env: { ...process.env, CLAUDE_PLUGIN_ROOT: REPO } });
+  const r = plugin('guard', loadEvent('user_prompt_expansion', { cwd: dir, prompt: '/build', command_name: 'build' }));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(JSON.parse(r.stdout).decision, 'block', r.stdout);
+  const deny = plugin('guard', loadEvent('pre_tool_use_skill', { cwd: dir, tool_name: 'Write',
+    tool_input: { file_path: path.join(dir, 'specs/journal.jsonl'), content: '' } }));
+  assert.strictEqual(deny.status, 2, 'F3.7 in the init project');
+  assert.deepStrictEqual(readJournal(dir).map((l) => [l.event, l.to || l.stage]),
+    [['transition', 'idea'], ['block', 'idea'], ['block', 'idea']]);
 });

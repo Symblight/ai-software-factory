@@ -1,5 +1,5 @@
 'use strict';
-// F4 — journal and flow metrics (specs/PRODUCT.md → F4.1–F4.5).
+// F4 — journal and flow metrics (specs/PRODUCT.md → F4.1–F4.5, F4.12–F4.14).
 // The runtime runs as a subprocess in temp projects (helpers.cjs): hook events through factory.sh write
 // specs/journal.jsonl, `factory.mjs board` prints the flow metrics that /board shows under `### Flow`.
 const test = require('node:test');
@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { REPO, STAGES, makeProject, writeReadme, loadEvent, runHook, runFactory, readJournal } = require('./helpers.cjs');
+const { REPO, STAGES, makeProject, writeReadme, loadEvent, runHook, runFactory, readJournal, repoPath } = require('./helpers.cjs');
 
 const JOURNAL = 'specs/journal.jsonl';
 const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/; // UTC ISO 8601, seconds
@@ -186,9 +186,9 @@ test('F4.3 a stage change that matches no blueprint transition is marked off-blu
 
   // stages that were allowed before the jump are retried after it: still not blocked
   const statuses = { 'tech-overview.md': 'confirmed', 'tasks.md': 'confirmed' };
-  const tasked = makeProject({ stage: 'tasked', statuses });
+  const tasked = makeProject({ stage: 'tasked', statuses, approved: ['product', 'stack'] }); // F3.5: build needs both
   note(tasked, 'session_start');
-  const attempts = [['build', typed], ['verify', skillCall], ['brief', typed]];
+  const attempts = [['build', typed], ['tech-plan', skillCall], ['brief', typed]];
   for (const [stage, event] of attempts) {
     const before = runHook('guard', event(tasked, stage));
     assert.deepStrictEqual([before.status, before.stdout], [0, ''], stage + ' is allowed before the jump: ' + before.stdout + before.stderr);
@@ -198,7 +198,8 @@ test('F4.3 a stage change that matches no blueprint transition is marked off-blu
     const after = runHook('guard', event(tasked, stage));
     assert.deepStrictEqual([after.status, after.stdout], [0, ''], stage + ' is not blocked after the jump: ' + after.stdout + after.stderr);
   }
-  assert.deepStrictEqual(readJournal(tasked).map((l) => [l.event, l.from, l.to]), [
+  const flow = readJournal(tasked).filter((l) => l.event !== 'approval'); // the fixture's PRODUCT approval
+  assert.deepStrictEqual(flow.map((l) => [l.event, l.from, l.to]), [
     ['transition', null, 'tasked'],
     ['off-blueprint', 'tasked', 'idea'],
   ]);
@@ -367,7 +368,7 @@ test('F4.5 a missing journal shows `no journal`, an unreadable line is skipped, 
   // the task board (structure of the /board output template, not its wording): one fenced template
   // holds the task table and, after it, `### Flow` filled by the flow command — the metrics are an
   // addition under the table, never a replacement, so `no journal` there leaves the table in place
-  const skill = fs.readFileSync(path.join(REPO, '.claude/skills/board/SKILL.md'), 'utf8');
+  const skill = fs.readFileSync(repoPath('.claude/skills/board/SKILL.md'), 'utf8');
   const templates = skill.split(/^```.*$/m).filter((_, i) => i % 2 === 1).filter((block) => /^### Flow$/m.test(block));
   assert.strictEqual(templates.length, 1, 'one output template with a `### Flow` section');
   const lines = templates[0].split('\n');
@@ -382,7 +383,7 @@ test('F4.5 a missing journal shows `no journal`, an unreadable line is skipped, 
   assert.ok(flow > separator, 'the flow metrics come after the task table');
   assert.ok(!lines.slice(flow + 1).some((l) => l.startsWith('|')), 'no second table: the flow section is the command output');
   const under = lines.slice(flow + 1, flow + 3).join(' ');
-  assert.ok(under.includes('node .claude/hooks/factory.mjs board'), '`### Flow` is filled by the flow command, got: ' + under);
+  assert.ok(under.includes('factory board'), '`### Flow` is filled by the flow command, got: ' + under);
   // and what that command prints holds no task of tasks.md: it cannot stand in for the task table
   assert.ok(!/\bT[123]\b|first|second|third/.test(r.stdout), r.stdout);
 });
@@ -450,4 +451,203 @@ test('F4 e2e stage changes and a blocked stage through factory.sh end up in the 
     '| deployed (now) | <1m | 1 | 0 | 1 |',
     '',
   ].join('\n'));
+  // the plugin's `factory` CLI shows the same run in the status line
+  const line = spawnSync(process.execPath, [path.join(REPO, 'bin', 'factory'), 'statusline'], { cwd: dir, encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1' }, input: JSON.stringify({ model: { display_name: 'Opus' }, workspace: { project_dir: dir } }) });
+  assert.strictEqual(line.status, 0, line.stderr);
+  assert.match(line.stdout, /^Factory .*Opus.*deployed/);
+});
+
+// --- `factory.mjs statusline`: the Claude Code status line (F4.6–F4.8) ---
+
+const STATUS_INPUT = { model: { display_name: 'Opus' }, context_window: { used_percentage: 33.6 } };
+const TASKS = ['# Tasks', '', '- [x] T1 done', '- [x] T2 done', '- [~] T3 building', '- [ ] T4 next', '- [ ] T5 later',
+  '- [ ] ~~T6 removed~~', ''].join('\n');
+const statusline = (dir, input, env = { NO_COLOR: '1' }) => runFactory(['statusline'], { cwd: dir, env,
+  input: typeof input === 'string' ? input : JSON.stringify({ ...STATUS_INPUT, workspace: { project_dir: dir }, ...input }) });
+const setNextOperate = (dir, date) => {
+  const file = path.join(dir, 'specs/README.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('- Next operate: —', '- Next operate: ' + date));
+};
+const sha = (text) => 'sha256:' + crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+
+test('F4.6 statusline prints the Factory label, model, stage, tasks per column, gate marks and context on one line', () => {
+  const product = '# Product\n\n- F1.1 WHEN x THE SYSTEM SHALL y.\n';
+  const dir = makeProject({ stage: 'building', files: { 'specs/tasks.md': TASKS, 'specs/PRODUCT.md': product } });
+  writeJournal(dir, [
+    { ts: '2026-12-01T10:00:00Z', event: 'approval', stage: 'briefed', gate: 'product', bound: sha(product) },
+    { ts: '2026-12-01T11:00:00Z', event: 'approval', stage: 'tech-planned', gate: 'stack', bound: 'sha256:old' },
+  ]);
+  const r = statusline(dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'Factory · [Opus] · building · 2 todo 1 wip 2 test · gates product ✓ stack ! deploy · · ctx 34%\n');
+});
+
+test('F4.6 statusline counts ticked tasks as ready once README verify.md is confirmed', () => {
+  const dir = makeProject({ stage: 'verified', statuses: { 'verify.md': 'confirmed' }, files: { 'specs/tasks.md': TASKS } });
+  assert.match(statusline(dir).stdout, / · 2 todo 1 wip 2 ready · /);
+});
+
+test('F4.7 statusline adds `operate due` only when README Next operate is a past date', () => {
+  const past = makeProject({ stage: 'operating' });
+  setNextOperate(past, '2000-01-01');
+  assert.match(statusline(past).stdout, / · operate due · /);
+  const future = makeProject({ stage: 'operating' });
+  setNextOperate(future, '2999-01-01');
+  assert.doesNotMatch(statusline(future).stdout, /operate due/);
+});
+
+test('F4.8 statusline leaves out what it cannot read and still exits 0', () => {
+  const broken = makeProject({ stage: 'tasked', blueprint: '{ not json' });
+  const r = statusline(broken);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, 'Factory · [Opus] · tasked · ctx 34%\n');
+  const garbage = statusline(makeProject({ stage: 'briefed' }), 'not json');
+  assert.strictEqual(garbage.status, 0, garbage.stderr);
+  assert.match(garbage.stdout, /^Factory · briefed · gates product · stack · deploy ·\n$/);
+  const outside = runFactory(['statusline'], { input: '', env: { NO_COLOR: '1' } });
+  assert.deepStrictEqual([outside.status, outside.stdout], [0, 'Factory\n']);
+});
+
+test('F4.9 statusline paints gruvbox colors, and none when NO_COLOR is set', () => {
+  const dir = makeProject({ stage: 'building', files: { 'specs/tasks.md': TASKS } });
+  const colored = statusline(dir, {}, { NO_COLOR: '' }).stdout;
+  assert.ok(colored.includes('\x1b[1;38;2;254;128;25mFactory\x1b[0m'), 'bold gruvbox orange label: ' + JSON.stringify(colored));
+  assert.ok(colored.includes('\x1b[1;38;2;250;189;47mbuilding\x1b[0m'), 'bold gruvbox yellow stage');
+  assert.ok(colored.includes('\x1b[38;2;131;165;152m1 wip\x1b[0m'), 'gruvbox blue wip');
+  assert.strictEqual(colored.replace(/\x1b\[[0-9;]*m/g, ''), statusline(dir).stdout);
+  assert.doesNotMatch(statusline(dir).stdout, /\x1b/);
+});
+
+// --- status-line buttons and `factory.mjs repo` (F4.10, F4.11) ---
+
+const REPO_INPUT = { workspace: { repo: { host: 'github.com', owner: 'acme', name: 'shop' } } };
+const osc8 = (url, text) => `\x1b]8;;${url}\x1b\\${text}\x1b]8;;\x1b\\`;
+const withTickets = (dir, where) => fs.writeFileSync(path.join(dir, 'AGENTS.md'),
+  `# AGENTS.md\n\n## Stack & commands\n\n- Test: none\n- Tickets: ${where}\n`);
+
+test('F4.10 statusline ends with a clickable repo link and, with Tickets: github, a link to the repo projects', () => {
+  const dir = makeProject({ stage: 'building' });
+  withTickets(dir, 'github acme 3');
+  const r = statusline(dir, { workspace: { project_dir: dir, ...REPO_INPUT.workspace } });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(r.stdout.endsWith(` · ${osc8('https://github.com/acme/shop', '⎇ repo')} · `
+    + `${osc8('https://github.com/acme/shop/projects', '☰ tickets')}\n`), JSON.stringify(r.stdout));
+});
+
+test('F4.10 statusline links Tickets: local to specs/tickets.md only when it exists, and shows no repo link without a repo', () => {
+  const dir = makeProject({ stage: 'building' });
+  withTickets(dir, 'local');
+  assert.doesNotMatch(statusline(dir).stdout, /\x1b\]8;;/, 'no repo, no tickets.md: no links');
+  fs.writeFileSync(path.join(dir, 'specs/tickets.md'), '- [ ] #1 first\n');
+  const url = require('node:url').pathToFileURL(path.join(dir, 'specs/tickets.md')).href;
+  assert.ok(statusline(dir).stdout.endsWith(` · ${osc8(url, '☰ tickets')}\n`));
+  const bad = statusline(dir, { workspace: { project_dir: dir, repo: { host: 'github.com', owner: 'a b', name: 'x' } } });
+  assert.doesNotMatch(bad.stdout, /⎇ repo/, 'an owner that is not a URL part gives no link');
+});
+
+test('F4.11 repo prints the web URL of origin (ssh or https) and `repo open` hands it to the browser', () => {
+  const dir = makeProject({ stage: 'idea', git: true });
+  const none = runFactory(['repo'], { cwd: dir });
+  assert.strictEqual(none.status, 1);
+  assert.match(none.stderr, /no git remote `origin`/);
+  for (const remote of ['git@github.com:acme/shop.git', 'https://github.com/acme/shop.git', 'ssh://git@github.com/acme/shop']) {
+    spawnSync('git', ['-C', dir, 'remote', 'remove', 'origin']);
+    spawnSync('git', ['-C', dir, 'remote', 'add', 'origin', remote]);
+    const r = runFactory(['repo'], { cwd: dir });
+    assert.deepStrictEqual([r.status, r.stdout], [0, 'https://github.com/acme/shop\n'], remote);
+  }
+  const got = path.join(dir, 'opened.txt');
+  const browser = path.join(dir, 'browser.sh');
+  fs.writeFileSync(browser, `#!/bin/sh\nprintf '%s' "$1" > '${got}'\n`, { mode: 0o755 });
+  const opened = runFactory(['repo', 'open'], { cwd: dir, env: { BROWSER: browser } });
+  assert.strictEqual(opened.status, 0, opened.stderr);
+  assert.strictEqual(fs.readFileSync(got, 'utf8'), 'https://github.com/acme/shop');
+  assert.strictEqual(runFactory(['repo', 'nope'], { cwd: dir }).status, 1);
+});
+
+// --- F4.12–F4.14: token metering from the session transcript ---
+
+/** One transcript row of an assistant message (Claude Code writes one row per content block, the usage repeated). */
+const assistantRow = (id, [input, cw, cr, out], content = [{ type: 'text', text: 'ok' }]) => JSON.stringify({ type: 'assistant',
+  message: { id, role: 'assistant', content, usage: { input_tokens: input, cache_creation_input_tokens: cw,
+    cache_read_input_tokens: cr, output_tokens: out } } }) + '\n';
+const userRow = (text) => JSON.stringify({ type: 'user', message: { role: 'user', content: text } }) + '\n';
+const tokenLines = (dir) => readJournal(dir).filter((l) => l.event === 'tokens');
+const pick = (l) => [l.stage, l.skill, l.in, l.cw, l.cr, l.out];
+
+test('F4.12 Stop meters the transcript since its last metered point: each message once, at the README stage', () => {
+  const dir = makeProject({ stage: 'building' });
+  const transcript = path.join(dir, 'session.jsonl');
+  const stop = () => runHook('note', loadEvent('stop', { cwd: dir, transcript_path: transcript }));
+  fs.writeFileSync(transcript, userRow('<command-name>/build</command-name>')
+    + assistantRow('m1', [10, 100, 1000, 5]) + assistantRow('m1', [10, 100, 1000, 5], [{ type: 'tool_use', name: 'Bash' }])
+    + assistantRow('m2', [1, 20, 300, 7]));
+  assert.strictEqual(stop().status, 0);
+  assert.deepStrictEqual(tokenLines(dir).map(pick), [['building', 'build', 11, 120, 1300, 12]]);
+  const [first] = tokenLines(dir);
+  assert.match(first.ts, TS_RE);
+  assert.strictEqual(first.src, 'session.jsonl');
+  // nothing new → no line
+  stop();
+  assert.strictEqual(tokenLines(dir).length, 1);
+  // new rows only; a message split across two Stops (m3) counts once; an unfinished last line waits for the next Stop
+  fs.appendFileSync(transcript, assistantRow('m3', [2, 0, 400, 3]));
+  stop();
+  fs.appendFileSync(transcript, assistantRow('m3', [2, 0, 400, 3]) + assistantRow('m4', [1, 1, 1, 1]) + '{"type":"assist');
+  stop();
+  assert.deepStrictEqual(tokenLines(dir).slice(1).map(pick), [['building', null, 2, 0, 400, 3], ['building', null, 1, 1, 1, 1]]);
+  fs.appendFileSync(transcript, 'ant","message":{"id":"m5","usage":{"input_tokens":4,"output_tokens":1}}}\n');
+  stop();
+  assert.deepStrictEqual(pick(tokenLines(dir)[3]), ['building', null, 4, 0, 0, 1]);
+  // the stage sync is untouched: tokens lines never count as stage changes
+  assert.ok(readJournal(dir).every((l) => l.event !== 'off-blueprint'));
+});
+
+test('F4.12 SubagentStop meters the subagent\'s own transcript', () => {
+  const dir = makeProject({ stage: 'building' });
+  const agent = path.join(dir, 'agent-a1.jsonl');
+  fs.writeFileSync(agent, assistantRow('s1', [3, 30, 300, 9]));
+  const event = { ...loadEvent('stop', { cwd: dir, transcript_path: path.join(dir, 'main.jsonl') }),
+    hook_event_name: 'SubagentStop', agent_id: 'a1', agent_transcript_path: agent };
+  assert.strictEqual(runHook('note', event).status, 0);
+  assert.deepStrictEqual(tokenLines(dir).map((l) => [l.src, l.in, l.cw, l.cr, l.out]), [['agent-a1.jsonl', 3, 30, 300, 9]]);
+});
+
+test('F4.13 a missing or unreadable transcript writes no tokens line and never blocks or fails the event', () => {
+  const dir = makeProject({ stage: 'building' });
+  const garbage = path.join(dir, 'garbage.jsonl');
+  fs.writeFileSync(garbage, 'not json\n{"type":"assistant","message":{"usage":"x"}}\n[1,2]\n');
+  for (const transcript of [path.join(dir, 'missing.jsonl'), dir, garbage, 42, undefined]) {
+    const r = runHook('note', loadEvent('stop', { cwd: dir, transcript_path: transcript }));
+    assert.deepStrictEqual([r.status, r.stdout], [0, ''], String(transcript));
+  }
+  assert.deepStrictEqual(tokenLines(dir), []);
+  // not a project: nothing written anywhere, exit 0
+  const r = runHook('note', loadEvent('stop', { cwd: path.dirname(dir), transcript_path: garbage }));
+  assert.strictEqual(r.status, 0);
+});
+
+test('F4.14 board shows tokens and cost units per stage when the journal has tokens lines', () => {
+  const dir = makeProject({ stage: 'building' });
+  writeJournal(dir, [
+    { ts: '2026-01-01T00:00:00Z', event: 'transition', from: null, to: 'tasked', sha: null },
+    { ts: '2026-01-01T00:01:00Z', event: 'tokens', stage: 'tasked', in: 1000, cw: 2000, cr: 10000, out: 100 },
+    { ts: '2026-01-01T00:02:00Z', event: 'transition', from: 'tasked', to: 'building', sha: null },
+    { ts: '2026-01-01T00:03:00Z', event: 'tokens', stage: 'building', in: 10, cw: 0, cr: 1000, out: 10 },
+    { ts: '2026-01-01T00:04:00Z', event: 'tokens', stage: 'building', in: 0, cw: 400, cr: 0, out: 0 },
+    { ts: '2026-01-01T00:05:00Z', event: 'tokens', stage: 'building', in: 'x', cw: 1, cr: 1, out: 1 }, // unreadable: skipped
+  ]);
+  const out = runFactory(['board'], { cwd: dir }).stdout;
+  const table = out.slice(out.indexOf('| Stage | Tokens | Cost units |'));
+  assert.deepStrictEqual(table.trimEnd().split('\n').slice(0, 5), [
+    '| Stage | Tokens | Cost units |', '|---|---|---|',
+    '| tasked | 13.1k | 5.0k |', // 1000 + 1.25·2000 + 0.1·10000 + 5·100
+    '| building | 1.4k | 0.7k |', // 1020 + 400 tokens; 10 + 0.1·1000 + 5·10 + 1.25·400 = 660
+    '| Total | 14.5k | 5.7k |',
+  ]);
+  // no tokens lines → no tokens table
+  const plain = makeProject({ stage: 'building' });
+  writeJournal(plain, [{ ts: '2026-01-01T00:00:00Z', event: 'transition', from: null, to: 'building', sha: null }]);
+  assert.ok(!runFactory(['board'], { cwd: plain }).stdout.includes('| Tokens |'));
 });

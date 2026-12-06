@@ -1,0 +1,13 @@
+{
+  "name": "spec-factory",
+  "owner": {
+    "name": "spec-factory maintainers"
+  },
+  "plugins": [
+    {
+      "name": "sf",
+      "source": "./",
+      "description": "spec-factory as one plugin"
+    }
+  ]
+}

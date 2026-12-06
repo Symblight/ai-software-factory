@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { REPO, HOOKS_DIR, tempDir, makeProject, runFactory } = require('./helpers.cjs');
+const { REPO, HOOKS_DIR, WRAPPER, tempDir, makeProject, runFactory, repoPath } = require('./helpers.cjs');
 
 const MANIFEST = '.claude/factory-manifest.json';
 const SETTINGS = '.claude/settings.json';
@@ -48,10 +48,16 @@ function listFiles(dir, rel = '') {
 function makeCopy() {
   const dir = tempDir();
   for (const rel of ['blueprint.json', 'FACTORY.md', 'AGENTS.md', 'CLAUDE.md', 'README.md', '.gitignore', SETTINGS,
-    '.claude/skills', 'specs/templates']) {
-    copyTree(path.join(REPO, rel), path.join(dir, rel));
+    '.claude/skills', '.claude/agents', 'specs/templates']) {
+    copyTree(repoPath(rel), path.join(dir, rel));
   }
   copyTree(HOOKS_DIR, path.join(dir, '.claude/hooks'));
+  // the v2 layout: the wrapper and the test hook beside the runtime; settings call them there
+  fs.copyFileSync(WRAPPER, path.join(dir, '.claude/hooks/factory.sh'));
+  fs.copyFileSync(path.join(REPO, '.claude/hooks/test-on-stop.sh'), path.join(dir, '.claude/hooks/test-on-stop.sh'));
+  const settings = path.join(dir, SETTINGS);
+  fs.writeFileSync(settings, fs.readFileSync(settings, 'utf8').split('/hooks/factory.sh').join('/.claude/hooks/factory.sh')
+    .split('/runtime/factory.mjs').join('/.claude/hooks/factory.mjs'));
   return dir;
 }
 
@@ -65,7 +71,7 @@ function makeInstalled(copy) {
 /** The paths of the copy dir the factory owns in a project (tech-overview → Data model; T33). */
 function ownedPaths(copy) {
   return listFiles(copy).filter((rel) => ['blueprint.json', 'FACTORY.md', 'CLAUDE.md'].includes(rel)
-    || rel.startsWith('.claude/skills/') || rel.startsWith('.claude/hooks/')
+    || rel.startsWith('.claude/skills/') || rel.startsWith('.claude/agents/') || rel.startsWith('.claude/hooks/')
     || (rel.startsWith('specs/templates/') && !/^specs\/templates\/factory-(start|upgrade|remove)\//.test(rel)));
 }
 
@@ -175,7 +181,7 @@ test('F8.1 manifest that cannot be written leaves no temp file and exits 1', () 
   fs.mkdirSync(path.join(dir, MANIFEST)); // a folder at the manifest path: the rename fails
   const r = manifest(dir, copy);
   assert.strictEqual(r.status, 1);
-  assert.match(r.stderr, /^manifest error: /);
+  assert.match(r.stderr, /^\S+:\d+: manifest error: /);
   assert.strictEqual(r.stdout, '');
   assert.ok(!fs.existsSync(path.join(dir, MANIFEST + '.tmp')), 'no temp file left');
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, MANIFEST)), [], 'the folder at the manifest path is untouched');
@@ -215,7 +221,7 @@ test('F8.8 manifest with a missing or factory-less copy dir writes nothing, name
   fs.writeFileSync(notDir, 'x');
   const foreign = tempDir(); // files, but none the factory owns in a project
   for (const rel of ['AGENTS.md', 'README.md', '.gitignore', SETTINGS, 'specs/templates/factory-start/SKILL.md']) {
-    copyTree(path.join(REPO, rel), path.join(foreign, rel));
+    copyTree(repoPath(rel), path.join(foreign, rel));
   }
   write(foreign, 'specs/README.md', '# x\n');
   write(foreign, 'tests/a.test.cjs', '');
@@ -297,7 +303,7 @@ test('F8.7 uninstall without a manifest deletes nothing, names factory-upgrade, 
     for (const args of [[], ['--yes']]) {
       const r = uninstall(dir, ...args);
       assert.strictEqual(r.status, 1, `${bad} ${args}: ${r.stdout}`);
-      assert.match(r.stderr, /^uninstall error: .*nothing deleted.*run `?factory-upgrade`? first/, String(bad));
+      assert.match(r.stderr, /^\S+:\d+: uninstall error: .*nothing deleted.*run `?factory-upgrade`? first/, String(bad));
       assert.strictEqual(r.stdout, '');
       assert.deepStrictEqual(snapshot(dir), before, 'nothing deleted or changed: ' + bad);
     }
@@ -320,7 +326,7 @@ test('F8.3 uninstall without --yes prints the plan and deletes nothing', () => {
   assert.ok(!head.includes('  ' + SKILL + '\n') && !r.stdout.includes('specs/templates/PRODUCT.md'));
   const [kept, also] = rest.split('\nAlso removed:\n');
   assert.strictEqual(kept, '  ' + SKILL + '\n');
-  assert.match(also, /\.claude\/settings\.json: 7 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\)\n/);
+  assert.match(also, /\.claude\/settings\.json: 8 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\), status line\n/);
   assert.match(also, /AGENTS\.md: the factory sections \(`## Stack & commands` stays\)\n/);
   assert.match(also, /\.claude\/factory-manifest\.json\n/);
   assert.match(r.stdout, /nothing deleted/);
@@ -332,7 +338,7 @@ test('F8.3 uninstall --yes deletes the unchanged manifest files, the hook entrie
   const dir = installed(copy);
   const owned = ownedPaths(copy);
   const before = snapshot(dir);
-  assert.ok(hookCommands(readSettings(dir)).filter((c) => c.startsWith(HOOK)).length === 6, 'install added six entries');
+  assert.ok(hookCommands(readSettings(dir)).filter((c) => c.startsWith(HOOK)).length === 7, 'install added seven entries');
   const r = uninstall(dir, '--yes');
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stderr, '');
@@ -346,12 +352,12 @@ test('F8.3 uninstall --yes deletes the unchanged manifest files, the hook entrie
   // settings: every factory entry — the Stop entry of the deleted test-on-stop.sh too — and the deny rule are gone,
   // empty keys dropped
   assert.deepStrictEqual(readSettings(dir), {});
-  for (const folder of ['.claude/skills', '.claude/hooks', 'specs/templates/factory-start']) {
+  for (const folder of ['.claude/skills', '.claude/agents', '.claude/hooks', 'specs/templates/factory-start']) {
     const there = fs.existsSync(path.join(dir, folder));
     assert.strictEqual(there, folder === 'specs/templates/factory-start', 'emptied folders are removed: ' + folder);
   }
   assert.ok(r.stdout.includes(`Deleted: ${owned.length} file(s)\n`), r.stdout);
-  assert.match(r.stdout, /\.claude\/settings\.json: removed 7 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\)\n/);
+  assert.match(r.stdout, /\.claude\/settings\.json: removed 8 factory hook entries, deny rule Edit\(\/specs\/journal\.jsonl\), status line\n/);
   assert.match(r.stdout, /\.claude\/factory-manifest\.json: deleted\n/);
   const again = uninstall(dir, '--yes'); // F8.7: the manifest is gone
   assert.strictEqual(again.status, 1);
@@ -538,12 +544,12 @@ test('F8.3 uninstall removes the hook entry of a factory hook file it deletes; a
   const dir = installed(copy);
   assert.ok(STOP_HOOK in readManifest(dir).files, 'test-on-stop.sh is a factory file');
   assert.ok(hookCommands(readSettings(dir)).includes(STOP_ENTRY.command), 'the copy registers it on Stop');
-  assert.match(uninstall(dir).stdout, /\.claude\/settings\.json: 7 factory hook entries, deny rule/);
+  assert.match(uninstall(dir).stdout, /\.claude\/settings\.json: 8 factory hook entries, deny rule/);
   let r = uninstall(dir, '--yes');
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(!fs.existsSync(path.join(dir, STOP_HOOK)));
   assert.deepStrictEqual(hookCommands(readSettings(dir)), [], 'no entry calls a deleted hook file');
-  assert.match(r.stdout, /\.claude\/settings\.json: removed 7 factory hook entries, deny rule/);
+  assert.match(r.stdout, /\.claude\/settings\.json: removed 8 factory hook entries, deny rule/);
 
   // test-on-stop.sh changed by the developer: the file is kept, so is its entry; an own hook entry always stays
   const kept = installed(copy);
@@ -551,12 +557,12 @@ test('F8.3 uninstall removes the hook entry of a factory hook file it deletes; a
   const settings = readSettings(kept);
   settings.hooks.Stop.push({ hooks: [OWN_HOOK] });
   write(kept, SETTINGS, JSON.stringify(settings, null, 2) + '\n');
-  assert.match(uninstall(kept).stdout, /\.claude\/settings\.json: 6 factory hook entries, deny rule/);
+  assert.match(uninstall(kept).stdout, /\.claude\/settings\.json: 7 factory hook entries, deny rule/);
   r = uninstall(kept, '--yes');
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(fs.existsSync(path.join(kept, STOP_HOOK)));
   assert.deepStrictEqual(readSettings(kept), { hooks: { Stop: [{ hooks: [STOP_ENTRY] }, { hooks: [OWN_HOOK] }] } });
-  assert.match(r.stdout, /\.claude\/settings\.json: removed 6 factory hook entries, deny rule/);
+  assert.match(r.stdout, /\.claude\/settings\.json: removed 7 factory hook entries, deny rule/);
 });
 
 test('F8.3 uninstall refuses a manifest path with a NUL byte and reports it, no stack trace', () => {
@@ -705,7 +711,7 @@ test('F8.4 property: uninstall --yes removes exactly the unchanged manifest file
 
 // --- the skills: factory-remove (F8.2), factory-start / factory-upgrade write the manifest (F8.1), F8 e2e ---
 
-const readRepo = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+const readRepo = (rel) => fs.readFileSync(repoPath(rel), 'utf8');
 
 /** The ```bash blocks of a skill template, in order; `from` = only those after that heading. */
 function bashBlocks(skill, from) {

@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+'use strict';
+// `factory` — the CLI the plugin puts on the Bash PATH (F10.1). It finds the runtime from its own real path
+// (a link or a copy elsewhere still works), never from $CLAUDE_PLUGIN_ROOT, which the Bash tool does not set.
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const root = path.dirname(path.dirname(fs.realpathSync(__filename)));
+import(pathToFileURL(path.join(root, 'runtime', 'factory.mjs')).href).catch((e) => {
+  process.stderr.write(`bin/factory:0: cannot load the runtime: ${e && e.message}\n`);
+  process.exitCode = 1;
+});
