@@ -76,7 +76,8 @@ gh pr create --base <default> --head <branch> --title "#<id> <title>" --body-fil
 
 The body file names: `Ticket #<id> — <title>` (`Tickets: github …` with an issue → `Closes #<issue>`), the
 EARS ids the ticket's tasks trace to (tasks.md), and the verify verdict with its round
-(`Verify: PASS · round <n>`). `Tickets: github …` → the item's Status → `In review`. Push or `gh pr create`
+(`Verify: PASS · round <n>`), and the round's `### Factory feedback` block as it is.
+`Tickets: github …` → the item's Status → `In review`. Push or `gh pr create`
 fails → show the error, `ticket set <id> progress` + its commit, stop; the branch is kept. Never merge the pull request and never force-push
 (the hook denies both) — merging is the user's call.
 

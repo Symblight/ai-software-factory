@@ -134,7 +134,8 @@ later spec gap adds its ids), `/sf:backlog` adds the tasks, `/sf:deploy` closes 
   in round 1 only, listed classes only (off-list → minor at most), its probes listed on a `Probes:` line; later rounds
   recheck, a ✅ probe is final unless its boundary's code changed — a new finding keeps its severity as `(late)`: blocker /
   major → the user decides, minor → like any minor; test count never drops; check 9 security: audit, secrets, access,
-  lockfile, token scope; a missing property test → minor; agent: + evals at threshold, red team 100%, cost, latency p95); FAIL → fix tasks
+  lockfile, token scope; a missing property test → minor; agent: + evals at threshold, red team 100%, cost, latency p95); FAIL → fix tasks;
+  `confirmed` → `### Factory feedback` (≤ 5 lines by the main thread, `None` valid; suggestions only, never applied)
 - Gate (human): fix / accept per major (on PASS) and per minor; nothing to fix → no question (`## Human
   checks` never block: README `Human checks: open`, named again at the `/sf:deploy` gate); check-7 inputs
   no criterion covers → no fix task, `### Spec gap` (covered inputs of the same issue → one fix task);

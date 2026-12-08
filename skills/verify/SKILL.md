@@ -106,6 +106,23 @@ App → no row 8, no `E` rows. Agent → also `agent.md → ## Gate` (this folde
   stage **verified**, the PASS log line + the issues). A committed secret or a
   successful injection (checks 8, 9) cannot be accepted.
 
+## 4. Factory feedback
+
+Only when verify becomes `confirmed` (PASS with nothing to fix, or accepted with known issues). The main thread, not
+the subagent — it saw the run. Append under the round, ≤ 5 lines (not in the round's 25), and show it after the gate:
+
+```
+### Factory feedback
+- factory | project · <skill / rule / template / AGENTS.md line> · missing context | wrong assumption | stale rule
+  · <what happened in this run> → <suggested change>
+```
+
+- Each line names a concrete event of this run (a guess, a question the specs should have answered, a step that
+  misled, a rule that cost context and never mattered); no event → no line. Never `[blocker]` / `[major]` tags.
+- `- None` is a valid and expected answer — never invent a suggestion to fill the block.
+- `factory` = the plugin's skills, templates, blueprint; `project` = this project's AGENTS.md, specs conventions.
+- Suggestions only: never edit a skill, AGENTS.md, `blueprint.json` or a template from here — the user decides.
+
 README `Metrics:` line → set `verify rounds <n>` (all `## Round` headings in verify.md, Resets ignored — not N) and
 `fix tasks <fix tasks> / <tasks>` (missing → add it under `## Stage`). tasks.md or verify status changed → board sync (Rule 14).
 
