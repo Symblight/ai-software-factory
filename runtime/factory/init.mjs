@@ -32,11 +32,46 @@ export function marketplaceSource() {
   return { source: 'directory', path: ROOT };
 }
 
-/** @param {string} name the project folder's name @returns {[string, string][]} every file init writes, in order */
 /** @returns {string} the plugin's AGENTS.md without `## Stack & commands`: title, pipeline, rules */
 export const pluginRules = () => agentsRules(fs.readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8')).trimEnd();
 
-function skeleton(name) {
+/** Root files that mark a codebase (F10.6). */
+const MANIFESTS = ['package.json', 'go.mod', 'pyproject.toml', 'requirements.txt', 'setup.py', 'Cargo.toml', 'pom.xml',
+  'build.gradle', 'build.gradle.kts', 'Gemfile', 'composer.json', 'mix.exs', 'Package.swift', 'CMakeLists.txt'];
+const SOURCE_RE = /\.(?:[cm]?js|jsx|tsx?|py|go|rs|java|kt|rb|php|cs|swift|c|cc|cpp|h|hpp|ex|exs|scala|sh)$/;
+const SKIP_DIRS = new Set(['node_modules', 'vendor', 'dist', 'build', 'target', 'specs', '__pycache__']);
+
+/** Brownfield = the folder already holds code (F10.6): a root manifest, or a source file ≤ 3 folders deep
+ * (dot folders, dependencies, build output and specs/ skipped). @param {string} dir
+ * @returns {string|null} the first evidence (a path relative to dir), null = greenfield */
+function codeEvidence(dir) {
+  const manifest = MANIFESTS.find((f) => fs.existsSync(path.join(dir, f)));
+  if (manifest) return manifest;
+  /** @param {string} rel @param {number} depth @returns {string|null} */
+  const walk = (rel, depth) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(path.join(dir, rel), { withFileTypes: true });
+    } catch {
+      return null;
+    }
+    for (const e of entries) if (e.isFile() && SOURCE_RE.test(e.name)) return path.join(rel, e.name);
+    if (depth === 3) return null;
+    for (const e of entries) {
+      if (!e.isDirectory() || e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue;
+      const found = walk(path.join(rel, e.name), depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk('', 1);
+}
+
+/** @param {string} name the project folder's name @param {boolean} brownfield
+ * @returns {[string, string][]} every file init writes, in order */
+function skeleton(name, brownfield) {
+  let readme = template('specs-README.md').replace(/^# <Project name>$/m, '# ' + name);
+  if (brownfield) readme = readme.replace(/^- Human checks: .*$/m, '$&\n- Mode: brownfield');
   const rules = pluginRules();
   const settings = {
     extraKnownMarketplaces: { [MARKETPLACE]: { source: marketplaceSource() } },
@@ -45,7 +80,7 @@ function skeleton(name) {
     statusLine: STATUS_LINE,
   };
   return [
-    ['specs/README.md', template('specs-README.md').replace(/^# <Project name>$/m, '# ' + name)],
+    ['specs/README.md', readme],
     ['specs/IDEA.md', template('IDEA.md')],
     ['AGENTS.md', rules + '\n\n' + template('AGENTS-stack.md')],
     ['CLAUDE.md', '@AGENTS.md\n'],
@@ -66,7 +101,8 @@ export function cmdInit(args, only = null) {
     eprint(`init error: ${dir}: not a folder — nothing written`);
     return 1;
   }
-  const files = skeleton(path.basename(dir)); // reads every template first: a missing one fails before a write
+  const evidence = fs.existsSync(dir) ? codeEvidence(dir) : null; // before any write: init's own files are no code
+  const files = skeleton(path.basename(dir), evidence !== null); // reads every template first: a missing one fails before a write
   const line = { ts: utcNow(), event: 'transition', from: null, to: 'idea', sha: gitHead(dir) };
   files.push([JOURNAL, JSON.stringify(line) + '\n']); // the first journal line → idea; an existing journal is kept
   if (only !== null) files.splice(0, files.length, ...files.filter(([rel]) => only.includes(rel)));
@@ -94,5 +130,6 @@ export function cmdInit(args, only = null) {
     return 1;
   }
   for (const l of lines) print(l);
+  if (evidence !== null && only === null) print(`mode: brownfield (found ${evidence})`);
   return 0;
 }

@@ -249,6 +249,17 @@ same for `/sf:factory-start . <idea>` (guide 1):
 In a new folder, the factory makes the first commit. In a folder that already has files, it makes
 no commit. Examine the added files and commit them.
 
+**A folder that already has code (brownfield).** `factory init` looks for a manifest (`package.json`,
+`go.mod`, `pyproject.toml`, `Cargo.toml` …) or a source file up to 3 folders deep. If it finds one, it prints
+`mode: brownfield (found <file>)` and writes `- Mode: brownfield` into `specs/README.md`. Then:
+- `/sf:brief` reads the repo first and writes `specs/sources/codebase.md`. Behaviour that the code already has
+  becomes EARS criteria with the marker `(existing)`. At the gate you accept or change them in one list.
+- `/sf:tech-plan` fills `specs/stack.yml` from the code, describes the existing modules as components, keeps the
+  repo's own commands and never plans a rewrite.
+- `/sf:backlog` gives `(existing)` criteria only `Map tests` tasks: each id gets a test named with it.
+  `/sf:build` proves such a test can fail by flipping the asserted value once. It never changes the existing code.
+- New features go through the usual flow.
+
 ### 3. Write the brief
 
 **Optional: discovery first.** Use `/sf:discovery` when you have no idea file, or when the idea is not

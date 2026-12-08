@@ -50,6 +50,9 @@ Writes `specs/tasks.md` (template `${CLAUDE_PLUGIN_ROOT}/templates/tasks.md`).
 6. Markers: `- [ ]` todo · `- [~]` in progress (set by `/sf:build`) · `- [x]` built. `[~]` counts as
    unticked everywhere.
 7. Agent — **seed cases**: `agent.md → ## Seed cases`.
+8. **Brownfield** (`(existing)` criteria: `grep -n '(existing)' specs/PRODUCT.md`) → only `Map tests` tasks for them:
+   `- [ ] T<n> (step <k> · <ids>) Map tests: <feature>`, `Done when:` each id has a test named with it (an existing
+   test renamed or wrapped, else a new one) — never an implementation task for an `(existing)` id.
 
 ## Finish
 
