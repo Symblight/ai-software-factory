@@ -8,6 +8,7 @@ node_modules/
 dist/
 build/
 !.claude/skills/build/
+!skills/build/
 .venv/
 __pycache__/
 *.pyc

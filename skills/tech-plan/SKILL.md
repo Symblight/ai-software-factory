@@ -130,9 +130,22 @@ stages never read it — the plan in tech-overview is what holds.
 Modes 1–3: a stack.yml key changed since the plan's version (the user edited it, or asks e.g.
 for containers → set the key) → apply steps 3–5 for that key; **Gate**.
 
+## Brownfield
+
+Only when `grep -q '^- Mode: brownfield' specs/README.md`. The plan describes the code as it is, then what is added.
+1. **Stack from the code** — before Stack interview step 2: fill every `TODO` key the repo fixes (manifest + lockfile
+   → `language`; DB driver / ORM dependency → `storage`, `data_access`; folder layout → `architecture`; a Dockerfile,
+   `compose.yaml`, `k8s/` or `ecosystem.config.cjs` → `containers` — the one case it is filled, not asked; none of them
+   → asked as usual). Each filled key → `(from code: <file>)` at the **Gate**. A key the user set is never changed.
+2. **Components** — the existing modules first, each with its real path and the ids it serves; a new one → `(new)`.
+   Never plan a rewrite, a re-layering or a move of existing code — that is a scope change for `/sf:brief`.
+3. **Build order** — Scaffold names only files that do not exist; first step (after a riskiest-assumption step):
+   `Map tests` for the `(existing)` criteria; new features after it.
+4. **AGENTS.md** `## Stack & commands` — the repo's own commands (package.json scripts, Makefile, README), never new ones.
+
 ## Create
 
-1. **Stack interview.** Then ask (AskUserQuestion, ≤ 3) only what `specs/` still can't decide
+1. **Stack interview** (brownfield: **Brownfield** first). Then ask (AskUserQuestion, ≤ 3) only what `specs/` still can't decide
    (deploy target, paid API budget; agent: model provider, LLM spend limit if BUSINESS lacks it).
 2. Look up current docs for each dependency and external API (agent: the model and eval runner too).
 3. Write tech-overview.md `_v1 · <date>_` (a draft until the **Gate**). `## Build order`: ≤ 10 milestones tagged with feature ids,

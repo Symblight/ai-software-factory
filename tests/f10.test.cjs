@@ -265,3 +265,69 @@ test('F10 e2e init → doctor clean → packet build for a task the project adds
   assert.deepStrictEqual(parts(r.stdout).EARS, ['- F2.1 WHEN done THE SYSTEM SHALL print `bye`.']);
   assert.deepStrictEqual(parts(r.stdout)['tech-overview → Components'], ['none']);
 });
+
+// --- F10.6 brownfield: init in a folder that already has code records `Mode: brownfield`; the stages read the code ---
+
+const writeAll = (dir, files) => {
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  }
+};
+
+test('F10.6 init in a folder with a manifest or a source file prints brownfield and records it in specs/README.md', () => {
+  for (const [files, evidence] of [[{ 'package.json': '{}\n' }, 'package.json'], [{ 'src/api/app.py': 'x = 1\n' }, 'src/api/app.py']]) {
+    const dir = tempDir();
+    writeAll(dir, files);
+    const r = runBin(BIN, ['init'], dir);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, new RegExp(`^mode: brownfield \\(found ${evidence.replace(/\./g, '\\.')}\\)$`, 'm'));
+    const readme = readText(dir, 'specs/README.md');
+    assert.match(readme, /^- Human checks: —\n- Mode: brownfield$/m, 'the line sits in ## Stage');
+    for (const [rel, text] of Object.entries(files)) assert.strictEqual(readText(dir, rel), text, rel + ' kept');
+  }
+});
+
+test('F10.6 init stays greenfield in a new folder, and for code only in dot folders, dependencies, specs/ or > 3 deep', () => {
+  const fresh = path.join(tempDir(), 'new-app');
+  const r0 = runBin(BIN, ['init', fresh], tempDir());
+  assert.strictEqual(r0.status, 0, r0.stderr);
+  assert.doesNotMatch(r0.stdout, /brownfield/);
+  assert.doesNotMatch(readText(fresh, 'specs/README.md'), /Mode:/);
+  const dir = tempDir();
+  writeAll(dir, { '.git/hooks/x.sh': '', 'node_modules/a/index.js': '', 'specs/sources/x.py': '', 'a/b/c/d.go': '',
+    'README.md': '# mine\n', 'notes.txt': 'x\n' });
+  const r = runBin(BIN, ['init'], dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout, /brownfield/);
+  assert.doesNotMatch(readText(dir, 'specs/README.md'), /Mode:/);
+});
+
+test('F10.6 init on a project whose README exists keeps it byte-identical, brownfield or not', () => {
+  const dir = tempDir();
+  writeAll(dir, { 'go.mod': 'module x\n', 'specs/README.md': '# mine\n' });
+  const r = runBin(BIN, ['init'], dir);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(readText(dir, 'specs/README.md'), '# mine\n');
+});
+
+test('F10.7 the stages handle brownfield: brief marks (existing), tech-plan reads the stack from code, backlog maps tests', () => {
+  const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
+  const norm = (s) => s.toLowerCase().replace(/[`*]/g, '').replace(/\s+/g, ' ');
+  const brief = norm(read('skills/brief/SKILL.md'));
+  assert.ok(brief.includes("grep -q '^- mode: brownfield' specs/readme.md"), 'brief detects the mode from the README');
+  assert.ok(brief.includes('specs/sources/codebase.md'), 'brief writes the codebase source');
+  assert.match(brief, /\(existing\)[^]*one numbered list/, '(existing) criteria are confirmed at the gate');
+  const plan = norm(read('skills/tech-plan/SKILL.md'));
+  assert.ok(plan.includes('## brownfield') && plan.includes('(from code: <file>)'), 'tech-plan fills stack.yml from the code');
+  assert.match(plan, /never plan a rewrite/);
+  assert.match(plan, /scaffold names only files that do not exist/);
+  const backlog = norm(read('skills/backlog/SKILL.md'));
+  assert.match(backlog, /map tests: <feature>/);
+  assert.match(backlog, /never an implementation task for an \(existing\) id/);
+  const build = norm(read('skills/build/SKILL.md'));
+  assert.match(build, /\(existing\) id[^.]*green on the current code is expected/);
+  assert.match(build, /never a change to the existing code/);
+  assert.match(norm(read('skills/factory-start/SKILL.md')), /mode: brownfield \(found <file>\)/);
+  assert.match(norm(read('README.md')), /brownfield/);
+});

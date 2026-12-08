@@ -61,6 +61,7 @@ factory init <project>
 
 Prints one line per file: `written`, or `kept (exists)` — never overwritten. Exit 1 → show its `file:line:` errors, stop.
 `.claude/settings.json: kept` → the project's settings stay; the line names the factory keys to add by hand — show it.
+`mode: brownfield (found <file>)` → the folder already has code: say so; `/sf:brief` and `/sf:tech-plan` read it first.
 Location `new` → `git -C <project> init -q` (a folder already in a git repo → skip).
 
 ### Provider and tickets (both modes)
