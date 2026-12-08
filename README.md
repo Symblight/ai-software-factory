@@ -78,6 +78,7 @@ The conditions of each step are in `blueprint.json` (`stages.<stage>.to`).
 | **New project** | `factory-start` → `brief` → `tech-plan` ⇄ `tech-review` → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–6 |
 | **New feature** | `brief` (update) → `tech-plan` ⇄ `tech-review` → `backlog` (update), or directly `backlog` (update): `stages.brief.to` | `build` ⇄ `verify` | `deploy` → `operate` | 7 |
 | **Bug fix** | `backlog fix "<bug>"` | `build T<n>` ⇄ `verify` | `deploy` → `operate` | 8 |
+| **Existing code** (brownfield) | `factory-start init .` → `brief` (`(existing)` criteria) → `tech-plan` ⇄ `tech-review` → `backlog` (`Map tests` first) | `build` ⇄ `verify` | `deploy` → `operate` | 2 |
 | **Small project** (`size: small`) | `brief` → `tech-plan` (short plan, stack gate only, no diagrams) → `backlog` | `build` ⇄ `verify` | `deploy` → `operate` | 1–6 |
 
 `/sf:brief` sets `size: small` for an app with ≤ 3 features that has no network access and stores no
@@ -186,6 +187,7 @@ In a project, start with `/sf:brief`.
 |---|---|
 | Build a new project (app or agent) from start to end | 1 (or 2), 3, 4, 5, 6 |
 | Add the factory to a folder that already has files | 2, then 3, 4, 5, 6 |
+| Take over a project that already has code (brownfield) | 2 → Brownfield, then 3, 4, 5, 6 |
 | Find the business requirements before you have an idea file | 2, then `/sf:discovery` in 3 |
 | Select the stack: language, database, architecture, containers | 4 |
 | Add or change a feature | 7 |
@@ -249,16 +251,38 @@ same for `/sf:factory-start . <idea>` (guide 1):
 In a new folder, the factory makes the first commit. In a folder that already has files, it makes
 no commit. Examine the added files and commit them.
 
-**A folder that already has code (brownfield).** `factory init` looks for a manifest (`package.json`,
-`go.mod`, `pyproject.toml`, `Cargo.toml` …) or a source file up to 3 folders deep. If it finds one, it prints
-`mode: brownfield (found <file>)` and writes `- Mode: brownfield` into `specs/README.md`. Then:
-- `/sf:brief` reads the repo first and writes `specs/sources/codebase.md`. Behaviour that the code already has
-  becomes EARS criteria with the marker `(existing)`. At the gate you accept or change them in one list.
-- `/sf:tech-plan` fills `specs/stack.yml` from the code, describes the existing modules as components, keeps the
-  repo's own commands and never plans a rewrite.
-- `/sf:backlog` gives `(existing)` criteria only `Map tests` tasks: each id gets a test named with it.
-  `/sf:build` proves such a test can fail by flipping the asserted value once. It never changes the existing code.
-- New features go through the usual flow.
+#### Brownfield: a folder that already has code
+
+Use this when the project already has code and you want the factory to take it over: the
+existing behaviour gets specs and tests, and new features go through the usual flow. The factory
+never rewrites, re-layers or moves the existing code.
+
+```
+cd my-existing-app && claude
+/sf:factory-start init .      # or /sf:factory-start . <idea> — the idea is what you add
+/sf:brief
+```
+
+**Detection.** `factory init` looks for code in the folder:
+- a manifest in the root: `package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, `Gemfile` …
+- or a source file (`.ts`, `.py`, `.go`, `.rs` …) up to 3 folders deep. It skips dot folders,
+  `node_modules`, `vendor`, `dist`, `build`, `target` and `specs`.
+
+If it finds one, it prints `mode: brownfield (found <file>)` and writes `- Mode: brownfield` into
+`specs/README.md`. Each skill reads this line. To switch the mode, add or remove the line before `/sf:brief`.
+
+**What changes in each stage:**
+
+| Stage | In brownfield mode |
+|---|---|
+| `/sf:brief` | Reads the repo first: README, manifest, entry points, test names (never every source file). Writes `specs/sources/codebase.md` (≤ 40 lines, with the git sha). Behaviour that you keep becomes EARS criteria with the marker `(existing)`: ≤ 5 features, grouped by entry point; the rest goes to Out of scope as `kept as is, not under spec`. It writes no criterion that the code or its tests do not show. |
+| brief gate | Shows all `(existing)` criteria in one numbered list. You accept all, or give the numbers to drop or correct. The riskiest assumption is about the new features only. |
+| `/sf:tech-plan` | Fills `specs/stack.yml` from the code (lockfile → language, DB driver → storage, Dockerfile → containers); the gate shows each such key as `(from code: <file>)`. Existing modules come first in Components, with their real paths; new ones get `(new)`. `Scaffold` names only files that do not exist. `AGENTS.md` keeps the repo's own commands (package.json scripts, Makefile). |
+| `/sf:backlog` | The first build step is `Map tests`: for each `(existing)` id, a test named with the id, an existing test renamed or wrapped, else a new one. There are never implementation tasks for `(existing)` ids. |
+| `/sf:build` | A `Map tests` test is green on the current code. To prove that it can fail, the skill flips the asserted value once, runs it, and restores it. It never changes the existing code. |
+| `/sf:verify` and later | As usual: every EARS id, `(existing)` or new, must have a passing test. |
+
+A change to existing behaviour, or a refactor, is a scope change: `/sf:brief` first (guide 7).
 
 ### 3. Write the brief
 
@@ -628,6 +652,9 @@ cd market-scanner && claude
 | `/sf:verify` FAIL: EARS id without a test | The test name must start with the id (`F1.2 …` or `test_F1_2_…`). Run `/sf:build` on the new fix task. |
 | `/factory-upgrade` does not see a factory change | It uses the git `origin` of the factory. Push the factory commit first. |
 | `/sf:deploy` does not start | A start condition does not hold. The message shows the condition and the command to run. The conditions: `stages.deploy` in `blueprint.json` (`requires`, `to`). If Deploy, Prod smoke, Rollback or Logs is `TODO`, `/sf:deploy` asks for them (Deploy config). |
+| The folder has code, but `factory init` did not print `mode: brownfield` | The code is deeper than 3 folders or only in a skipped folder. Add the line `- Mode: brownfield` to `specs/README.md` before `/sf:brief`. |
+| `mode: brownfield`, but the folder has no real product code (only a script) | Remove the line `- Mode: brownfield` from `specs/README.md` before `/sf:brief`. |
+| `/sf:build` changed nothing for a `Map tests` task | This is correct: the code already does it. The task only adds tests named with the `(existing)` ids. |
 | You do not know the current stage | Open `specs/README.md`. It shows the stage, the statuses and the decision log. |
 
 ## Layout
