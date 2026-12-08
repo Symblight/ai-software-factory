@@ -3,7 +3,7 @@
 // never merge a pull request / force-push (F6.10).
 import crypto from 'node:crypto'; // called as crypto.createHash: a test replaces it to simulate an internal failure
 import {
-  BlueprintError, trimChars, projectBlueprint, show, read, section, eventProject, eventName, readStage, readStatuses,
+  BlueprintError, COMMAND_PREFIX, trimChars, projectBlueprint, show, read, section, eventProject, eventName, readStage, readStatuses,
   readLastVerdict, readProductSize, readTasksAllTicked, gitHead,
 } from './project.mjs';
 import { JOURNAL, journalLines, appendJournal, utcNow } from './journal.mjs';
@@ -185,16 +185,17 @@ function invalidApproval(bp, gate, root) {
   if (typeof gate !== 'string' || !gates.has(gate)) return 'unreadable condition: approval of unknown gate ' + JSON.stringify(gate ?? null);
   const spec = gates.get(gate);
   const latest = latestApprovalBound(root, gate);
-  if (latest === null) return `no approval of gate ${gate} (the user approves its question or types /approve ${gate})`;
+  const approve = `to go on, check the change and type ${COMMAND_PREFIX}approve ${gate}`;
+  if (latest === null) return `no approval of gate ${gate} (answer its question, or ${approve})`;
   const now = computeBound(spec, root);
   if (now === null) return `approval of gate ${gate} cannot be checked: ${boundSubject(spec)} is missing`;
   if (latest === now) return null;
   if (FACTS_BINDS.includes(/** @type {string} */ (spec?.binds?.type))) {
     return `approval of gate ${gate} is no longer valid: the gate facts of ${boundSubject(spec)}`
       + ' (runtime, storage, packages, components, external APIs, deploy target) changed since, or it was recorded'
-      + ' before approvals were bound to them (approve again)';
+      + ` before approvals were bound to them — ${approve}`;
   }
-  return `approval of gate ${gate} is no longer valid: ${boundSubject(spec)} changed since (approve again)`;
+  return `approval of gate ${gate} is no longer valid: ${boundSubject(spec)} changed since — ${approve}`;
 }
 
 // --- Guard: stage entry for typed commands and Skill calls (F2) ---

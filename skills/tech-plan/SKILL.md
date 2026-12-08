@@ -191,7 +191,9 @@ again. Approved → the hook records the approval from the answer (no hook saw i
    Issue tagged `→ PRODUCT` → `not fixed: PRODUCT (→ /sf:brief)`, no OK needed; after that `/sf:brief`
    update, the plan only takes the new ids into `Serves` / `## Interfaces` (targeted edit, never a
    regenerate). Not fixing any other issue needs the user's OK (AskUserQuestion, no Recommended option).
-3. Update AGENTS.md commands if they changed. Round verdict was PASS → keep stage **tech-approved**
+3. A fix is a stack / component change (**Preconditions**) → **Gate** now, in this run (AskUserQuestion
+   `gate:stack`), before the report; never end on a next command the stale approval blocks.
+4. Update AGENTS.md commands if they changed. Round verdict was PASS → keep stage **tech-approved**
    and statuses (architecture.md with an open gap or `render UNVERIFIED` → `draft`), log
    `<date> | tech-overview vN: minor fixes <issue #s> | tech-overview.md`; otherwise → **Finish**.
 
@@ -209,5 +211,6 @@ tech-overview, redraw once; else → `## Open questions`.
    after the **Gate**.
 2. Show open questions, diagram gaps and how to view the diagrams (Markdown preview of
    `specs/architecture.md`). Open questions or gaps → ask to resolve them; none → no question.
-3. Next: `factory next tech-plan` → the `▶` line, else the one whose condition holds;
+3. Next: `factory next tech-plan` → the `▶` line, else the one whose condition holds; the stack approval
+   is missing or stale (the `▶` line is `/sf:tech-plan`) → **Gate** first, never a typed-command hint;
    show `Next: /<command>` (same session, Rule 2); never start it yourself.
