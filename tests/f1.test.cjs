@@ -766,3 +766,19 @@ test('F1.5 check lints the scorers: schema, stages of the blueprint, a rubric, l
     'scorers/h-range/scorer.md: schema $.passingScore: above 1',
   ]);
 });
+
+test('F1.11 a project blueprint written before `when` (gate `open_when`) passes check, and the specs lint still runs', () => {
+  const old = blueprint();
+  for (const stage of Object.values(old.stages)) {
+    for (const gate of Object.values(stage.gates)) {
+      gate.open_when = gate.when;
+      delete gate.when;
+    }
+  }
+  const dir = makeProject({ stage: 'briefed', blueprint: old, files: { 'specs/PRODUCT.md': '# P\n\n' + 'x'.repeat(161) + '\n' } });
+  const r = runFactory(['check'], { cwd: dir });
+  assert.deepStrictEqual(r.stdout.trimEnd().split('\n').slice(1), ['specs/PRODUCT.md:3: 161 chars (max 160)'], r.stdout + r.stderr);
+  assert.match(r.stdout, /blueprint\.json \(project\): ok — \d+ stages/);
+  const gates = runFactory(['gates', 'brief', path.join(dir, 'blueprint.json')]);
+  assert.ok(gates.stdout.includes('product · hard — PRODUCT.md written'), gates.stdout + gates.stderr);
+});

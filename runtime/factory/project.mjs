@@ -65,6 +65,16 @@ export function loadBlueprint(file = path.join(ROOT, BLUEPRINT)) {
     || typeof data.stages !== 'object' || data.stages === null || Array.isArray(data.stages)) {
     throw new BlueprintError(file + ': no `stages` object');
   }
+  // `open_when`: a gate's `when` in a blueprint written before the rename (a project may keep its own, F11.3)
+  for (const stage of Object.values(data.stages)) {
+    const gates = typeof stage === 'object' && stage !== null ? stage.gates : null;
+    for (const gate of typeof gates === 'object' && gates !== null ? Object.values(gates) : []) {
+      if (typeof gate === 'object' && gate !== null && 'open_when' in gate && !('when' in gate)) {
+        gate.when = gate.open_when;
+        delete gate.open_when;
+      }
+    }
+  }
   return /** @type {Blueprint} */ (data);
 }
 
