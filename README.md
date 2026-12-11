@@ -110,10 +110,21 @@ data of other people. You can change the size at the brief gate.
 - `stages.<stage>.requires`: the start conditions of a stage command.
 - `stages.<stage>.to`: the transitions to the next stages, each with its condition.
 - `stages.<stage>.sets`: the stage that a result writes into `specs/README.md`.
-- `stages.<stage>.gates`: the questions of the stage. A hard gate has `hard: true`.
+- `stages.<stage>.gates`: the questions of the stage. A hard gate has `hard: true`. A soft gate can have
+  `default_when`: if its condition is true, the skill selects the Recommended option and tells you in one
+  line. It does not ask. A hard gate, or a gate without a Recommended option, cannot have `default_when`.
 - `entries`: the commands that start a track.
 
-To check the file, run `factory check`.
+The words match the [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec) blueprint: stages,
+transitions (`to`, `when`), gates. `factory gates <stage>` shows the gates of a stage.
+
+To check the file, run `factory check`. It checks the file against `schemas/blueprint.schema.json`
+(your editor also uses this schema for autocomplete), then checks the flow and the scorers.
+
+**Scorers.** `scorers/<slug>/scorer.md` grade a run of the factory, as in the Open Factory Spec:
+JSON frontmatter (name, stages or `scopeMode: task`, labels with scores, `passingScore`), then a
+rubric. When verify is confirmed, the main thread adds `### Factory scores · self-graded` to the
+round. `factory board` shows the mean score of each scorer over all rounds.
 
 **The guard.** The runtime is the plugin's `runtime/factory.mjs` (Node.js). `hooks/factory.sh` is
 its wrapper. The plugin's `hooks/hooks.json` registers the wrapper as hooks. A v2 project uses its own copy
@@ -133,9 +144,10 @@ approve them. The guard records an approval in two cases:
 - You type `/sf:approve product`, `/sf:approve stack` or `/sf:approve deploy`. Use this command when the
   guard did not see your answer.
 
-An agent cannot approve a gate. Each approval applies to one state: the content of
-`specs/PRODUCT.md`, the gated sections of `specs/tech-overview.md`, or the git commit. If that
-state changes, the approval is not valid and the skill asks the gate question again. The guard
+An agent cannot approve a gate. Each approval applies to one state: the requirements of
+`specs/PRODUCT.md` (type, size, EARS and eval lines, agent behavior, out of scope), the gated
+sections of `specs/tech-overview.md`, or the git commit. A typo fix, a new version line or a new
+user story keeps the approval. If that state changes, the approval is not valid and the skill asks the gate question again. The guard
 also checks the `Deploy` command of `AGENTS.md` against the deploy approval.
 
 **The journal.** The guard adds one line to `specs/journal.jsonl` for each stage change, each
@@ -669,13 +681,15 @@ skills/              the stages, typed /sf:<stage>: factory-start, discovery (op
 agents/              factory subagents, called sf:factory-<name>
 hooks/               hooks.json (the plugin's hook entries) + factory.sh (the wrapper: guard, bash, note)
 bin/factory          the `factory` CLI on the Bash PATH → runtime/factory.mjs
-runtime/             factory.mjs + factory/*.mjs: check, next, status, board, statusline, repo, ticket, init,
+runtime/             factory.mjs + factory/*.mjs: check, next, gates, status, board, statusline, repo, ticket, init,
                      packet, doctor, migrate-plugin; hook guard|bash|note; v2: install, migrate, manifest, uninstall
 templates/           BUSINESS, PRODUCT, tech-overview, architecture, tasks, verify, deploy, operate,
                      stack.yml (→ specs/stack.yml, the input of /sf:tech-plan); specs-README.md, IDEA.md,
                      AGENTS-stack.md (what `factory init` writes); factory-upgrade/, factory-remove/ and
                      factory-start/ = the global skills of v2 projects
 blueprint.json       the flow: stages, transitions and their conditions, gates (a project may override it)
+schemas/             JSON Schemas (2020-12) of blueprint.json and of the scorer frontmatter
+scorers/             <slug>/scorer.md: rubrics that verify uses to grade a run of the factory
 FACTORY.md           phases, tracks, stage → command → input → output → gate questions
 AGENTS.md            rules for agents + this repo's Stack & commands
 .claude/             this repo's dev setup: settings.json (hooks from hooks/, journal deny, status line), test-on-stop.sh

@@ -175,18 +175,35 @@ test('F3.2 the approval is recorded from the user\'s answer to the gate question
   }
 });
 
-test('F3.3 bound: product = content of PRODUCT.md, deploy = the git commit, stack = the six tech-overview gate facts', () => {
+test('F3.3 bound: product = the PRODUCT.md requirements, deploy = the git commit, stack = the six tech-overview gate facts', () => {
   const dir = project();
-  // product → content of PRODUCT.md
-  approveTyped(dir, 'product');
-  const product = lastApproval(dir, 'product');
-  assert.ok(product, 'product approval recorded');
-  assert.strictEqual(product.bound.replace(/^sha256:/, ''), sha256hex(fs.readFileSync(path.join(dir, 'specs/PRODUCT.md'))));
-  writeFile(dir, 'specs/PRODUCT.md', PRODUCT + '- F1.2 WHEN asked twice THE SYSTEM SHALL print `hello` twice.\n');
-  approveTyped(dir, 'product');
-  assert.strictEqual(lastApproval(dir, 'product').bound.replace(/^sha256:/, ''),
-    sha256hex(fs.readFileSync(path.join(dir, 'specs/PRODUCT.md'))), 'bound follows the content');
-  assert.notStrictEqual(lastApproval(dir, 'product').bound, product.bound);
+  // product → the requirements of PRODUCT.md, not the file
+  const productBound = (text) => {
+    writeFile(dir, 'specs/PRODUCT.md', text);
+    approveTyped(dir, 'product');
+    return lastApproval(dir, 'product').bound;
+  };
+  const productBase = productBound(PRODUCT);
+  assert.match(productBase, /^sha256:[0-9a-f]{64}$/, 'a sha256');
+  assert.notStrictEqual(productBase.replace(/^sha256:/, ''), sha256hex(Buffer.from(PRODUCT)), 'not the whole file');
+  const cosmetic = {
+    'version line': PRODUCT.replace('# PRODUCT', '# PRODUCT\n\n_v2 · 2026-12-11_'),
+    'feature heading': PRODUCT.replace('### F1 Greeting', '### F1 Hello'),
+    'user story': PRODUCT.replace('### F1 Greeting\n', '### F1 Greeting\n\nAs a user, I want a greeting.\n'),
+    'spacing of a criterion': PRODUCT.replace('THE SYSTEM SHALL print', 'THE SYSTEM  SHALL   print'),
+    'main scenario': PRODUCT + '\n## Main scenario\n\n1. Run it.\n',
+  };
+  for (const [what, text] of Object.entries(cosmetic)) assert.strictEqual(productBound(text), productBase, what + ' keeps the bound');
+  const requirement = {
+    'a new criterion': PRODUCT + '- F1.2 WHEN asked twice THE SYSTEM SHALL print `hello` twice.\n',
+    'a changed criterion': PRODUCT.replace('print `hello`', 'print `hi`'),
+    'size': PRODUCT.replace('size: standard', 'size: small'),
+    'type': PRODUCT.replace('type: app', 'type: agent'),
+    'an eval': PRODUCT + '\n## Agent behavior\n\n- E1 ≥ 90% of 20 cases greeting → hello · judge: rule\n',
+    'out of scope': PRODUCT + '\n## Out of scope\n\n- Farewells — later\n',
+  };
+  for (const [what, text] of Object.entries(requirement)) assert.notStrictEqual(productBound(text), productBase, what + ' changes the bound');
+  writeFile(dir, 'specs/PRODUCT.md', PRODUCT);
 
   // deploy → the git commit
   approveTyped(dir, 'deploy');

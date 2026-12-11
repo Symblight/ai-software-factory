@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { REPO, STAGES, makeProject, writeReadme, loadEvent, runHook, runFactory, readJournal, repoPath } = require('./helpers.cjs');
+const { REPO, STAGES, makeProject, writeReadme, loadEvent, runHook, runFactory, readJournal, repoPath, runtimeBound } = require('./helpers.cjs');
 
 const JOURNAL = 'specs/journal.jsonl';
 const TS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/; // UTC ISO 8601, seconds
@@ -144,7 +144,7 @@ test('F4.2 a blocked stage and a recorded approval each append a journal line', 
   assert.strictEqual(journal.length, 4, approved.stdout + approved.stderr);
   assert.match(journal[3].ts, TS_RE);
   assert.deepStrictEqual({ event: journal[3].event, stage: journal[3].stage, gate: journal[3].gate, bound: journal[3].bound },
-    { event: 'approval', stage: 'idea', gate: 'product', bound: 'sha256:' + crypto.createHash('sha256').update(product).digest('hex') });
+    { event: 'approval', stage: 'idea', gate: 'product', bound: runtimeBound(dir, 'product') });
 
   // an approval that is not recorded leaves no approval line
   runHook('guard', typed(dir, 'approve', 'deploy')); // gate not open at stage idea
@@ -469,13 +469,12 @@ const setNextOperate = (dir, date) => {
   const file = path.join(dir, 'specs/README.md');
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('- Next operate: —', '- Next operate: ' + date));
 };
-const sha = (text) => 'sha256:' + crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
 test('F4.6 statusline prints the Factory label, model, stage, tasks per column, gate marks and context on one line', () => {
   const product = '# Product\n\n- F1.1 WHEN x THE SYSTEM SHALL y.\n';
   const dir = makeProject({ stage: 'building', files: { 'specs/tasks.md': TASKS, 'specs/PRODUCT.md': product } });
   writeJournal(dir, [
-    { ts: '2026-12-01T10:00:00Z', event: 'approval', stage: 'briefed', gate: 'product', bound: sha(product) },
+    { ts: '2026-12-01T10:00:00Z', event: 'approval', stage: 'briefed', gate: 'product', bound: runtimeBound(dir, 'product') },
     { ts: '2026-12-01T11:00:00Z', event: 'approval', stage: 'tech-planned', gate: 'stack', bound: 'sha256:old' },
   ]);
   const r = statusline(dir);
@@ -650,4 +649,27 @@ test('F4.14 board shows tokens and cost units per stage when the journal has tok
   const plain = makeProject({ stage: 'building' });
   writeJournal(plain, [{ ts: '2026-01-01T00:00:00Z', event: 'transition', from: null, to: 'building', sha: null }]);
   assert.ok(!runFactory(['board'], { cwd: plain }).stdout.includes('| Tokens |'));
+});
+
+test('F4.14 board sums the `### Factory scores` rows of verify.md per scorer: runs, mean score, passed', () => {
+  const dir = makeProject({ stage: 'verified', files: { 'specs/verify.md': [
+    '# Verify', '', '## Round 1', '', '### Factory scores · self-graded',
+    '| Scorer | Label | Score | Pass | Evidence |', '|---|---|---|---|---|',
+    '| Spec sufficiency | sufficient | 1 | yes | no question |',
+    '| Flow efficiency | one-extra | 0.5 | no | verify r2 · review r1 · off 0 |', '',
+    '### Factory feedback', '- None', '', '## Round 2', '', '### Factory scores · self-graded',
+    '| Scorer | Label | Score | Pass | Evidence |', '|---|---|---|---|---|',
+    '| Spec sufficiency | answered-in-chat | 0.5 | no | asked the port |',
+    '| Spec sufficiency | broken | 7 | yes | out of range: skipped |', '',
+    '## Notes', '| Spec sufficiency | x | 1 | yes | not under a scores heading |', '',
+  ].join('\n') } });
+  const out = runFactory(['board'], { cwd: dir }).stdout;
+  const table = out.slice(out.indexOf('| Scorer | Runs |'));
+  assert.deepStrictEqual(table.trimEnd().split('\n'), [
+    '| Scorer | Runs | Mean score | Passed |', '|---|---|---|---|',
+    '| Spec sufficiency | 2 | 0.75 | 1/2 |',
+    '| Flow efficiency | 1 | 0.50 | 0/1 |',
+  ]);
+  // no scores in verify.md → no scores table
+  assert.ok(!runFactory(['board'], { cwd: makeProject({ stage: 'building' }) }).stdout.includes('| Scorer |'));
 });

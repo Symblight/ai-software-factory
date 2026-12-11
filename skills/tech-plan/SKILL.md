@@ -23,7 +23,8 @@ decision log in modes 1 and 3; `specs/stack.yml` (**Stack interview**). Writes `
      `## Reset` hides nothing) has no `### Fixes applied` and
      either a verdict other than exactly `Verdict: PASS`, or `→ fix` lines under `### Minor decisions`
      → **revision**.
-  3. tech-overview exists → ask: revise parts (Recommended) / regenerate; plus "approve as is" when
+  3. tech-overview exists → ask: revise parts (Recommended) / regenerate
+     (`default_when` (`factory gates tech-plan`) holds → no question); plus "approve as is" when
      the README log has no approval line (**Finish**) for its version (→ **Gate**, log). Revise = targeted edit + version bump → **Finish**.
   4. Otherwise → **create**.
   Modes 1 and 3: if tasks.md exists → `outdated` in README. Any version bump → **Diagrams**.

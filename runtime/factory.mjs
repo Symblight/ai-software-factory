@@ -17,6 +17,7 @@
 //        factory.mjs hook [guard | bash | note]   (Claude Code hook event JSON on stdin)
 //        factory.mjs board                        (flow metrics from specs/journal.jsonl)
 //        factory.mjs next <stage> [<blueprint.json>] (the stage's transitions: command — condition; ▶ = holds)
+//        factory.mjs gates <stage> [<blueprint.json>] (the stage's gates: name · hard | soft — condition; default: …)
 //        factory.mjs status <artifact> <status> [<stage>] (one README Artifacts row, and the Stage line)
 //        factory.mjs install                      (hook entries + the journal Edit deny → .claude/settings.json)
 //        factory.mjs migrate                      (start specs/journal.jsonl; `migrated` approvals for passed gates)
@@ -32,7 +33,7 @@
 import { streams, eprint } from './factory/io.mjs';
 import { cmdCheck } from './factory/project.mjs';
 import { cmdHook } from './factory/hook.mjs';
-import { cmdBoard, cmdInstall, cmdManifest, cmdMigrate, cmdNext, cmdStatus } from './factory/commands.mjs';
+import { cmdBoard, cmdGates, cmdInstall, cmdManifest, cmdMigrate, cmdNext, cmdStatus } from './factory/commands.mjs';
 import { cmdUninstall } from './factory/remove.mjs';
 import { cmdTicket } from './factory/ticket.mjs';
 import { cmdStatusline } from './factory/statusline.mjs';
@@ -44,7 +45,7 @@ import { cmdMigratePlugin } from './factory/migrate-plugin.mjs';
 
 /** @type {Record<string, (args: string[]) => number>} */
 const COMMANDS = {
-  board: cmdBoard, check: cmdCheck, doctor: cmdDoctor, hook: cmdHook, init: cmdInit, install: cmdInstall, manifest: cmdManifest,
+  board: cmdBoard, check: cmdCheck, doctor: cmdDoctor, gates: cmdGates, hook: cmdHook, init: cmdInit, install: cmdInstall, manifest: cmdManifest,
   migrate: cmdMigrate, 'migrate-plugin': cmdMigratePlugin, next: cmdNext,
   packet: cmdPacket, repo: cmdRepo, status: cmdStatus, statusline: cmdStatusline, ticket: cmdTicket, uninstall: cmdUninstall,
 };

@@ -1,4 +1,5 @@
 {
+  "$schema": "./schemas/blueprint.schema.json",
   "version": 1,
   "start": "factory-start",
   "entries": [
@@ -26,7 +27,7 @@
         {"stage": "idea", "from": [], "when": "project scaffolded", "check": "machine"}
       ],
       "gates": {
-        "name-location": {"hard": false, "recommended": true, "open_when": "always: project name and location", "check": "machine", "binds": null}
+        "name-location": {"hard": false, "recommended": true, "when": "always: project name and location", "check": "machine", "binds": null}
       },
       "to": [
         {"stage": "factory-upgrade", "when": "specs/README.md already exists — stop", "check": "machine", "ref": "M24"},
@@ -43,8 +44,8 @@
         {"stage": "idea", "from": ["idea"], "when": "always — the stage stays idea", "check": "machine"}
       ],
       "gates": {
-        "resume": {"hard": false, "recommended": true, "open_when": "specs/sources/discovery.md has open topics: continue / start over", "check": "machine", "binds": null},
-        "interview": {"hard": false, "recommended": true, "open_when": "each open business topic (<= 10)", "check": "judgement", "binds": null}
+        "resume": {"hard": false, "recommended": true, "when": "specs/sources/discovery.md has open topics: continue / start over", "check": "machine", "binds": null},
+        "interview": {"hard": false, "recommended": true, "when": "each open business topic (<= 10)", "check": "judgement", "binds": null}
       },
       "to": [
         {"stage": "brief", "when": "BUSINESS.md or PRODUCT.md exists — stop, nothing written", "check": "machine", "ref": "M11"},
@@ -61,22 +62,22 @@
         {"stage": "tasked", "from": ["verified", "deployed", "operating"], "when": "update: only criteria / evals changed and the stage was verified / deployed / operating; else unchanged", "check": "judgement"}
       ],
       "gates": {
-        "interview": {"hard": false, "recommended": true, "open_when": "create mode: <= 5 questions for missing input", "check": "judgement", "binds": null},
+        "interview": {"hard": false, "recommended": true, "when": "create mode: <= 5 questions for missing input", "check": "judgement", "binds": null},
         "size": {
           "hard": false,
           "recommended": true,
-          "open_when": "update: a Size escalation trigger (brief → Size) — Standard (Recommended) / keep small",
+          "when": "update: a Size escalation trigger (brief → Size) — Standard (Recommended) / keep small",
           "check": "judgement",
           "binds": null
         },
-        "assumed": {"hard": false, "recommended": true, "open_when": "`(assumed)` values in the draft: accept all / change by number", "check": "machine", "binds": null},
+        "assumed": {"hard": false, "recommended": true, "when": "`(assumed)` values in the draft: accept all / change by number", "check": "machine", "binds": null},
         "product": {
           "hard": true, "recommended": true,
-          "open_when": "PRODUCT.md written (create or update): confirm type, features, evals", "check": "machine",
+          "when": "PRODUCT.md written (create or update): confirm type, features, evals", "check": "machine",
           "requires": [{"predicate": "artifact_status", "artifact": "PRODUCT.md", "in": ["draft", "confirmed"]}],
-          "binds": {"type": "file_sha256", "file": "specs/PRODUCT.md"}
+          "binds": {"type": "product_facts_sha256", "file": "specs/PRODUCT.md", "facts": ["Header type and size", "EARS lines", "Agent behavior bullets", "Out of scope bullets"]}
         },
-        "riskiest-test": {"hard": false, "recommended": true, "open_when": "PRODUCT confirmed and the riskiest assumption is testable without code: do later / passed / failed", "check": "judgement", "binds": null}
+        "riskiest-test": {"hard": false, "recommended": true, "when": "PRODUCT confirmed and the riskiest assumption is testable without code: do later / passed / failed", "check": "judgement", "binds": null}
       },
       "to": [
         {"stage": "brief", "when": "riskiest test answered `failed` — update mode, change scope", "check": "judgement", "ref": "M10"},
@@ -102,17 +103,18 @@
         {"stage": "tech-planned", "from": ["briefed", "tech-planned", "tech-approved", "tasked", "building", "verified", "deployed", "operating"], "when": "otherwise: create, re-plan, revision of a not-PASS round", "check": "machine"}
       ],
       "gates": {
-        "mode": {"hard": false, "recommended": true, "open_when": "tech-overview exists and no review round asks for a revision: revise parts / regenerate / approve as is", "check": "machine", "binds": null},
-        "stack-interview": {"hard": false, "recommended": true, "open_when": "a `TODO` key in specs/stack.yml; create: deploy target, budget", "check": "machine", "binds": null},
+        "mode": {"hard": false, "recommended": true, "when": "tech-overview exists and no review round asks for a revision: revise parts / regenerate / approve as is", "check": "machine", "binds": null,
+          "default_when": {"when": "reached from a `/brief` update (its `to` names tech-plan): revise parts", "check": "judgement"}},
+        "stack-interview": {"hard": false, "recommended": true, "when": "a `TODO` key in specs/stack.yml; create: deploy target, budget", "check": "machine", "binds": null},
         "stack": {
           "hard": true, "recommended": false,
-          "open_when": "create, and every stack / component change: a new or removed runtime, package, storage, deploy target, external service, component, model (agent), or a changed stack.yml key; `size: small`: the stack question only",
+          "when": "create, and every stack / component change: a new or removed runtime, package, storage, deploy target, external service, component, model (agent), or a changed stack.yml key; `size: small`: the stack question only",
           "check": "judgement",
           "requires": [{"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["draft", "confirmed"]}],
           "binds": {"type": "gate_facts_sha256", "file": "specs/tech-overview.md", "facts": ["Runtime", "Storage", "Dependencies package names", "Component names", "External API names", "Deploy target"]}
         },
-        "not-fixing": {"hard": false, "recommended": false, "open_when": "a review issue the revision would not fix", "check": "judgement", "binds": null},
-        "open-questions": {"hard": false, "recommended": true, "open_when": "tech-overview `## Open questions` or architecture `## Gaps` not empty", "check": "machine", "binds": null}
+        "not-fixing": {"hard": false, "recommended": false, "when": "a review issue the revision would not fix", "check": "judgement", "binds": null},
+        "open-questions": {"hard": false, "recommended": true, "when": "tech-overview `## Open questions` or architecture `## Gaps` not empty", "check": "machine", "binds": null}
       },
       "to": [
         {"stage": "brief", "when": "`size: small` and a Size escalation trigger (brief → Size)", "check": "judgement"},
@@ -138,8 +140,8 @@
         {"stage": "tech-planned", "from": ["tech-planned"], "when": "not PASS — the stage stays", "check": "machine"}
       ],
       "gates": {
-        "minors": {"hard": false, "recommended": true, "open_when": "PASS with minors listed: fix / accept per minor", "check": "machine", "binds": null},
-        "round-limit": {"hard": false, "recommended": false, "open_when": "round 2 not PASS: accept with known issues / cut scope / one more cycle", "check": "machine", "binds": null}
+        "minors": {"hard": false, "recommended": true, "when": "PASS with minors listed: fix / accept per minor", "check": "machine", "binds": null},
+        "round-limit": {"hard": false, "recommended": false, "when": "round 2 not PASS: accept with known issues / cut scope / one more cycle", "check": "machine", "binds": null}
       },
       "max_rounds": {"standard": 2, "reset_keeps": ["spec gap"], "reset_restarts": ["scope change", "new cycle"]},
       "to": [
@@ -166,11 +168,14 @@
         {"stage": "tasked", "from": ["tech-approved", "tasked", "building"], "when": "create, or update with nothing ticked", "check": "machine"}
       ],
       "gates": {
-        "revise-regenerate": {"hard": false, "recommended": true, "open_when": "tasks.md exists (not fix / gap mode): revise / regenerate", "check": "machine", "binds": null},
-        "board-location": {"hard": false, "recommended": true, "open_when": "AGENTS.md `Board:` is `TODO` — a mandatory question asked once, not a hard gate", "check": "machine", "binds": null},
-        "confirm": {"hard": false, "recommended": true, "open_when": "`type: agent`, or an open `Needs clarification`; app with coverage N/N and none open: confirmed, no question", "check": "machine", "binds": null},
-        "fix-classification": {"hard": false, "recommended": true, "open_when": "fix mode: code wrong / spec gap / not a bug", "check": "judgement", "binds": null},
-        "confirm-fix": {"hard": false, "recommended": true, "open_when": "fix mode: a fix task is drafted", "check": "machine", "binds": null}
+        "revise-regenerate": {"hard": false, "recommended": true, "when": "tasks.md exists (not fix / gap mode): revise / regenerate", "check": "machine", "binds": null,
+          "default_when": {"when": "reached from a `/brief` update or a tech-plan revision: revise", "check": "judgement"}},
+        "board-location": {"hard": false, "recommended": true, "when": "AGENTS.md `Board:` is `TODO` — a mandatory question asked once, not a hard gate", "check": "machine", "binds": null},
+        "confirm": {"hard": false, "recommended": true, "when": "`type: agent`, or an open `Needs clarification`; app with coverage N/N and none open: confirmed, no question", "check": "machine", "binds": null},
+        "fix-classification": {"hard": false, "recommended": true, "when": "fix mode: code wrong / spec gap / not a bug", "check": "judgement", "binds": null,
+          "default_when": {"when": "exactly one EARS id covers the bug and the bug text names its behaviour: code wrong", "check": "judgement"}},
+        "confirm-fix": {"hard": false, "recommended": true, "when": "fix mode: a fix task is drafted", "check": "machine", "binds": null,
+          "default_when": {"when": "the fix-classification answer of this run names the EARS ids the task carries: confirm", "check": "machine"}}
       },
       "to": [
         {"stage": "brief", "when": "`size: small` and a Size escalation trigger (brief → Size)", "check": "judgement"},
@@ -198,13 +203,14 @@
         {"stage": "building", "from": ["tasked", "building", "verified", "deployed", "operating"], "when": "a task is started", "check": "machine"}
       ],
       "gates": {
-        "earlier-unchecked": {"hard": false, "recommended": true, "open_when": "`/build T<n>` with earlier tasks unchecked", "check": "machine", "binds": null},
-        "drift": {"hard": false, "recommended": true, "open_when": "a technical change vs tech-overview: update tech-overview / adapt code", "check": "judgement", "binds": null},
-        "fix-drift": {"hard": false, "recommended": true, "open_when": "a `(fix · drift)` task: remove the code / record it in tech-overview / new behaviour", "check": "machine", "binds": null},
-        "review-fix": {"hard": false, "recommended": true, "open_when": "task review still `FIX` after its one re-review", "check": "judgement", "binds": null},
-        "red-tests": {"hard": false, "recommended": true, "open_when": "a test still red after 3 attempts, or an external blocker (key, quota, access)", "check": "judgement", "binds": null},
-        "evals-below": {"hard": false, "recommended": true, "open_when": "agent, last task: an `E<n>` or redteam below threshold: iterate / fallback / tech-plan / brief", "check": "machine", "binds": null},
-        "eval-data": {"hard": false, "recommended": true, "open_when": "agent: judge labels, an unknown expected value, or no Agent tool for the independent author", "check": "judgement", "binds": null}
+        "earlier-unchecked": {"hard": false, "recommended": true, "when": "`/build T<n>` with earlier tasks unchecked", "check": "machine", "binds": null,
+          "default_when": {"when": "T<n> is a `(fix · …)` task: build it", "check": "machine"}},
+        "drift": {"hard": false, "recommended": true, "when": "a technical change vs tech-overview: update tech-overview / adapt code", "check": "judgement", "binds": null},
+        "fix-drift": {"hard": false, "recommended": true, "when": "a `(fix · drift)` task: remove the code / record it in tech-overview / new behaviour", "check": "machine", "binds": null},
+        "review-fix": {"hard": false, "recommended": true, "when": "task review still `FIX` after its one re-review", "check": "judgement", "binds": null},
+        "red-tests": {"hard": false, "recommended": true, "when": "a test still red after 3 attempts, or an external blocker (key, quota, access)", "check": "judgement", "binds": null},
+        "evals-below": {"hard": false, "recommended": true, "when": "agent, last task: an `E<n>` or redteam below threshold: iterate / fallback / tech-plan / brief", "check": "machine", "binds": null},
+        "eval-data": {"hard": false, "recommended": true, "when": "agent: judge labels, an unknown expected value, or no Agent tool for the independent author", "check": "judgement", "binds": null}
       },
       "to": [
         {"stage": "tech-plan", "when": "tech-overview `outdated` — then tech-review, backlog", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "tech-overview.md", "in": ["outdated"]}], "ref": "22"},
@@ -233,10 +239,10 @@
         {"stage": "building", "from": ["building"], "when": "FAIL, or fixes chosen on PASS — the stage stays", "check": "machine"}
       ],
       "gates": {
-        "unticked": {"hard": false, "recommended": true, "open_when": "unticked tasks: continue?", "check": "machine", "binds": null},
-        "fix-accept": {"hard": false, "recommended": true, "open_when": "majors on PASS, minors on PASS and FAIL: fix / accept", "check": "machine", "binds": null},
-        "late-findings": {"hard": false, "recommended": false, "open_when": "a `(late)` blocker / major: fix / accept", "check": "machine", "binds": null},
-        "round-limit": {"hard": false, "recommended": false, "open_when": "FAIL at round >= max_rounds: keep fixing / cut scope / accept with known issues", "check": "machine", "binds": null}
+        "unticked": {"hard": false, "recommended": true, "when": "unticked tasks: continue?", "check": "machine", "binds": null},
+        "fix-accept": {"hard": false, "recommended": true, "when": "majors on PASS, minors on PASS and FAIL: fix / accept", "check": "machine", "binds": null},
+        "late-findings": {"hard": false, "recommended": false, "when": "a `(late)` blocker / major: fix / accept", "check": "machine", "binds": null},
+        "round-limit": {"hard": false, "recommended": false, "when": "FAIL at round >= max_rounds: keep fixing / cut scope / accept with known issues", "check": "machine", "binds": null}
       },
       "max_rounds": {"standard": 3, "small": 2, "reset_keeps": ["spec gap"], "reset_restarts": ["scope change"]},
       "to": [
@@ -263,23 +269,23 @@
         {"stage": "deployed", "from": ["verified", "deployed", "operating"], "when": "result DEPLOYED, or Deploy = `none` (round `skipped`)", "check": "machine"}
       ],
       "gates": {
-        "redeploy": {"hard": false, "recommended": true, "open_when": "stage deployed / operating and code changed since the last DEPLOYED sha: `/verify` / cancel", "check": "machine", "binds": null},
-        "config": {"hard": false, "recommended": true, "open_when": "Deploy / Prod smoke / Rollback / Logs missing or `TODO` in AGENTS.md", "check": "machine", "binds": null},
-        "commit-first": {"hard": false, "recommended": true, "open_when": "working tree dirty: commit first / stop", "check": "machine", "binds": null},
-        "secrets": {"hard": false, "recommended": true, "open_when": "secrets missing in the deploy environment: I set them / cancel", "check": "machine", "binds": null},
+        "redeploy": {"hard": false, "recommended": true, "when": "stage deployed / operating and code changed since the last DEPLOYED sha: `/verify` / cancel", "check": "machine", "binds": null},
+        "config": {"hard": false, "recommended": true, "when": "Deploy / Prod smoke / Rollback / Logs missing or `TODO` in AGENTS.md", "check": "machine", "binds": null},
+        "commit-first": {"hard": false, "recommended": true, "when": "working tree dirty: commit first / stop", "check": "machine", "binds": null},
+        "secrets": {"hard": false, "recommended": true, "when": "secrets missing in the deploy environment: I set them / cancel", "check": "machine", "binds": null},
         "deploy": {
           "hard": true, "recommended": false,
-          "open_when": "before every run of the Deploy command", "check": "machine",
+          "when": "before every run of the Deploy command", "check": "machine",
           "requires": [
             {"predicate": "artifact_status", "artifact": "verify.md", "in": ["confirmed"]},
             {"predicate": "stage_in", "stages": ["verified", "deployed", "operating"]}
           ],
           "binds": {"type": "git_head"}
         },
-        "canary-promote": {"hard": false, "recommended": false, "open_when": "agent: a canary ran — promote / roll back", "check": "judgement", "binds": null},
-        "smoke-fail": {"hard": false, "recommended": true, "open_when": "prod smoke failed: rollback / keep", "check": "machine", "binds": null},
-        "rollback-failed": {"hard": false, "recommended": true, "open_when": "ROLLBACK FAILED: restore / offline / keep", "check": "machine", "binds": null},
-        "cause": {"hard": false, "recommended": true, "open_when": "result not DEPLOYED: cause config / code / environment", "check": "judgement", "binds": null}
+        "canary-promote": {"hard": false, "recommended": false, "when": "agent: a canary ran — promote / roll back", "check": "judgement", "binds": null},
+        "smoke-fail": {"hard": false, "recommended": true, "when": "prod smoke failed: rollback / keep", "check": "machine", "binds": null},
+        "rollback-failed": {"hard": false, "recommended": true, "when": "ROLLBACK FAILED: restore / offline / keep", "check": "machine", "binds": null},
+        "cause": {"hard": false, "recommended": true, "when": "result not DEPLOYED: cause config / code / environment", "check": "judgement", "binds": null}
       },
       "to": [
         {"stage": "verify", "when": "verify status is not `confirmed`", "check": "machine", "requires": [{"predicate": "artifact_status", "artifact": "verify.md", "not_in": ["confirmed"]}], "ref": "28"},
@@ -304,10 +310,10 @@
         {"stage": "operating", "from": ["deployed", "operating"], "when": "no fix task open", "check": "machine"}
       ],
       "gates": {
-        "logs": {"hard": false, "recommended": true, "open_when": "AGENTS.md `Logs` missing: set now / skip", "check": "machine", "binds": null},
-        "eval-sample": {"hard": false, "recommended": true, "open_when": "agent: model changed — re-run Evals full / sample", "check": "judgement", "binds": null},
-        "rollback-first": {"hard": false, "recommended": true, "open_when": "an error breaks a core feature for every user", "check": "judgement", "binds": null},
-        "actions": {"hard": false, "recommended": true, "open_when": "always: do / skip per proposed action", "check": "machine", "binds": null}
+        "logs": {"hard": false, "recommended": true, "when": "AGENTS.md `Logs` missing: set now / skip", "check": "machine", "binds": null},
+        "eval-sample": {"hard": false, "recommended": true, "when": "agent: model changed — re-run Evals full / sample", "check": "judgement", "binds": null},
+        "rollback-first": {"hard": false, "recommended": true, "when": "an error breaks a core feature for every user", "check": "judgement", "binds": null},
+        "actions": {"hard": false, "recommended": true, "when": "always: do / skip per proposed action", "check": "machine", "binds": null}
       },
       "match": "all",
       "to": [
@@ -362,8 +368,8 @@
         {"stage": "deployed", "from": ["shipped"], "when": "old stage `shipped`", "check": "machine"}
       ],
       "gates": {
-        "extra-files": {"hard": false, "recommended": true, "open_when": "project has files the factory no longer ships: delete / keep", "check": "machine", "binds": null},
-        "commit": {"hard": false, "recommended": true, "open_when": "upgrade applied: commit / leave", "check": "machine", "binds": null}
+        "extra-files": {"hard": false, "recommended": true, "when": "project has files the factory no longer ships: delete / keep", "check": "machine", "binds": null},
+        "commit": {"hard": false, "recommended": true, "when": "upgrade applied: commit / leave", "check": "machine", "binds": null}
       },
       "to": [
         {"stage": "verify", "when": "old stage `done` and verify not `confirmed`", "check": "machine", "ref": "M23"},

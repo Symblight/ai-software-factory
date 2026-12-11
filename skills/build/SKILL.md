@@ -14,8 +14,9 @@ One task of `specs/tasks.md` → code + tests, ticked task.
 - tech-overview `outdated` → stop.
 - tasks.md missing / `outdated` / not `confirmed` → stop.
 - AGENTS.md Stack & commands still `TODO` → stop.
-- Task = the given id, else the first `[~]`, else the first `[ ]`. Earlier ones unchecked → warn, ask. All ticked →
-  nothing to build; stop. Every stop here and below: the stage that follows → `factory next build`.
+- Task = the given id, else the first `[~]`, else the first `[ ]`. Earlier ones unchecked → warn, ask
+  (`default_when` (`factory gates build`) holds → no question). All ticked → nothing to build; stop.
+  Every stop here and below: the stage that follows → `factory next build`.
 
 ## Steps
 

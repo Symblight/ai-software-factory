@@ -72,7 +72,7 @@ test('F1.1 one JSON blueprint at the project root defines every stage, transitio
     assert.ok(stage.gates && typeof stage.gates === 'object' && !Array.isArray(stage.gates), name + ': has `gates`');
     for (const [gateName, gate] of Object.entries(stage.gates)) {
       assert.strictEqual(typeof gate.hard, 'boolean', name + '.' + gateName + ': `hard` is true / false');
-      assert.ok(typeof gate.open_when === 'string' && gate.open_when.trim(), name + '.' + gateName + ': has `open_when`');
+      assert.ok(typeof gate.when === 'string' && gate.when.trim(), name + '.' + gateName + ': has `when`');
     }
   }
   // every stage skill of this repo is a stage of the blueprint (approve, repo, tickets are not stages)
@@ -92,7 +92,7 @@ test('F1.1 one JSON blueprint at the project root defines every stage, transitio
 // Not caught: a paraphrase sharing no 6-word run with the blueprint (e.g. "N ≥ Max → ask"); conditions
 // of < 4 words; a condition kept as a stop precondition without its destination ("tasks.md missing /
 // outdated / not confirmed → stop" — the route stays in the blueprint); a destination named > 100
-// characters later or before the condition; routing prose with no `Next:`; restated `requires`, `sets`, `entries`, gate `open_when` or `max_rounds` conditions.
+// characters later or before the condition; routing prose with no `Next:`; restated `requires`, `sets`, `entries`, gate or `max_rounds` conditions.
 test('F1.2 a transition condition is stated only in the blueprint; skills and docs name it', () => {
   const bp = blueprint();
   const docs = docFiles().map((rel) => ({ rel, text: norm(readRepo(rel)) }));
@@ -179,7 +179,7 @@ test('F1.4 every condition is marked machine or judgement', () => {
   (function walk(node, where) {
     if (Array.isArray(node)) return node.forEach((v, i) => walk(v, where + '[' + i + ']'));
     if (!node || typeof node !== 'object') return undefined;
-    const isCondition = typeof node.when === 'string' || typeof node.open_when === 'string';
+    const isCondition = typeof node.when === 'string';
     if (isCondition || 'check' in node) {
       assert.ok(isCondition, where + ': `check` without a condition');
       assert.ok(['machine', 'judgement'].includes(node.check), where + ': check = ' + JSON.stringify(node.check));
@@ -255,6 +255,63 @@ test('F1.5 check lists a transition to an unknown stage, an unreachable stage an
   assert.strictEqual(good.status, 0, good.stdout + good.stderr);
   assert.match(good.stdout, /ok — 2 stages/);
   assert.strictEqual(good.stderr, '');
+});
+
+test('F1.5 check validates the blueprint against schemas/blueprint.schema.json: unknown keys, wrong values, missing fields', () => {
+  const schema = JSON.parse(fs.readFileSync(path.join(REPO, 'schemas', 'blueprint.schema.json'), 'utf8'));
+  assert.strictEqual(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  assert.strictEqual(blueprint().$schema, './schemas/blueprint.schema.json', 'the blueprint names its schema for editors');
+  const gate = { hard: false, recommended: true, when: 'always', check: 'machine', binds: null };
+  const bad = runFactory(['check', writeBlueprint({
+    version: 1,
+    start: 'a',
+    stages: {
+      a: { to: [{ ...transition('b'), check: 'maybe' }], gates: { old: { ...gate, open_when: 'x' } } },
+      b: { to: [{ stage: 'a', check: 'machine' }], 'x-vendor': { any: 1 } },
+    },
+  })]);
+  assert.strictEqual(bad.status, 1);
+  assert.deepStrictEqual(lines(bad.stdout).sort(), [
+    'schema $.stages.a.gates.old.open_when: unknown key',
+    'schema $.stages.a.to[0].check: "maybe" is not one of machine, judgement',
+    'schema $.stages.b.to[0]: `when` missing',
+  ]);
+});
+
+test('F1.5 check allows `default_when` only on a soft gate with a Recommended option', () => {
+  const soft = { hard: false, recommended: true, when: 'always', check: 'machine', binds: null };
+  const dflt = { when: 'a fix task', check: 'machine' };
+  const stages = (gates) => ({ a: { to: [transition('b')], gates }, b: { to: [transition('a')] } });
+  const ok = runFactory(['check', writeBlueprint({ version: 1, start: 'a', stages: stages({ g: { ...soft, default_when: dflt } }) })]);
+  assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
+  const bad = runFactory(['check', writeBlueprint({ version: 1, start: 'a', stages: stages({
+    hard: { ...soft, hard: true, default_when: dflt },
+    unprompted: { ...soft, recommended: false, default_when: dflt },
+  }) })]);
+  assert.strictEqual(bad.status, 1);
+  assert.deepStrictEqual(lines(bad.stdout).sort(), [
+    'a: gate hard: `default_when` on a gate that is hard or has no Recommended option',
+    'a: gate unprompted: `default_when` on a gate that is hard or has no Recommended option',
+  ]);
+  // the real blueprint: every `default_when` sits on a soft gate with a Recommended option
+  for (const [name, stage] of Object.entries(blueprint().stages)) {
+    for (const [gateName, g] of Object.entries(stage.gates)) {
+      if (g.default_when) assert.ok(!g.hard && g.recommended, name + '.' + gateName);
+    }
+  }
+});
+
+test('F1.8 `gates <stage>` prints each gate: name, hard or soft, its condition, and its `default_when` condition', () => {
+  const bp = blueprint();
+  const r = runFactory(['gates', 'build']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const expected = Object.entries(bp.stages.build.gates).flatMap(([name, g]) => [
+    `${name} · ${g.hard ? 'hard' : 'soft' + (g.recommended === false ? ' · no Recommended' : '')} — ${g.when}`,
+    ...(g.default_when ? ['  default: ' + g.default_when.when] : []),
+  ]);
+  assert.deepStrictEqual(lines(r.stdout), expected);
+  assert.ok(lines(runFactory(['gates', 'deploy']).stdout).includes('deploy · hard — before every run of the Deploy command'));
+  assert.strictEqual(runFactory(['gates', 'nope']).status, 1);
 });
 
 test('F1.5 property: check reports exactly the unknown targets, unreachable stages and dead ends of 120 generated blueprints', () => {
@@ -430,7 +487,7 @@ test('F1.7 each reported disagreement has one version', () => {
   }
 
   // 3. stack & architecture gate on create and on every stack / component change
-  assert.ok(bp.stages['tech-plan'].gates.stack.open_when.startsWith('create, and every stack / component change'));
+  assert.ok(bp.stages['tech-plan'].gates.stack.when.startsWith('create, and every stack / component change'));
   const wording = 'on create and on every stack / component change';
   for (const rel of ['AGENTS.md', skillFile('tech-plan')]) {
     assert.ok(norm(readRepo(rel)).includes(wording), rel + ' states: ' + wording);
@@ -676,4 +733,36 @@ test('F1.11 `check` inside a project lists long lines, mojibake, invalid UTF-8 a
   const ok = runFactory(['check'], { cwd: clean });
   assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
   assert.strictEqual(runFactory(['check', blueprintPath], { cwd: dir }).status, 0);
+});
+
+test('F1.5 check lints the scorers: schema, stages of the blueprint, a rubric, labels on both sides of passingScore, unique names', async () => {
+  const { checkScorers } = await import(require('node:url').pathToFileURL(path.join(REPO, 'runtime/factory/project.mjs')).href);
+  const bp = blueprint();
+  assert.deepStrictEqual(checkScorers(path.join(REPO, 'scorers'), bp), [], 'the shipped scorers are clean');
+  assert.ok(fs.readdirSync(path.join(REPO, 'scorers')).length >= 3, 'scorers ship with the factory');
+  const dir = tempDir();
+  const meta = { name: 'A', stages: ['build'], labels: [{ value: 'ok', score: 1, description: 'd' },
+    { value: 'bad', score: 0, description: 'd' }], passingScore: 0.8 };
+  const put = (slug, text) => {
+    fs.mkdirSync(path.join(dir, slug), { recursive: true });
+    fs.writeFileSync(path.join(dir, slug, 'scorer.md'), text);
+  };
+  const scorer = (m, body = '# Rubric\n\n1. Judge.\n') => '---\n' + JSON.stringify(m, null, 2) + '\n---\n' + body;
+  put('a-good', scorer(meta));
+  put('b-dup', scorer(meta));
+  put('c-stage', scorer({ ...meta, name: 'C', stages: ['nope'] }));
+  put('d-side', scorer({ ...meta, name: 'D', passingScore: 0 }));
+  put('e-body', scorer({ ...meta, name: 'E' }, '  \n'));
+  put('f-both', scorer({ ...meta, name: 'F', scopeMode: 'task' }));
+  put('g-fence', '{"name": "G"}\n');
+  put('h-range', scorer({ ...meta, name: 'H', passingScore: 2 }));
+  assert.deepStrictEqual(checkScorers(dir, bp), [
+    'scorers/b-dup/scorer.md: name "A" is also in scorers/a-good/scorer.md',
+    'scorers/c-stage/scorer.md: unknown stage "nope"',
+    'scorers/d-side/scorer.md: needs a label at or above passingScore 0 and one below it',
+    'scorers/e-body/scorer.md: empty rubric',
+    'scorers/f-both/scorer.md: schema $: matches 2 of the oneOf choices, needs 1',
+    'scorers/g-fence/scorer.md: no `---` frontmatter fences',
+    'scorers/h-range/scorer.md: schema $.passingScore: above 1',
+  ]);
 });

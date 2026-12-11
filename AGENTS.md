@@ -27,6 +27,7 @@ Stage skills: `factory-start`, `discovery`, `brief`, `tech-plan` (also draws `ar
    on create and on every stack / component change), deploy (`/deploy` — before every run of the `Deploy` command). They hold with or without hooks;
    the hook only records the approval (the gate answer, or `/approve <gate>` typed by the user). The board location (`/backlog`) is a mandatory
    question, not a gate. A stage ends with its report and the next command, asks only when a decision is open, never starts the next stage.
+   A soft gate with `default_when` (`factory gates <stage>`) whose condition holds → its Recommended option, one report line, no question.
    **Decisions.** Reversible (code structure, naming, an internal default) → decide, report in one line; ask only for an irreversible one (money,
    user data, deleting, a gate) or a requirement (Rule 4). A question stands alone: what was done, the options, the Recommended one, what is blocked.
    **Questions.** Per-item questions carry a Recommended option — except approve / change at the stack & architecture gate, the deploy gate, a

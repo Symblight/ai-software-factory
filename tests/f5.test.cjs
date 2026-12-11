@@ -7,9 +7,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { REPO, HOOKS_DIR, WRAPPER, v2Settings, tempDir, makeProject, loadEvent, runHook, runFactory, readJournal, repoPath } = require('./helpers.cjs');
+const { REPO, HOOKS_DIR, WRAPPER, v2Settings, tempDir, makeProject, loadEvent, runHook, runFactory, readJournal, repoPath, runtimeBound } =
+  require('./helpers.cjs');
 
 const readRepo = (rel) => (rel === SETTINGS ? v2Settings : String)(fs.readFileSync(repoPath(rel), 'utf8'));
 const HOOKS_REL = '.claude/hooks/';
@@ -277,11 +277,10 @@ test('F5.3 migrate records the hard gates the stage has passed as approvals mark
     const lines = journal.slice(1);
     assert.deepStrictEqual(lines.map((l) => [l.event, l.stage, l.gate]), gates.map((g) => ['migrated', stage, g]), stage);
     assert.ok(!journal.some((l) => l.event === 'approval'), stage + ': no line claims a user approval');
-    // each approval is bound to what its gate approves: the PRODUCT file, the stack facts, the commit
+    // each approval is bound to what its gate approves: the PRODUCT requirements, the stack facts, the commit
     const bound = Object.fromEntries(lines.map((l) => [l.gate, l.bound]));
     if (gates.includes('product')) {
-      const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, 'specs/PRODUCT.md'))).digest('hex');
-      assert.strictEqual(bound.product, 'sha256:' + sha, stage);
+      assert.strictEqual(bound.product, runtimeBound(dir, 'product'), stage);
     }
     if (gates.includes('stack')) assert.match(bound.stack, /^sha256:[0-9a-f]{64}$/, stage);
     if (gates.includes('deploy')) assert.strictEqual(bound.deploy, gitHead(dir), stage);

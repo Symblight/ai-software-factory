@@ -25,7 +25,7 @@ Writes `specs/tasks.md` (template `${CLAUDE_PLUGIN_ROOT}/templates/tasks.md`).
      `~~T5 …~~ removed: <reason>`; a ticked task whose criteria changed → unticked, say so.
      Bump the version. `specs/changes.md` records with `Shipped: —` → add to `Tasks:` the tasks
      added, changed or unticked here for the record's ids.
-  2. tasks.md exists → ask: revise tasks (Recommended) / regenerate (only if nothing is ticked).
+  2. tasks.md exists → ask: revise tasks (Recommended) / regenerate (only if nothing is ticked); `default_when` (`factory gates backlog`) holds → no question.
   3. Otherwise → **create**.
 
 ## Rules
@@ -109,7 +109,7 @@ lives is a mandatory question, not a gate (no hook note, no `/sf:approve`): aske
 - No `specs/tasks.md` → stop.
 - Read: `grep -nE '^#+ |^- (F[0-9]+\.[0-9]+|E[0-9]+)' specs/PRODUCT.md` → only lines matching the
   bug; tasks.md headers only (`grep -n '^- \[' specs/tasks.md`).
-- Show candidate EARS line(s), AskUserQuestion:
+- Show candidate EARS line(s), AskUserQuestion (`default_when` (`factory gates backlog`) holds → no question, say the class in one line):
   - **Code wrong** (an id covers it) → append `- [ ] T<next> (fix · bug · <EARS ids>) <title>` +
     `Files:` + `Done when:` test `<EARS id> …` reproducing the bug fails before the fix, passes after.
     Agent, E<n> quality issue → `agent.md → ## Fix mode`.
@@ -118,7 +118,8 @@ lives is a mandatory question, not a gate (no hook note, no `/sf:approve`): aske
   - Unsure → ask; never invent a criterion.
 - Finish (no ≤ 15 cap, Rule 5 applies, no version bump): stage **building**; verify = `draft`;
   tasks.md stays `confirmed`. Log `<date> | tasks fix: T<n> <title> (<EARS ids>) | tasks.md`.
-- Gate: `## Tasks · fix · T<n> · <EARS ids>` + the task row (table above, Step = `fix`), AskUserQuestion:
+- Gate: `## Tasks · fix · T<n> · <EARS ids>` + the task row (table above, Step = `fix`), AskUserQuestion
+  (`default_when` holds → the row only):
   Confirm (Recommended) / Edit. Confirm → board sync (Rule 14).
 
 ## Gap mode (`/sf:backlog gap`)
