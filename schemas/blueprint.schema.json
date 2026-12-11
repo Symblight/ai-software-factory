@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Symblight/spec-factory/schemas/blueprint.schema.json",
+  "title": "spec-factory blueprint",
+  "description": "Field shapes of the flow. Cross-file rules (reachability, where default_when may be) are in `factory check`. x-* = extensions.",
+  "type": "object",
+  "required": ["version", "start", "stages"],
+  "additionalProperties": false,
+  "patternProperties": { "^x-": {} },
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "start": { "type": "string", "minLength": 1 },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+    "stages": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/stage" } }
+  },
+  "$defs": {
+    "check": { "enum": ["machine", "judgement"], "description": "machine = code can decide it; judgement = the agent decides, never a block" },
+    "condition": { "type": "string", "minLength": 1 },
+    "values": { "type": "array", "items": { "type": ["string", "null"] } },
+    "entry": {
+      "type": "object",
+      "required": ["command", "stage", "when", "check"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "command": { "type": "string", "minLength": 1 },
+        "stage": { "type": "string", "minLength": 1 },
+        "when": { "$ref": "#/$defs/condition" },
+        "check": { "$ref": "#/$defs/check" }
+      }
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["predicate"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "predicate": { "enum": ["stage_in", "artifact_status", "last_round_verdict", "product_size", "tasks_all_ticked", "approval"] },
+        "artifact": { "type": "string" },
+        "gate": { "type": "string" },
+        "stages": { "$ref": "#/$defs/values" },
+        "in": { "$ref": "#/$defs/values" },
+        "not_in": { "$ref": "#/$defs/values" },
+        "negate": { "type": "boolean" },
+        "check": { "$ref": "#/$defs/check" }
+      }
+    },
+    "requires": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+    "transition": {
+      "type": "object",
+      "required": ["stage", "when", "check"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "when": { "$ref": "#/$defs/condition" },
+        "check": { "$ref": "#/$defs/check" },
+        "ref": { "type": "string" },
+        "requires": { "$ref": "#/$defs/requires" }
+      }
+    },
+    "sets": {
+      "type": "object",
+      "required": ["stage", "from", "when", "check"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "stage": { "type": "string", "minLength": 1 },
+        "from": { "type": "array", "items": { "type": "string" } },
+        "when": { "$ref": "#/$defs/condition" },
+        "check": { "$ref": "#/$defs/check" }
+      }
+    },
+    "binds": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "type": { "enum": ["file_sha256", "gate_facts_sha256", "sections_sha256", "product_facts_sha256", "git_head"] },
+        "file": { "type": "string" },
+        "facts": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": ["hard", "when", "check"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "hard": { "type": "boolean", "description": "a human gate: never skipped, never approved for the user" },
+        "recommended": { "type": "boolean", "description": "false = the user decides unprompted, no Recommended option" },
+        "when": { "$ref": "#/$defs/condition" },
+        "check": { "$ref": "#/$defs/check" },
+        "requires": { "$ref": "#/$defs/requires" },
+        "binds": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/binds" }] },
+        "default_when": {
+          "type": "object",
+          "description": "the condition under which the Recommended option is taken without a question (one report line)",
+          "required": ["when", "check"],
+          "additionalProperties": false,
+          "properties": { "when": { "$ref": "#/$defs/condition" }, "check": { "$ref": "#/$defs/check" } }
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": { "^x-": {} },
+      "properties": {
+        "skill": { "type": "string", "minLength": 1 },
+        "guarded": { "type": "boolean" },
+        "requires": { "$ref": "#/$defs/requires" },
+        "sets": { "type": "array", "items": { "$ref": "#/$defs/sets" } },
+        "gates": { "type": "object", "additionalProperties": { "$ref": "#/$defs/gate" } },
+        "to": { "type": "array", "items": { "$ref": "#/$defs/transition" } },
+        "match": { "enum": ["first", "all"] },
+        "max_rounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "standard": { "type": "integer", "minimum": 1 },
+            "small": { "type": "integer", "minimum": 1 },
+            "reset_keeps": { "type": "array", "items": { "type": "string" } },
+            "reset_restarts": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

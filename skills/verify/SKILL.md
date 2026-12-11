@@ -106,10 +106,23 @@ App → no row 8, no `E` rows. Agent → also `agent.md → ## Gate` (this folde
   stage **verified**, the PASS log line + the issues). A committed secret or a
   successful injection (checks 8, 9) cannot be accepted.
 
-## 4. Factory feedback
+## 4. Factory scores and feedback
 
 Only when verify becomes `confirmed` (PASS with nothing to fix, or accepted with known issues). The main thread, not
-the subagent — it saw the run. Append under the round, ≤ 5 lines (not in the round's 25), and show it after the gate:
+the subagent — it saw the run. Append both blocks under the round (not in the round's 25 lines); show them after the gate.
+
+Scores: each `${CLAUDE_PLUGIN_ROOT}/scorers/*/scorer.md` whose `stages` ran in this cycle, or with `scopeMode: task`.
+Read its frontmatter and rubric; take the counts from `factory board`; pick one label by the rubric, never a value
+between two labels. One row per scorer:
+
+```
+### Factory scores · self-graded
+| Scorer | Label | Score | Pass | Evidence |
+|---|---|---|---|---|
+| <name> | <label value> | <its score> | yes / no (score ≥ passingScore) | <one fact of this run> |
+```
+
+Feedback, ≤ 5 lines; a score below its `passingScore` → at least one line for it:
 
 ```
 ### Factory feedback

@@ -35,7 +35,8 @@ function readText(file) {
 /**
  * @typedef {{ predicate?: string, check?: string, in?: unknown[], not_in?: unknown[], stages?: unknown[],
  *   artifact?: string, gate?: string, negate?: boolean }} Requirement  an item of a `requires` list
- * @typedef {{ hard?: boolean, requires?: Requirement[], binds?: { type?: string, file?: string } | null }} Gate
+ * @typedef {{ hard?: boolean, recommended?: boolean, when?: string, requires?: Requirement[],
+ *   binds?: { type?: string, file?: string } | null, default_when?: { when?: string, check?: string } }} Gate
  * @typedef {{ stage?: string, from?: string[] }} SetsEntry  a README stage a stage writes, and from which stages
  * @typedef {{ skill?: string, guarded?: boolean, requires?: Requirement[], sets?: SetsEntry[],
  *   gates?: Record<string, Gate>, to?: Transition[] }} Stage
@@ -63,6 +64,16 @@ export function loadBlueprint(file = path.join(ROOT, BLUEPRINT)) {
   if (typeof data !== 'object' || data === null || Array.isArray(data)
     || typeof data.stages !== 'object' || data.stages === null || Array.isArray(data.stages)) {
     throw new BlueprintError(file + ': no `stages` object');
+  }
+  // `open_when`: a gate's `when` in a blueprint written before the rename (a project may keep its own, F11.3)
+  for (const stage of Object.values(data.stages)) {
+    const gates = typeof stage === 'object' && stage !== null ? stage.gates : null;
+    for (const gate of typeof gates === 'object' && gates !== null ? Object.values(gates) : []) {
+      if (typeof gate === 'object' && gate !== null && 'open_when' in gate && !('when' in gate)) {
+        gate.when = gate.open_when;
+        delete gate.open_when;
+      }
+    }
   }
   return /** @type {Blueprint} */ (data);
 }
@@ -93,7 +104,100 @@ const known = (name, stages) => typeof name === 'string' && Object.prototype.has
 const sortedEntries = (obj) => (typeof obj === 'object' && obj !== null && !Array.isArray(obj)
   ? Object.entries(obj).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)) : []);
 
-/** F1.5: unknown targets, stages unreachable from the start, stages without a transition, unreadable lists.
+// --- JSON Schema (2020-12), the subset schemas/*.schema.json use: type, enum, required, properties,
+// additionalProperties, patternProperties, items, minLength, minimum, maximum, minProperties, oneOf, local $ref ---
+
+export const SCHEMA = path.join(ROOT, 'schemas', 'blueprint.schema.json');
+
+/** @param {unknown} v @returns {string} the JSON Schema type of a value */
+const typeOf = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : Number.isInteger(v) ? 'integer' : typeof v);
+
+/** @param {any} schema @param {unknown} value @param {string} at the value's path @param {any} root the whole schema
+ * @returns {string[]} one line per violation: `<path>: <why>` */
+export function schemaFindings(schema, value, at = '$', root = schema) {
+  if (schema === true || schema === undefined) return [];
+  if (typeof schema.$ref === 'string') {
+    const target = schema.$ref.replace(/^#\//, '').split('/').reduce((/** @type {any} */ o, /** @type {string} */ k) => o?.[k], root);
+    return schemaFindings(target, value, at, root);
+  }
+  const type = typeOf(value);
+  if (schema.type !== undefined) {
+    const types = /** @type {string[]} */ ([].concat(schema.type));
+    if (!types.includes(type) && !(type === 'integer' && types.includes('number'))) return [`${at}: is ${type}, needs ${types.join(' | ')}`];
+  }
+  if (schema.enum && !schema.enum.includes(value)) return [`${at}: ${JSON.stringify(value)} is not one of ${schema.enum.join(', ')}`];
+  if (schema.oneOf) {
+    const fits = schema.oneOf.filter((/** @type {any} */ s) => !schemaFindings(s, value, at, root).length).length;
+    if (fits !== 1) return [`${at}: matches ${fits} of the oneOf choices, needs 1`];
+  }
+  const out = [];
+  if (type === 'string' && typeof value === 'string' && value.length < (schema.minLength ?? 0)) out.push(`${at}: shorter than ${schema.minLength}`);
+  if (typeof value === 'number' && value < (schema.minimum ?? -Infinity)) out.push(`${at}: below ${schema.minimum}`);
+  if (typeof value === 'number' && value > (schema.maximum ?? Infinity)) out.push(`${at}: above ${schema.maximum}`);
+  if (type === 'array') /** @type {unknown[]} */ (value).forEach((v, i) => out.push(...schemaFindings(schema.items, v, `${at}[${i}]`, root)));
+  if (type === 'object') {
+    const obj = /** @type {Record<string, unknown>} */ (value);
+    if (Object.keys(obj).length < (schema.minProperties ?? 0)) out.push(`${at}: fewer than ${schema.minProperties} keys`);
+    for (const key of schema.required ?? []) if (!(key in obj)) out.push(`${at}: \`${key}\` missing`);
+    for (const [key, v] of Object.entries(obj)) {
+      const where = `${at}.${key}`;
+      if (schema.properties && key in schema.properties) out.push(...schemaFindings(schema.properties[key], v, where, root));
+      else if (Object.keys(schema.patternProperties ?? {}).some((p) => new RegExp(p, 'u').test(key))) continue;
+      else if (schema.additionalProperties === false) out.push(`${where}: unknown key`);
+      else if (typeof schema.additionalProperties === 'object') out.push(...schemaFindings(schema.additionalProperties, v, where, root));
+    }
+  }
+  return out;
+}
+
+export const SCORERS = path.join(ROOT, 'scorers');
+
+/** A scorer file: `---`, a JSON frontmatter (JSON is also YAML), `---`, the rubric.
+ * @param {string} text @returns {{ meta: any, body: string } | string} the parts, or why the file cannot be read */
+export function parseScorer(text) {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+  if (!m) return 'no `---` frontmatter fences';
+  try {
+    return { meta: parseJson(m[1]), body: m[2] };
+  } catch (e) {
+    if (!(e instanceof JsonError)) throw e;
+    return 'frontmatter is not JSON: ' + e.message;
+  }
+}
+
+/** The scorers of `dir` (`<slug>/scorer.md`) against the scorer schema and the blueprint: stages exist, a non-empty
+ * rubric, unique label values, a label at or above `passingScore` and one below, unique names.
+ * @param {string} dir @param {Blueprint} bp @returns {string[]} the findings, `scorers/<slug>/scorer.md: <why>` */
+export function checkScorers(dir, bp) {
+  const schemaFile = path.join(ROOT, 'schemas', 'scorer.schema.json');
+  const schema = fs.existsSync(schemaFile) ? parseJson(readStrict(schemaFile)) : null;
+  const findings = [];
+  const names = new Map();
+  const slugs = fs.existsSync(dir) ? fs.readdirSync(dir).filter((s) => fs.existsSync(path.join(dir, s, 'scorer.md'))).sort() : [];
+  for (const slug of slugs) {
+    const at = `scorers/${slug}/scorer.md`;
+    const parsed = parseScorer(readStrict(path.join(dir, slug, 'scorer.md')));
+    if (typeof parsed === 'string') { findings.push(`${at}: ${parsed}`); continue; }
+    const { meta, body } = parsed;
+    const own = schema ? schemaFindings(schema, meta) : [];
+    findings.push(...own.map((f) => `${at}: schema ${f}`));
+    if (!body.trim()) findings.push(`${at}: empty rubric`);
+    if (own.length) continue;
+    for (const s of meta.stages ?? []) if (!known(s, bp.stages)) findings.push(`${at}: unknown stage ${JSON.stringify(s)}`);
+    const values = meta.labels.map((/** @type {{value: string}} */ l) => l.value);
+    if (new Set(values).size !== values.length) findings.push(`${at}: label values are not unique`);
+    const scores = /** @type {number[]} */ (meta.labels.map((/** @type {{score: number}} */ l) => l.score));
+    if (!scores.some((s) => s >= meta.passingScore) || !scores.some((s) => s < meta.passingScore)) {
+      findings.push(`${at}: needs a label at or above passingScore ${meta.passingScore} and one below it`);
+    }
+    if (names.has(meta.name)) findings.push(`${at}: name ${JSON.stringify(meta.name)} is also in ${names.get(meta.name)}`);
+    names.set(meta.name, at);
+  }
+  return findings;
+}
+
+/** F1.5: unknown targets, stages unreachable from the start, stages without a transition, unreadable lists;
+ * a soft gate's `default_when` needs a Recommended option (a hard gate, or one the user decides unprompted, never has one).
  * @param {Blueprint} bp @returns {string[]} the findings */
 export function checkBlueprint(bp) {
   const stages = bp.stages;
@@ -118,6 +222,9 @@ export function checkBlueprint(bp) {
     for (const [gateName, gate] of sortedEntries(stage.gates)) {
       if (typeof gate === 'object' && gate !== null && 'requires' in gate && !Array.isArray(gate.requires)) {
         findings.push(`${name}: gate ${gateName}: \`requires\` is not a list`); // never opens (F2.2)
+      }
+      if (gate?.default_when !== undefined && (gate.hard !== false || gate.recommended !== true)) {
+        findings.push(`${name}: gate ${gateName}: \`default_when\` on a gate that is hard or has no Recommended option`);
       }
     }
     (Array.isArray(stage.sets) ? stage.sets : []).forEach((entry, i) => {
@@ -201,7 +308,10 @@ export function cmdCheck(args) {
     eprint('blueprint error: ' + e.message);
     return 1;
   }
-  const findings = checkBlueprint(bp);
+  const schema = fs.existsSync(SCHEMA) ? parseJson(readStrict(SCHEMA)) : null;
+  const findings = [...(schema ? schemaFindings(schema, bp).map((f) => 'schema ' + f) : []), ...checkBlueprint(bp)];
+  // the plugin's own blueprint: its scorers name its stages
+  if (path.resolve(file) === path.join(ROOT, BLUEPRINT)) findings.push(...checkScorers(SCORERS, bp));
   for (const line of findings) print(line);
   if (findings.length) {
     eprint(`${file}: ${findings.length} finding(s)`);

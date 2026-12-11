@@ -2,10 +2,12 @@
 
 Stage inputs, outputs, line budgets and gate questions. The flow — stages, transitions (from, to,
 condition), gates — is `blueprint.json`, the only place; this file never restates a route.
-`runtime/factory.mjs`: `check` validates the blueprint and, in a project, lints `specs/*.md` (lines > 160, mojibake,
-budgets); `next <stage>` prints a stage's transitions, `▶` = the one that holds (the Next line's source — never read
+`runtime/factory.mjs`: `check` validates the blueprint (`schemas/blueprint.schema.json`, then the flow; the plugin's also its
+`scorers/`) and, in a project, lints `specs/*.md` (lines > 160, mojibake, budgets); `gates <stage>` prints a stage's gates
+with their `default_when`; `next <stage>` prints a stage's transitions, `▶` = the one that holds (the Next line's source — never read
 blueprint.json for it); `status <artifact> <status> [<stage>]` sets README rows; `board` shows time and tokens / cost units
-per stage. `hooks/factory.sh` guards stage commands against the blueprint, records hard-gate approvals, journals
+per stage, and the factory scores per scorer.
+`hooks/factory.sh` guards stage commands against the blueprint, records hard-gate approvals, journals
 transitions and token usage (`specs/journal.jsonl`). `agents/` (factory-owned, shipped like skills):
 `sf:factory-task-reviewer`, `sf:factory-eval-author` (sonnet), `sf:factory-plan-reviewer`, `sf:factory-verifier` (session model).
 Round templates (`verify.md`, `deploy.md`, `operate.md`) are title-only by design — the round format is in each skill.
@@ -135,7 +137,8 @@ later spec gap adds its ids), `/sf:backlog` adds the tasks, `/sf:deploy` closes 
   recheck, a ✅ probe is final unless its boundary's code changed — a new finding keeps its severity as `(late)`: blocker /
   major → the user decides, minor → like any minor; test count never drops; check 9 security: audit, secrets, access,
   lockfile, token scope; a missing property test → minor; agent: + evals at threshold, red team 100%, cost, latency p95); FAIL → fix tasks;
-  `confirmed` → `### Factory feedback` (≤ 5 lines by the main thread, `None` valid; suggestions only, never applied)
+  `confirmed` → `### Factory scores · self-graded` (one row per `scorers/*/scorer.md` that applies; `factory board`
+  sums them per scorer) + `### Factory feedback` (≤ 5 lines by the main thread, `None` valid; suggestions only, never applied)
 - Gate (human): fix / accept per major (on PASS) and per minor; nothing to fix → no question (`## Human
   checks` never block: README `Human checks: open`, named again at the `/sf:deploy` gate); check-7 inputs
   no criterion covers → no fix task, `### Spec gap` (covered inputs of the same issue → one fix task);

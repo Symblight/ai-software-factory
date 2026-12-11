@@ -105,8 +105,35 @@ export function cmdBoard() {
       print(`| ${name} | ${kilo(count)} | ${kilo(cost)} |`);
     }
   }
+  const scores = root !== null ? scoreRows(read(root, 'specs/verify.md') || '') : new Map();
+  if (scores.size) {
+    print('\n| Scorer | Runs | Mean score | Passed |\n|---|---|---|---|');
+    for (const [name, [runs, sum, passed]] of scores) print(`| ${name} | ${runs} | ${(sum / runs).toFixed(2)} | ${passed}/${runs} |`);
+  }
   if (unreadable + unmeasured) print(`\nSkipped ${unreadable + unmeasured} unreadable journal line(s)`);
   return 0;
+}
+
+/** The rows of every `### Factory scores` table in verify.md, per scorer in order of first appearance:
+ * [runs, sum of scores, passed]. A row whose score is not a number in [0, 1] is skipped.
+ * @param {string} text verify.md @returns {Map<string, number[]>} */
+export function scoreRows(text) {
+  /** @type {Map<string, number[]>} */
+  const out = new Map();
+  let inside = false;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('#')) { inside = line.startsWith('### Factory scores'); continue; }
+    if (!inside || !line.startsWith('|')) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    const score = Number(cells[2]);
+    if (cells.length < 4 || cells[0] === 'Scorer' || cells[2] === '' || !(score >= 0 && score <= 1)) continue;
+    const r = out.get(cells[0]) || [0, 0, 0];
+    r[0]++;
+    r[1] += score;
+    if (/^yes\b/i.test(cells[3])) r[2]++;
+    out.set(cells[0], r);
+  }
+  return out;
 }
 
 /** @param {number} n @returns {string} `13.1k` */
@@ -350,13 +377,12 @@ export function cmdMigrate() {
 
 // --- next: a stage's transitions, so a skill names its next command without reading the whole blueprint (F1.8) ---
 
-/** `factory.mjs next <stage> [<blueprint.json>]`: one line per `stages.<stage>.to` entry — `/<stage> — <when>`; an entry
- * without a target stage prints `— (end) — <when>`. Inside a project a transition whose `requires` all hold is marked
- * `▶ ` (F1.9); one without `requires` never is. @param {string[]} args @returns {number} exit code */
-export function cmdNext(args) {
+/** @param {string} command @param {string[]} args `<stage> [<blueprint.json>]`
+ * @returns {{bp: import('./project.mjs').Blueprint, stage: import('./project.mjs').Stage} | null} null = reported, exit 1 */
+function namedStage(command, args) {
   if (!args.length) {
-    eprint('usage: factory.mjs next <stage> [<blueprint.json>]');
-    return 1;
+    eprint(`usage: factory.mjs ${command} <stage> [<blueprint.json>]`);
+    return null;
   }
   const [name, file = path.join(ROOT, BLUEPRINT)] = args;
   let bp;
@@ -365,18 +391,43 @@ export function cmdNext(args) {
   } catch (e) {
     if (!(e instanceof BlueprintError)) throw e;
     eprint('blueprint error: ' + e.message);
-    return 1;
+    return null;
   }
   const stage = Object.prototype.hasOwnProperty.call(bp.stages, name) ? bp.stages[name] : undefined;
   if (typeof stage !== 'object' || stage === null) {
     eprint(`unknown stage: ${name} (stages: ${Object.keys(bp.stages).join(', ')})`);
-    return 1;
+    return null;
   }
+  return { bp, stage };
+}
+
+/** `factory.mjs next <stage> [<blueprint.json>]`: one line per `stages.<stage>.to` entry — `/<stage> — <when>`; an entry
+ * without a target stage prints `— (end) — <when>`. Inside a project a transition whose `requires` all hold is marked
+ * `▶ ` (F1.9); one without `requires` never is. @param {string[]} args @returns {number} exit code */
+export function cmdNext(args) {
+  const named = namedStage('next', args);
+  if (named === null) return 1;
+  const { bp, stage } = named;
   const root = findProject(process.cwd());
   for (const t of Array.isArray(stage.to) ? stage.to : []) {
     const when = typeof t?.when === 'string' ? t.when : '';
     const holds = root !== null && Array.isArray(t?.requires) && t.requires.length > 0 && !failedConditions(t, root, bp).length;
     print((holds ? '▶ ' : '') + (typeof t?.stage === 'string' && t.stage ? COMMAND_PREFIX + t.stage : '— (end)') + ' — ' + when);
+  }
+  return 0;
+}
+
+/** `factory.mjs gates <stage> [<blueprint.json>]`: one line per gate — `<name> · hard | soft [· no Recommended] — <when>`;
+ * a gate with `default_when` adds `  default: <when>` (it holds → the Recommended option, one report line, no question).
+ * @param {string[]} args @returns {number} exit code */
+export function cmdGates(args) {
+  const named = namedStage('gates', args);
+  if (named === null) return 1;
+  const gates = named.stage.gates;
+  for (const [name, gate] of typeof gates === 'object' && gates !== null ? Object.entries(gates) : []) {
+    const kind = gate?.hard === true ? 'hard' : 'soft' + (gate?.recommended === false ? ' · no Recommended' : '');
+    print(`${name} · ${kind} — ${typeof gate?.when === 'string' ? gate.when : ''}`);
+    if (typeof gate?.default_when?.when === 'string') print('  default: ' + gate.default_when.when);
   }
   return 0;
 }

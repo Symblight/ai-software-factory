@@ -33,7 +33,6 @@
  * readJournal(dir)                   → specs/journal.jsonl as objects ([] when missing)
  * cleanup()                          → remove the temp dirs now
  */
-const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -119,7 +118,7 @@ function runtimeBound(dir, gate) {
   return r.stdout;
 }
 
-/** `approved`: hard gates to record as valid journal approvals — `product` (bound to the PRODUCT.md content, F3.3),
+/** `approved`: hard gates to record as valid journal approvals — `product` (bound to the PRODUCT.md requirements, F3.3),
  * `stack` (bound to the tech-overview.md gate facts, F3.3; the bound comes from the runtime, never re-implemented). */
 function makeProject({ stage = 'idea', statuses = {}, files = {}, blueprint, git: withGit = false, approved = [] } = {}) {
   const dir = tempDir();
@@ -132,7 +131,7 @@ function makeProject({ stage = 'idea', statuses = {}, files = {}, blueprint, git
   if (approved.includes('product')) {
     const file = path.join(dir, 'specs', 'PRODUCT.md');
     if (!fs.existsSync(file)) write(dir, 'specs/PRODUCT.md', PRODUCT_STUB);
-    const bound = 'sha256:' + crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+    const bound = runtimeBound(dir, 'product');
     const line = { ts: '2026-01-01T00:00:00Z', event: 'approval', stage: stage || 'idea', gate: 'product', bound };
     fs.appendFileSync(path.join(dir, 'specs', 'journal.jsonl'), JSON.stringify(line) + '\n');
   }
@@ -183,4 +182,7 @@ function readJournal(dir) {
   return text.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
 }
 
-module.exports = { REPO, HOOKS_DIR, WRAPPER, repoRel, repoPath, v2Settings, STAGES, tempDir, makeProject, writeReadme, loadEvent, runHook, runFactory, readJournal, cleanup };
+module.exports = {
+  REPO, HOOKS_DIR, WRAPPER, repoRel, repoPath, v2Settings, STAGES, tempDir, makeProject, writeReadme, loadEvent, runHook, runFactory, readJournal,
+  runtimeBound, cleanup,
+};

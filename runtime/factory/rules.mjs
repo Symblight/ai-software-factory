@@ -140,6 +140,20 @@ function gateFacts(text) {
   return out.join('\n');
 }
 
+/** The PRODUCT.md facts a product approval is bound to: the header `type` and `size`, every EARS / eval line
+ * (`- F<n>.<m> …`, `- E<n> …`), the `## Agent behavior` and `## Out of scope` bullets — each whitespace-collapsed,
+ * sorted. The version, date, one-liner, stories, headings, scenario and After MVP are not facts.
+ * @param {string} text @returns {string} */
+function productFacts(text) {
+  const lines = text.split('\n');
+  const head = lines.slice(0, 6);
+  const norm = (/** @type {string} */ l) => l.trim().replace(/\s+/g, ' ');
+  const bullets = (/** @type {string} */ heading) => section(text, heading).filter((l) => /^\s*[-*] /.test(l)).map(norm);
+  const criteria = lines.filter((l) => /^\s*[-*] (F\d+\.\d+|E\d+)\b/.test(l)).map(norm);
+  const facts = [...new Set([...criteria, ...bullets('Agent behavior'), ...bullets('Out of scope')])].sort();
+  return ['type: ' + inlineValue(head, 'type'), 'size: ' + inlineValue(head, 'size'), ...facts].join('\n');
+}
+
 /** `gate_facts_sha256`; `sections_sha256` = its name in a blueprint written before the gate facts. */
 const FACTS_BINDS = ['gate_facts_sha256', 'sections_sha256'];
 
@@ -152,6 +166,7 @@ export function computeBound(gate, root) {
   if (binds.type === 'file_sha256') return sha256(text);
   // The blueprint's `facts` list documents the binding, it is not read: the facts are fixed by F3.3.
   if (FACTS_BINDS.includes(/** @type {string} */ (binds.type))) return sha256(gateFacts(text));
+  if (binds.type === 'product_facts_sha256') return sha256(productFacts(text));
   return null;
 }
 
@@ -193,6 +208,11 @@ function invalidApproval(bp, gate, root) {
   if (FACTS_BINDS.includes(/** @type {string} */ (spec?.binds?.type))) {
     return `approval of gate ${gate} is no longer valid: the gate facts of ${boundSubject(spec)}`
       + ' (runtime, storage, packages, components, external APIs, deploy target) changed since, or it was recorded'
+      + ` before approvals were bound to them — ${approve}`;
+  }
+  if (spec?.binds?.type === 'product_facts_sha256') {
+    return `approval of gate ${gate} is no longer valid: the requirements of ${boundSubject(spec)}`
+      + ' (type, size, EARS / eval lines, agent behavior, out of scope) changed since, or it was recorded'
       + ` before approvals were bound to them — ${approve}`;
   }
   return `approval of gate ${gate} is no longer valid: ${boundSubject(spec)} changed since — ${approve}`;

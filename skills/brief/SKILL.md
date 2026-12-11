@@ -98,7 +98,7 @@ Only when `grep -q '^- Mode: brownfield' specs/README.md` (`factory init` found 
    unanswered one keeps `(assumed)`. Then the hard gate **PRODUCT confirmed** — asked after both
    files are written, never skipped, never answered for the user: AskUserQuestion `header:
    gate:product`, first option Confirm (Recommended) / Edit. Edit → apply, ask again. Confirm →
-   both `confirmed` (`factory status`); the hook records the approval from the answer, bound to PRODUCT.md (no hook
+   both `confirmed` (`factory status`); the hook records the approval from the answer, bound to the PRODUCT.md requirements (no hook
    saw the answer → the user types `/sf:approve product`).
    Riskiest test needs no product code (interview, manual run, API probe) → AskUserQuestion: do
    it later (Recommended; log `riskiest test: not run`, `/sf:tech-plan` puts it in Human checks) /
